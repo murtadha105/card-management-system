@@ -1,0 +1,30 @@
+package bh.beyonmoney.cardsystem.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+ @Bean  // / stores the returned object in Spring so other classes can use it
+    public PasswordEncoder passwordEncoder(){
+     return  new BCryptPasswordEncoder();  // tools for hashing
+ }
+ @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception
+ {
+     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**").permitAll().anyRequest().authenticated());
+
+     http.formLogin(form ->form.loginPage("/login")
+             .defaultSuccessUrl("/home",true)
+             .permitAll());
+     http.logout(logout ->logout.logoutSuccessUrl("/login?logout"));
+
+
+     return http.build();
+ }
+
+}
