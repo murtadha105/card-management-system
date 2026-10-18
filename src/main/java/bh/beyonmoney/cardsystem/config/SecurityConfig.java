@@ -16,7 +16,16 @@ public class SecurityConfig {
  @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception
  {
-     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**").permitAll().anyRequest().authenticated());
+     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**").permitAll()
+             .requestMatchers("/agent").hasRole("SUPPORT_AGENT")
+             .requestMatchers("/cards").hasRole("CARDS_TEAM")
+             .requestMatchers("/fraud").hasRole("FRAUD_MANAGER")
+             .requestMatchers("/operations").hasRole("OPERATIONS_MANAGER")
+             .requestMatchers("/admin").hasRole("SYSTEM_ADMIN")
+
+             .anyRequest().authenticated());
+
+
 
      http.formLogin(form ->form.loginPage("/login")
              .defaultSuccessUrl("/home",true)
