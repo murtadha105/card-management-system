@@ -1,17 +1,25 @@
 package bh.beyonmoney.cardsystem.controller;
 
-
-import org.springframework.security.core.Authentication;import org.springframework.security.core.GrantedAuthority;
+import bh.beyonmoney.cardsystem.staff.StaffAccountRepository;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
 public class PageController {
+
+    private final StaffAccountRepository staffRepository;
+
+    public PageController(StaffAccountRepository staffRepository) {
+        this.staffRepository = staffRepository;
+    }
+
     @GetMapping("/login")
     public String login() {
         return "login";
     }
-
 
     @GetMapping("/home")
     public String home(Authentication authentication) {
@@ -24,18 +32,15 @@ public class PageController {
                 case "ROLE_SUPPORT_AGENT":
                     return "redirect:/agent";
                 case "ROLE_OPERATIONS_MANAGER":
-                    return"redirect:/operations";
+                    return "redirect:/operations";
                 case "ROLE_SYSTEM_ADMIN":
                     return "redirect:/admin";
-
             }
         }
         return "home";
     }
 
-
-
-        @GetMapping("/agent")
+    @GetMapping("/agent")
     public String agent() {
         return "agent";
     }
@@ -56,8 +61,8 @@ public class PageController {
     }
 
     @GetMapping("/admin")
-    public String admin() {
+    public String admin(Model model) {
+        model.addAttribute("staff", staffRepository.findAll());
         return "admin";
     }
-
 }

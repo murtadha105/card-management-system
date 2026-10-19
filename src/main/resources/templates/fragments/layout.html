@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <title th:text="${title}">Page</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<aside th:fragment="sidebar" class="sidebar">
+    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
+    <p class="sidebar-section">ADMINISTRATION</p>
+    <nav>
+        <a href="#" class="active">Staff accounts</a>
+        <a href="#">Rules &amp; limits</a>
+        <a href="#">Audit log</a>
+        <a href="#">Access requests</a>
+    </nav>
+    <div class="sidebar-user">
+        <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 2))}">MA</div>
+        <div class="user-info">
+            <span class="user-name" th:text="${#authentication.name}">user</span>
+            <span class="user-role">Signed in</span>
+        </div>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="logout-btn" title="Log out">⎋</button>
+        </form>
+    </div>
+</aside>
+
+</body>
+</html>

@@ -1,14 +1,36 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Admin</title>
-</head>
+<head th:replace="~{fragments/layout :: head('Staff accounts')}"></head>
 <body>
-<h1>Admin</h1>
-<p>Logged in as <span th:text="${#authentication.name}"></span></p>
-<form th:action="@{/logout}" method="post">
-    <button type="submit">Logout</button>
-</form>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="content">
+        <p class="breadcrumb">Administration</p>
+        <h1>Staff accounts</h1>
+        <p class="page-sub">Create accounts, assign roles and lock access.</p>
+
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Email</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${staff}">
+                <td th:text="${s.fullName}">Name</td>
+                <td th:text="${s.role}">Role</td>
+                <td th:text="${s.email}">Email</td>
+                <td th:text="${s.status}">Status</td>
+            </tr>
+            </tbody>
+        </table>
+    </main>
+
+</div>
 </body>
 </html>
