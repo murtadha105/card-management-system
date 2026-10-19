@@ -1,5 +1,6 @@
 package bh.beyonmoney.cardsystem.config;
-
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -27,8 +28,17 @@ public class SecurityConfig {
 
 
 
-     http.formLogin(form ->form.loginPage("/login")
-             .defaultSuccessUrl("/home",true)
+     http.formLogin(form -> form.loginPage("/login")
+             .defaultSuccessUrl("/home", true)
+             .failureHandler((request, response, exception) -> {
+                 String reason = "error";
+                 if (exception instanceof LockedException) {
+                     reason = "locked";
+                 } else if (exception instanceof DisabledException) {
+                     reason = "disabled";
+                 }
+                 response.sendRedirect("/login?" + reason);
+             })
              .permitAll());
      http.logout(logout ->logout.logoutSuccessUrl("/login?logout"));
 

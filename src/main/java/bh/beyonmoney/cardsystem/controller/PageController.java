@@ -16,7 +16,6 @@ public class PageController {
     @GetMapping("/home")
     public String home(Authentication authentication) {
         for (GrantedAuthority a : authentication.getAuthorities()) {
-            System.out.println(a.getAuthority());
             switch (a.getAuthority()) {
                 case "ROLE_CARDS_TEAM":
                     return "redirect:/cards";

@@ -6,7 +6,22 @@
 </head>
 <body>
 <h1>Card Management System</h1>
+<p th:if="${param.error}" style="color:red">
+    Wrong email or password.
+</p>
+<p th:if="${param.locked}" style="color:red">
+    Too many failed sign-in attempts (3 within 30 minutes). Ask the System Admin to unlock your account.
+</p>
+<p th:if="${param.disabled}" style="color:red">
+    This account is disabled. Contact the System Admin.
+</p>
+<p th:if="${param.logout}" style="color:green">
+    You have been logged out.
+</p>
 
+<p th:if="${param.logout}" style="color: green">
+    You have been logged out.
+</p>
 <form th:action="@{/login}" method="post">
     <label>Email</label><br>
     <input type="text" name="username"><br><br>

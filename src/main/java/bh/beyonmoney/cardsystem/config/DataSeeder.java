@@ -16,7 +16,6 @@ private final PasswordEncoder encoder;
         this.repository = repository;
         this.encoder = encoder;
     }
-    String testPassword = "Test@12345";
     private void createUser(String name,String email,Role role)
     {
         repository.save(new StaffAccount(name,email,encoder.encode("Test@12345"),role));
