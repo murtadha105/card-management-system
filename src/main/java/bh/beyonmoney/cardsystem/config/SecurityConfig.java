@@ -17,7 +17,7 @@ public class SecurityConfig {
  @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception
  {
-     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**").permitAll()
+     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/images/**").permitAll()
              .requestMatchers("/agent").hasRole("SUPPORT_AGENT")
              .requestMatchers("/cards").hasRole("CARDS_TEAM")
              .requestMatchers("/fraud").hasRole("FRAUD_MANAGER")

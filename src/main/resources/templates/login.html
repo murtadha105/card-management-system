@@ -3,33 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <title>Staff Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+
 </head>
 <body>
-<h1>Card Management System</h1>
-<p th:if="${param.error}" style="color:red">
-    Wrong email or password.
-</p>
-<p th:if="${param.locked}" style="color:red">
-    Too many failed sign-in attempts (3 within 30 minutes). Ask the System Admin to unlock your account.
-</p>
-<p th:if="${param.disabled}" style="color:red">
-    This account is disabled. Contact the System Admin.
-</p>
-<p th:if="${param.logout}" style="color:green">
-    You have been logged out.
-</p>
+<div class="signin">
 
-<p th:if="${param.logout}" style="color: green">
-    You have been logged out.
-</p>
-<form th:action="@{/login}" method="post">
-    <label>Email</label><br>
-    <input type="text" name="username"><br><br>
+    <div class="brand">
 
-    <label>Password</label><br>
-    <input type="password" name="password"><br><br>
+        <img class="brand-logo" th:src="@{/images/logo.png}" alt="Beyon Money" height="60">
+        <h1>Card Management</h1>
+        <p class="brand-text">
+            Resolve card issues safely: automatic blocks, held payments and lost or stolen cards.
+            Every action is verified, routed to the right team and recorded.
+        </p>
+        <ul class="brand-list">
+            <li>Requests routed to Cards and Fraud teams</li>
+            <li>Every refund and card action happens once</li>
+            <li>Tamper-proof audit trail</li>
+        </ul>
+        <p class="brand-footer">© 2026 Beyon Money · Internal use only</p>
+    </div>
 
-    <button type="submit">Login</button>
-</form>
+    <div class="form-side">
+        <form class="form" th:action="@{/login}" method="post">
+            <h2>Sign in</h2>
+            <p class="subtitle">Use your Beyon Money staff account.</p>
+
+            <p class="msg msg-error" th:if="${param.error}">Wrong email or password.</p>
+            <p class="msg msg-error" th:if="${param.locked}">Too many failed sign-in attempts (3 within 1 hour). Ask the System Admin to unlock your account.</p>
+            <p class="msg msg-error" th:if="${param.disabled}">This account is disabled. Contact the System Admin.</p>
+            <p class="msg msg-ok" th:if="${param.logout}">You have been logged out.</p>
+
+            <label>Work email
+                <input type="text" name="username">
+            </label>
+            <label>Password
+                <input type="password" name="password">
+            </label>
+
+            <p class="hint">Locked after 3 failed attempts in 1 hour</p>
+            <button type="submit">Sign in</button>
+
+            <p class="hint">Access is role-based: Support Agent, Cards Team, Fraud Team Manager or System Admin.</p>
+        </form>
+    </div>
+
+</div>
 </body>
 </html>

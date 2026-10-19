@@ -1,0 +1,163 @@
+:root {
+    --primary: #0047bb;
+    --secondary: #3db5e6;
+    --ink: #0f1b33;
+    --muted: #5b6780;
+    --subtle: #8a94a8;
+    --border: #e3e8f0;
+    --white: #ffffff;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+    color: var(--ink);
+}
+.signin {
+    display: flex;
+    min-height: 100vh;
+}
+
+.brand {
+    width: 620px;
+    background: var(--primary);
+    color: var(--white);
+    padding: 64px;
+    display: flex;
+    flex-direction: column;
+}
+
+.form-side {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--white);
+}
+
+.form {
+    width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.brand-logo {
+    margin-bottom: auto;
+    align-self: flex-start;
+    height: 60px;
+    width: auto;
+}
+
+.brand h1 {
+    font-size: 40px;
+    font-weight: 700;
+    margin: 0 0 20px;
+}
+
+.brand-text {
+    font-size: 16px;
+    line-height: 1.5;
+    max-width: 460px;
+    margin: 0 0 20px;
+}
+
+.brand-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.brand-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.brand-list li::before {
+    content: "✓";
+    color: var(--secondary);
+    font-weight: 700;
+}
+
+.brand-footer {
+    margin-top: auto;
+    font-size: 12px;
+    color: var(--secondary);
+}
+
+.form h2 {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0;
+}
+
+.form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.form input {
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--ink);
+}
+
+.form input:focus {
+    outline: 2px solid var(--primary);
+    border-color: var(--primary);
+}
+
+.form button {
+    padding: 10px 18px;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hint {
+    font-size: 12px;
+    color: var(--subtle);
+    margin: 0;
+}
+
+.msg {
+    font-size: 13px;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 6px;
+}
+
+.msg-error {
+    background: #fdecea;
+    color: #b42318;
+}
+
+.msg-ok {
+    background: #e7f6ec;
+    color: #137333;
+}

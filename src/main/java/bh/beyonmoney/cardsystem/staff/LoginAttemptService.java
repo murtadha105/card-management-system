@@ -23,7 +23,7 @@ public LoginAttemptService(StaffAccountRepository repository)
                     LocalDateTime now = LocalDateTime.now();
                     LocalDateTime first = staff.getFirstFailedAt();
 
-                    if (first == null || first.plusMinutes(30).isBefore(now)) {
+                    if (first == null || first.plusHours(1).isBefore(now)) {
                         staff.setFirstFailedAt(now);
                         staff.setFailedAttempts(1);
                     } else {
