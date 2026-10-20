@@ -75,11 +75,15 @@ public class PageController {
     }
 
     @PostMapping("/admin/staff/{id}/unlock")
-    public String unlock(@PathVariable Long id)
-    {
-        loginAttemptService.unlock(id);
+    public String unlock(@PathVariable Long id, RedirectAttributes redirect) {
+        if (loginAttemptService.unlock(id)) {
+            redirect.addFlashAttribute("success", "Account unlocked");
+        } else {
+            redirect.addFlashAttribute("error", "Only locked accounts can be unlocked");
+        }
         return "redirect:/admin";
     }
+
     @PostMapping("/admin/staff/{id}/disable")
     public String disable(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect){
         try{

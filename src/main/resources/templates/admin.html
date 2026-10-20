@@ -11,6 +11,7 @@
         <h1>Staff accounts</h1>
         <p class="page-sub">Create accounts, assign roles and lock access.</p>
         <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
         <table class="table">
             <thead>
             <tr>
