@@ -7,11 +7,18 @@
     <aside th:replace="~{fragments/layout :: sidebar}"></aside>
 
     <main class="content">
-        <p class="breadcrumb">Administration</p>
-        <h1>Staff accounts</h1>
-        <p class="page-sub">Create accounts, assign roles and lock access.</p>
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Administration</p>
+                <h1>Staff accounts</h1>
+                <p class="page-sub">Create accounts, assign roles and lock access.</p>
+            </div>
+            <a class="btn-primary" th:href="@{/admin/staff/new}">Add staff member</a>
+        </div>
+
         <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
         <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
+
         <table class="table">
             <thead>
             <tr>
@@ -28,9 +35,9 @@
                 <td th:text="${s.role.label}">Role</td>
                 <td th:text="${s.email}">Email</td>
                 <td>
-        <span class="badge"
-              th:classappend="${s.status.name() == 'ACTIVE'} ? 'badge-active' : (${s.status.name() == 'LOCKED'} ? 'badge-locked' : 'badge-disabled')"
-              th:text="${s.status}">Status</span>
+                    <span class="badge"
+                          th:classappend="${s.status.name() == 'ACTIVE'} ? 'badge-active' : (${s.status.name() == 'LOCKED'} ? 'badge-locked' : 'badge-disabled')"
+                          th:text="${s.status}">Status</span>
                 </td>
                 <td>
                     <form th:if="${s.status.name() == 'LOCKED'}"

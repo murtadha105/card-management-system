@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create staff account')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="content">
+        <p class="breadcrumb">Staff accounts / New account</p>
+        <h1>Create staff account</h1>
+        <p class="page-sub">Each account has exactly one role. The employee sets the password from an emailed link; you never see it.</p>
+
+        <div class="two-col">
+
+            <form class="card-box" th:action="@{/admin/staff}" method="post">
+                <h2>Account details</h2>
+
+                <label>Full name (required)
+                    <input type="text" name="fullName" required>
+                </label>
+
+                <label>Work email (required)
+                    <input type="email" name="email" required>
+                </label>
+
+                <p class="field-label">Role (choose one)</p>
+
+                <label class="role-card">
+                    <input type="radio" name="role" value="SUPPORT_AGENT" required>
+                    <span>
+                        <strong>Support Agent</strong>
+                        <small>Chats with customers, verifies them, freezes lost cards and creates requests.</small>
+                    </span>
+                </label>
+
+                <label class="role-card">
+                    <input type="radio" name="role" value="CARDS_TEAM">
+                    <span>
+                        <strong>Cards Team</strong>
+                        <small>Handles PIN unblocks, refunds, and close and replace requests.</small>
+                    </span>
+                </label>
+
+                <label class="role-card">
+                    <input type="radio" name="role" value="FRAUD_MANAGER">
+                    <span>
+                        <strong>Fraud Team Manager</strong>
+                        <small>Reviews fraud blocks with documents, then approves or rejects the unblock.</small>
+                    </span>
+                </label>
+
+                <label class="role-card">
+                    <input type="radio" name="role" value="OPERATIONS_MANAGER">
+                    <span>
+                        <strong>Operations Manager</strong>
+                        <small>Views the dashboard, agent activity and audit log. Takes no action on requests.</small>
+                    </span>
+                </label>
+
+                <p class="hint">One role per account. A person who needs a second role needs a second account with a different email.</p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary-btn">Create account and send link</button>
+                    <a class="btn-outline-link" th:href="@{/admin}">Cancel</a>
+                </div>
+            </form>
+
+            <aside class="card-box side-note">
+                <h2>What happens next</h2>
+                <ol>
+                    <li>The account is created as Pending. Nobody can sign in yet.</li>
+                    <li>A setup link is emailed to the employee. It works once and expires after 24 hours.</li>
+                    <li>The employee chooses a password and signs in with the assigned role.</li>
+                    <li>The new account, the role and your name are written to the audit log.</li>
+                </ol>
+            </aside>
+
+        </div>
+    </main>
+
+</div>
+</body>
+</html>

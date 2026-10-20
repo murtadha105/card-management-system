@@ -1,6 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
 import bh.beyonmoney.cardsystem.staff.LoginAttemptService;
+import bh.beyonmoney.cardsystem.staff.Role;
 import bh.beyonmoney.cardsystem.staff.StaffAccountRepository;
 import bh.beyonmoney.cardsystem.staff.StaffManagmentService;
 import org.springframework.security.core.Authentication;
@@ -72,6 +73,12 @@ public class PageController {
     public String admin(Model model) {
         model.addAttribute("staff", staffRepository.findAll());
         return "admin";
+    }
+    @GetMapping("/admin/staff/new")
+    public String newStaff(Model model)
+    {
+        model.addAttribute("roles", Role.values());
+        return "staff-new";
     }
 
     @PostMapping("/admin/staff/{id}/unlock")
