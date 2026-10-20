@@ -10,6 +10,7 @@ public class LoginAttemptService {
 private final StaffAccountRepository repository;
 public LoginAttemptService(StaffAccountRepository repository)
 {
+
     this.repository = repository;
 }
 @Transactional

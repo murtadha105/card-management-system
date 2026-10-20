@@ -35,7 +35,7 @@ private Long id;
     private LocalDateTime createdAt;
 
 protected StaffAccount(){}
-
+//FIRST CONSTRUCTOR
     public StaffAccount(String fullName, String email, String passwordHash, Role role) {
         this.fullName = fullName;
         this.email = email;

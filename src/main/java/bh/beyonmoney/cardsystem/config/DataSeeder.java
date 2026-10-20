@@ -12,6 +12,8 @@ import org.springframework.stereotype.Component;
 public class DataSeeder implements CommandLineRunner {
 private final StaffAccountRepository repository;
 private final PasswordEncoder encoder;
+
+
     public DataSeeder(StaffAccountRepository repository, PasswordEncoder encoder) {
         this.repository = repository;
         this.encoder = encoder;

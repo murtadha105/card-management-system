@@ -18,14 +18,19 @@
                 <th>Role</th>
                 <th>Email</th>
                 <th>Status</th>
+                
             </tr>
             </thead>
             <tbody>
             <tr th:each="s : ${staff}">
                 <td th:text="${s.fullName}">Name</td>
-                <td th:text="${s.role}">Role</td>
+                <td th:text="${s.role.label}">Role</td>
                 <td th:text="${s.email}">Email</td>
-                <td th:text="${s.status}">Status</td>
+               <td>
+    <span class="badge"
+          th:classappend="${s.status.name() == 'ACTIVE'} ? 'badge-active' : (${s.status.name() == 'LOCKED'} ? 'badge-locked' : 'badge-disabled')"
+          th:text="${s.status}">Status</span>
+                </td>
             </tr>
             </tbody>
         </table>
