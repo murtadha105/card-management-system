@@ -1,19 +1,27 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import bh.beyonmoney.cardsystem.staff.LoginAttemptService;
 import bh.beyonmoney.cardsystem.staff.StaffAccountRepository;
+import bh.beyonmoney.cardsystem.staff.StaffManagmentService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class PageController {
 
     private final StaffAccountRepository staffRepository;
-
-    public PageController(StaffAccountRepository staffRepository) {
+    private final LoginAttemptService loginAttemptService;
+    private final StaffManagmentService staffManagmentService;
+    public PageController(StaffAccountRepository staffRepository, LoginAttemptService loginAttemptService, StaffManagmentService staffManagmentService) {
+        this.loginAttemptService = loginAttemptService;
         this.staffRepository = staffRepository;
+        this.staffManagmentService =staffManagmentService;
     }
 
     @GetMapping("/login")
@@ -65,4 +73,39 @@ public class PageController {
         model.addAttribute("staff", staffRepository.findAll());
         return "admin";
     }
+
+    @PostMapping("/admin/staff/{id}/unlock")
+    public String unlock(@PathVariable Long id)
+    {
+        loginAttemptService.unlock(id);
+        return "redirect:/admin";
+    }
+    @PostMapping("/admin/staff/{id}/disable")
+    public String disable(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect){
+        try{
+            staffManagmentService.disable(id,authentication.getName());
+
+        }catch (IllegalArgumentException e)
+        {
+            redirect.addFlashAttribute("error", e.getMessage());
+
+        }
+        return "redirect:/admin";
+    }
+
+
+
+    @PostMapping("/admin/staff/{id}/enable")
+    public String enable(@PathVariable Long id,RedirectAttributes redirect)
+    {
+        try {
+            staffManagmentService.enable(id);
+        }
+        catch (IllegalArgumentException e)
+        {
+            redirect.addFlashAttribute("error",e.getMessage());
+        }
+        return "redirect:/admin";
+    }
+
 }

@@ -10,7 +10,7 @@
         <p class="breadcrumb">Administration</p>
         <h1>Staff accounts</h1>
         <p class="page-sub">Create accounts, assign roles and lock access.</p>
-
+        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
         <table class="table">
             <thead>
             <tr>
@@ -18,7 +18,7 @@
                 <th>Role</th>
                 <th>Email</th>
                 <th>Status</th>
-                
+                <th></th>
             </tr>
             </thead>
             <tbody>
@@ -26,10 +26,26 @@
                 <td th:text="${s.fullName}">Name</td>
                 <td th:text="${s.role.label}">Role</td>
                 <td th:text="${s.email}">Email</td>
-               <td>
-    <span class="badge"
-          th:classappend="${s.status.name() == 'ACTIVE'} ? 'badge-active' : (${s.status.name() == 'LOCKED'} ? 'badge-locked' : 'badge-disabled')"
-          th:text="${s.status}">Status</span>
+                <td>
+        <span class="badge"
+              th:classappend="${s.status.name() == 'ACTIVE'} ? 'badge-active' : (${s.status.name() == 'LOCKED'} ? 'badge-locked' : 'badge-disabled')"
+              th:text="${s.status}">Status</span>
+                </td>
+                <td>
+                    <form th:if="${s.status.name() == 'LOCKED'}"
+                          th:action="@{/admin/staff/{id}/unlock(id=${s.id})}" method="post">
+                        <button type="submit" class="btn-light">Unlock</button>
+                    </form>
+
+                    <form th:if="${s.status.name() == 'ACTIVE'}"
+                          th:action="@{/admin/staff/{id}/disable(id=${s.id})}" method="post">
+                        <button type="submit" class="btn-outline">Disable</button>
+                    </form>
+
+                    <form th:if="${s.status.name() == 'DISABLED'}"
+                          th:action="@{/admin/staff/{id}/enable(id=${s.id})}" method="post">
+                        <button type="submit" class="btn-light">Enable</button>
+                    </form>
                 </td>
             </tr>
             </tbody>

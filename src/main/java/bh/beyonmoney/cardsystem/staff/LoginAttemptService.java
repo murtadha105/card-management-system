@@ -46,6 +46,20 @@ public LoginAttemptService(StaffAccountRepository repository)
             repository.save(staff);
         });
     }
+    @Transactional
+    public void unlock(Long id)
+    {
+
+        repository.findById(id).ifPresent(staff ->
+        {   if (staff.getStatus() != AccountStatus.LOCKED) {
+            return;
+        }
+            staff.setStatus(AccountStatus.ACTIVE);
+            staff.setFailedAttempts(0);
+            staff.setFirstFailedAt(null);
+            repository.save(staff);
+        });
+    }
 
 
 }

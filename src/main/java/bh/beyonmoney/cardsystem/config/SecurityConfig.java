@@ -22,7 +22,7 @@ public class SecurityConfig {
              .requestMatchers("/cards").hasRole("CARDS_TEAM")
              .requestMatchers("/fraud").hasRole("FRAUD_MANAGER")
              .requestMatchers("/operations").hasRole("OPERATIONS_MANAGER")
-             .requestMatchers("/admin").hasRole("SYSTEM_ADMIN")
+             .requestMatchers("/admin","/admin/**").hasRole("SYSTEM_ADMIN")
 
              .anyRequest().authenticated());
 
