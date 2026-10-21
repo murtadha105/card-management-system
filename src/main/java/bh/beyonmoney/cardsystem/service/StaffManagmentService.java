@@ -1,22 +1,26 @@
 package bh.beyonmoney.cardsystem.service;
 
-import bh.beyonmoney.cardsystem.staff.StaffAccount;
-
-import bh.beyonmoney.cardsystem.staff.AccountStatus;
-
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
-
-
+import bh.beyonmoney.cardsystem.staff.AccountStatus;
+import bh.beyonmoney.cardsystem.staff.Role;
+import bh.beyonmoney.cardsystem.staff.StaffAccount;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.UUID;
+import bh.beyonmoney.cardsystem.staff.EmailToken;
 @Service
 public class StaffManagmentService {
 
     private final StaffAccountRepository repository;
-    public StaffManagmentService(StaffAccountRepository repository)
+    private final PasswordEncoder encoder;
+    private final TokenService tokenService;
+
+    public StaffManagmentService(StaffAccountRepository repository, PasswordEncoder encoder,TokenService tokenService)
     {
         this.repository = repository;
+        this.encoder = encoder;
+        this.tokenService = tokenService;
     }
     @Transactional
     public void disable(Long id, String currentEmail)
@@ -45,4 +49,69 @@ public class StaffManagmentService {
         staff.setFirstFailedAt(null);
         repository.save(staff);
     }
+    @Transactional
+    public StaffAccount create(String fullName,String email,String phone,Role role)
+    {
+        String cleanEmail = email.trim().toLowerCase();
+
+
+
+
+        String cleanPhone = phone == null ? "" : phone.replaceAll("[\\s-]", "");
+        if (cleanPhone.startsWith("+973")) {
+            cleanPhone = cleanPhone.substring(4);
+        }
+        if (!cleanPhone.matches("[0-9]{8}")) {
+            throw new IllegalArgumentException("Enter a valid mobile number, for example 33123456 or +97333123456");
+        }
+        if (repository.findByPhone(cleanPhone).isPresent()) {
+            throw new IllegalArgumentException("An account with this mobile number already exists");
+        }
+        if (role == Role.SYSTEM_ADMIN) {
+            throw new IllegalArgumentException("A System Admin account cannot be created here");
+        }
+        if(repository.findByEmail(cleanEmail).isPresent())
+        {
+            throw new IllegalArgumentException("An Account with this email already exists");
+
+        }
+        if (!cleanPhone.matches("(\\+973)?[0-9]{8}")) {
+            throw new IllegalArgumentException("Enter a valid mobile number, for example 33123456 or +97333123456");
+        }
+        StaffAccount staff = new StaffAccount(
+                fullName.trim(),
+                cleanEmail,
+                encoder.encode(UUID.randomUUID().toString()),
+                role);
+        staff.setPhone(cleanPhone);
+        staff.setStatus(AccountStatus.PENDING);
+       return repository.save(staff);
+
+    }
+    @Transactional
+    public void setPassword(String rawToken, String password, String confirm) {
+        if (!password.equals(confirm)) {
+            throw new IllegalArgumentException("The two passwords do not match");
+        }
+        if (password.length() < 8
+                || !password.matches(".*[a-z].*")
+                || !password.matches(".*[A-Z].*")
+                || !password.matches(".*[0-9].*")
+                || !password.matches(".*[^A-Za-z0-9].*")) {
+            throw new IllegalArgumentException(
+                    "Password needs 8+ characters with upper and lower case letters, a number and a symbol");
+        }
+        EmailToken token = tokenService.validate(rawToken);
+        StaffAccount staff = repository.findById(token.getStaffId()).orElseThrow();
+
+        staff.setPasswordHash(encoder.encode(password));
+        staff.setStatus(AccountStatus.ACTIVE);
+        staff.setFailedAttempts(0);
+        staff.setFirstFailedAt(null);
+        repository.save(staff);
+
+        tokenService.markUsed(token);
+    }
 }
+
+

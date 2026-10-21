@@ -164,6 +164,12 @@ body {
     background: #e7f6ec;
     color: #137333;
 }
+.field-error {
+    min-height: 16px;
+    font-size: 12px;
+    font-weight: 400;
+    color: #b42318;
+}
 
 /* ---------- App layout (sidebar + content) ---------- */
 
@@ -451,9 +457,7 @@ button:active {
     background: var(--white);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 24px;
-}
-
+    padding: 24px;}
 .card-box h2 {
     margin: 0 0 16px;
     font-size: 18px;
@@ -469,7 +473,8 @@ button:active {
 }
 
 .card-box input[type="text"],
-.card-box input[type="email"] {
+.card-box input[type="email"],
+.card-box input[type="tel"]{
     padding: 11px 14px;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -549,3 +554,4 @@ button:active {
     font-size: 14px;
     line-height: 1.7;
 }
+

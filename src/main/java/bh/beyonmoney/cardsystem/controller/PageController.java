@@ -11,18 +11,34 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
+import bh.beyonmoney.cardsystem.service.MailService;
+import bh.beyonmoney.cardsystem.service.TokenService;
+import bh.beyonmoney.cardsystem.staff.StaffAccount;
+import bh.beyonmoney.cardsystem.staff.TokenType;
+import org.springframework.beans.factory.annotation.Value;
 @Controller
 public class PageController {
+    private final TokenService tokenService;
+    private final MailService mailService;
+    private final String baseUrl;
 
     private final StaffAccountRepository staffRepository;
     private final LoginAttemptService loginAttemptService;
     private final StaffManagmentService staffManagmentService;
-    public PageController(StaffAccountRepository staffRepository, LoginAttemptService loginAttemptService, StaffManagmentService staffManagmentService) {
-        this.loginAttemptService = loginAttemptService;
+    public PageController(StaffAccountRepository staffRepository,
+                          LoginAttemptService loginAttemptService,
+                          StaffManagmentService staffManagmentService,
+                          TokenService tokenService,
+                          MailService mailService,
+                          @Value("${app.base-url}") String baseUrl) {
         this.staffRepository = staffRepository;
-        this.staffManagmentService =staffManagmentService;
+        this.loginAttemptService = loginAttemptService;
+        this.staffManagmentService = staffManagmentService;
+        this.tokenService = tokenService;
+        this.mailService = mailService;
+        this.baseUrl = baseUrl;
     }
 
     @GetMapping("/login")
@@ -92,7 +108,8 @@ public class PageController {
     }
 
     @PostMapping("/admin/staff/{id}/disable")
-    public String disable(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect){
+    public String disable(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect)
+    {
         try{
             staffManagmentService.disable(id,authentication.getName());
 
@@ -103,6 +120,30 @@ public class PageController {
         }
         return "redirect:/admin";
     }
+    @PostMapping("/admin/staff")
+    public String createStaff(@RequestParam String fullName,
+                              @RequestParam String email,
+                              @RequestParam String phone,
+                              @RequestParam Role role,
+                              Authentication authentication,
+                              RedirectAttributes redirect) {
+        try {
+            StaffAccount staff = staffManagmentService.create(fullName, email, phone, role);
+            Long adminId = staffRepository.findByEmail(authentication.getName()).orElseThrow().getId();
+            String token = tokenService.createToken(staff.getId(), TokenType.INVITE, adminId);
+            String link = baseUrl + "/set-password?token=" + token;
+            mailService.send(staff.getEmail(), "Your Card Management account",
+                    "Hello " + staff.getFullName() + ",\n\nAn account was created for you.\n"
+                            + "Set your password here (the link works once and expires in 24 hours):\n"
+                            + link + "\n");
+            redirect.addFlashAttribute("success", "Account created and the setup link was emailed");
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return "redirect:/admin/staff/new";
+        }
+        return "redirect:/admin";
+    }
+
 
 
 
@@ -118,5 +159,33 @@ public class PageController {
         }
         return "redirect:/admin";
     }
+    @GetMapping("/set-password")
+    public String setPasswordPage(@RequestParam String token, Model model) {
+        try {
+            tokenService.validate(token);
+            model.addAttribute("token", token);
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("error", e.getMessage());
+        }
+        return "set-password";
+    }
+
+    @PostMapping("/set-password")
+    public String setPassword(@RequestParam String token,
+                              @RequestParam String password,
+                              @RequestParam String confirm,
+                              Model model,
+                              RedirectAttributes redirect) {
+        try {
+            staffManagmentService.setPassword(token, password, confirm);
+            redirect.addFlashAttribute("success", "Password set. You can sign in now.");
+            return "redirect:/login";
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("token", token);
+            model.addAttribute("formError", e.getMessage());
+            return "set-password";
+        }
+    }
+
 
 }

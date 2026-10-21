@@ -1,4 +1,5 @@
 package bh.beyonmoney.cardsystem.config;
+import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.context.annotation.Bean;
@@ -7,7 +8,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-
+import bh.beyonmoney.cardsystem.staff.AccountStatus;
 @Configuration
 public class SecurityConfig {
  @Bean  // / stores the returned object in Spring so other classes can use it
@@ -15,9 +16,9 @@ public class SecurityConfig {
      return  new BCryptPasswordEncoder();  // tools for hashing
  }
  @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountRepository staffRepository)throws Exception
  {
-     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/images/**").permitAll()
+     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/images/**","/set-password").permitAll()
              .requestMatchers("/agent").hasRole("SUPPORT_AGENT")
              .requestMatchers("/cards").hasRole("CARDS_TEAM")
              .requestMatchers("/fraud").hasRole("FRAUD_MANAGER")
@@ -35,7 +36,10 @@ public class SecurityConfig {
                  if (exception instanceof LockedException) {
                      reason = "locked";
                  } else if (exception instanceof DisabledException) {
-                     reason = "disabled";
+                     String email = request.getParameter("username");
+                     reason = staffRepository.findByEmail(email)
+                             .map(s -> s.getStatus() == AccountStatus.PENDING ? "pending" : "disabled")
+                             .orElse("disabled");
                  }
                  response.sendRedirect("/login?" + reason);
              })

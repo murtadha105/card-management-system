@@ -13,7 +13,8 @@ private Long id;
     private String fullName;
 @Column(name = "email",nullable = false,length = 150,unique = true)
     private String email;
-
+    @Column(name = "phone", length = 20)
+    private String phone;
 @Column(name = "password_hash",nullable = false,length = 255)
     private String passwordHash;
     //here to make the index instead od numbers so it will bw the like support_agent , cards ....
@@ -98,7 +99,13 @@ protected StaffAccount(){}
     public void setFirstFailedAt(LocalDateTime firstFailedAt) {
         this.firstFailedAt = firstFailedAt;
     }
+    public String getPhone() {
+        return phone;
+    }
 
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
     // only getters for the Id and created_at ok
 
 

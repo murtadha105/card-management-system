@@ -10,20 +10,31 @@
         <p class="breadcrumb">Staff accounts / New account</p>
         <h1>Create staff account</h1>
         <p class="page-sub">Each account has exactly one role. The employee sets the password from an emailed link; you never see it.</p>
-
+        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
         <div class="two-col">
 
             <form class="card-box" th:action="@{/admin/staff}" method="post">
                 <h2>Account details</h2>
-
                 <label>Full name (required)
-                    <input type="text" name="fullName" required>
+                    <input type="text" name="fullName" required
+                           minlength="2" maxlength="100"
+                           pattern=".*\S.*"
+                           title="Enter the full name (2 to 100 characters).">
                 </label>
 
                 <label>Work email (required)
-                    <input type="email" name="email" required>
+                    <input type="email" name="email" id="email" required maxlength="150"
+                           title="Enter a valid work email, for example name@company.com.">
+                    <small class="field-error" id="email-msg"></small>
                 </label>
 
+                <label>Mobile number (required)
+                    <input type="tel" name="phone" required
+                           maxlength="20"
+                           pattern="(\+973)?[\s\-]*[0-9]{4}[\s\-]*[0-9]{4}"
+                           placeholder="33123456 or +97333123456"
+                           title="Bahrain mobile: 8 digits, with or without +973.">
+                </label>
                 <p class="field-label">Role (choose one)</p>
 
                 <label class="role-card">
@@ -80,5 +91,18 @@
     </main>
 
 </div>
+
+<script>
+    const email = document.getElementById('email');
+    const msg = document.getElementById('email-msg');
+
+    email.addEventListener('input', function () {
+        if (email.value === '' || email.validity.valid) {
+            msg.textContent = '';
+        } else {
+            msg.textContent = 'Enter a valid email, for example name@company.com';
+        }
+    });
+</script>
 </body>
 </html>
