@@ -3,7 +3,7 @@ package bh.beyonmoney.cardsystem.config;
 
 import bh.beyonmoney.cardsystem.staff.Role;
 import bh.beyonmoney.cardsystem.staff.StaffAccount;
-import bh.beyonmoney.cardsystem.staff.StaffAccountRepository;
+import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;

@@ -1,9 +1,9 @@
 package bh.beyonmoney.cardsystem.controller;
 
-import bh.beyonmoney.cardsystem.staff.LoginAttemptService;
+import bh.beyonmoney.cardsystem.service.LoginAttemptService;
 import bh.beyonmoney.cardsystem.staff.Role;
-import bh.beyonmoney.cardsystem.staff.StaffAccountRepository;
-import bh.beyonmoney.cardsystem.staff.StaffManagmentService;
+import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
+import bh.beyonmoney.cardsystem.service.StaffManagmentService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Controller;

@@ -1,4 +1,6 @@
-package bh.beyonmoney.cardsystem.staff;
+package bh.beyonmoney.cardsystem.repository;
+
+import bh.beyonmoney.cardsystem.staff.StaffAccount;
 import org.springframework.data.jpa.repository.JpaRepository;
 //this is the package for import crud
 import java.util.Optional;
