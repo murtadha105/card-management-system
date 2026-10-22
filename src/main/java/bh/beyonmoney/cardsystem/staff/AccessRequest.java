@@ -42,6 +42,7 @@ public class AccessRequest {
     public AccessRequest(Long staffId, AccessRequestType requestType,String requesterNote) {
         this.staffId = staffId;
         this.requestType = requestType;
+        this.requesterNote = requesterNote;
     }
 
     public Long getId() { return id; }
@@ -52,6 +53,7 @@ public class AccessRequest {
     public String getAdminNote() { return adminNote; }
     public LocalDateTime getRequestedAt() { return requestedAt; }
     public LocalDateTime getDecidedAt() { return decidedAt; }
+    public String getRequesterNote() { return requesterNote; }
 
     public void decide(AccessRequestStatus newStatus, Long adminId, String note) {
         this.status = newStatus;

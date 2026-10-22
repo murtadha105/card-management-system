@@ -103,7 +103,9 @@ public class StaffManagmentService {
         }
         EmailToken token = tokenService.validate(rawToken);
         StaffAccount staff = repository.findById(token.getStaffId()).orElseThrow();
-
+        if (staff.getStatus() == AccountStatus.DISABLED) {
+            throw new IllegalArgumentException("This account is disabled. Contact the System Admin.");
+        }
         staff.setPasswordHash(encoder.encode(password));
         staff.setStatus(AccountStatus.ACTIVE);
         staff.setFailedAttempts(0);

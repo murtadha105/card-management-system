@@ -54,6 +54,10 @@
                           th:action="@{/admin/staff/{id}/enable(id=${s.id})}" method="post">
                         <button type="submit" class="btn-light">Enable</button>
                     </form>
+                    <form th:if="${s.status.name() == 'PENDING'}"
+                          th:action="@{/admin/staff/{id}/resend-invite(id=${s.id})}" method="post">
+                        <button type="submit" class="btn-light">Resend invite</button>
+                    </form>
                 </td>
             </tr>
             </tbody>

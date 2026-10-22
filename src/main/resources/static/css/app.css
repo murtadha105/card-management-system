@@ -580,3 +580,19 @@ button:active {
     resize: vertical;
     box-sizing: border-box;
 }
+
+.badge-pending { background: #fef3c7; color: #92400e; }
+
+
+.nav-count {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}

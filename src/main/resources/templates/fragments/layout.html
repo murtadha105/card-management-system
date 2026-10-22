@@ -14,10 +14,14 @@
     <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
     <p class="sidebar-section">ADMINISTRATION</p>
     <nav>
-        <a href="#" class="active">Staff accounts</a>
+        <a th:href="@{/admin}" th:classappend="${activePage == 'staff'} ? 'active'">Staff accounts</a>
         <a href="#">Rules &amp; limits</a>
         <a href="#">Audit log</a>
-        <a href="#">Access requests</a>
+        <a th:href="@{/admin/requests}" th:classappend="${activePage == 'requests'} ? 'active'">Access requests
+            <span class="nav-count" th:if="${pendingRequests != null and pendingRequests > 0}"
+                  th:text="${pendingRequests}">2</span>
+        </a>
+
     </nav>
     <div class="sidebar-user">
         <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 2))}">MA</div>

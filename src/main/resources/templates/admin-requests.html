@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Access requests')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Administration</p>
+                <h1>Access requests</h1>
+                <p class="page-sub">Staff who forgot their password or were locked out.</p>
+            </div>
+        </div>
+
+        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
+
+        <p class="msg msg-ok" th:if="${#lists.isEmpty(requests)}">No pending requests.</p>
+
+        <table class="table" th:unless="${#lists.isEmpty(requests)}">
+            <thead>
+            <tr>
+                <th>Staff member</th>
+                <th>Request</th>
+                <th>System check</th>
+                <th>Note from staff</th>
+                <th>Requested</th>
+                <th>Decision</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${requests}">
+                <td>
+                    <strong th:text="${r.fullName}">Name</strong><br>
+                    <span th:text="${r.email}">email</span><br>
+                    <span th:text="${r.phone}">phone</span> · <span th:text="${r.roleLabel}">Role</span>
+                </td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${r.type.name() == 'ACCOUNT_LOCKED'} ? 'badge-locked' : 'badge-pending'"
+                          th:text="${r.type.name() == 'ACCOUNT_LOCKED'} ? 'Account locked' : 'Forgot password'">Type</span>
+                </td>
+                <td th:text="${r.reason}">Reason</td>
+                <td th:text="${r.requesterNote != null} ? ${r.requesterNote} : '-'">Note</td>
+                <td th:text="${r.requestedAt}">Date</td>
+
+                <td>
+                    <form th:action="@{/admin/requests/{id}/approve(id=${r.id})}" method="post">
+                        <input type="text" name="note" maxlength="255" placeholder="Note (required to reject)">
+
+                        <th:block th:if="${r.accessStatus == 'DISABLED'}">
+                            <button type="submit" class="btn-light"
+                                    th:formaction="@{/admin/requests/{id}/enable(id=${r.id})}">Enable account</button>
+                        </th:block>
+                        <th:block th:unless="${r.accessStatus == 'DISABLED'}">
+                            <th:block th:if="${r.type.name() == 'ACCOUNT_LOCKED'}">
+                                <button type="submit" name="sendLink" value="false" class="btn-light">Unlock only</button>
+                                <button type="submit" name="sendLink" value="true" class="btn-light">Unlock + reset link</button>
+                            </th:block>
+                            <th:block th:unless="${r.type.name() == 'ACCOUNT_LOCKED'}">
+                                <button type="submit" name="sendLink" value="true" class="btn-light">Send reset link</button>
+                            </th:block>
+                        </th:block>
+
+                        <button type="submit" class="btn-outline"
+                                th:formaction="@{/admin/requests/{id}/reject(id=${r.id})}">Reject</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </main>
+
+</div>
+</body>
+</html>

@@ -1,11 +1,12 @@
 package bh.beyonmoney.cardsystem.controller;
-import bh.beyonmoney.cardsystem.staff.AccessRequestType;
+import bh.beyonmoney.cardsystem.staff.*;
 import bh.beyonmoney.cardsystem.service.AccessRequestService;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import bh.beyonmoney.cardsystem.service.LoginAttemptService;
-import bh.beyonmoney.cardsystem.staff.Role;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
 import bh.beyonmoney.cardsystem.service.StaffManagmentService;
+import org.springframework.mail.MailException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Controller;
@@ -17,8 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import bh.beyonmoney.cardsystem.service.MailService;
 import bh.beyonmoney.cardsystem.service.TokenService;
-import bh.beyonmoney.cardsystem.staff.StaffAccount;
-import bh.beyonmoney.cardsystem.staff.TokenType;
 import org.springframework.beans.factory.annotation.Value;
 @Controller
 public class PageController {
@@ -29,7 +28,7 @@ public class PageController {
     private final StaffAccountRepository staffRepository;
     private final LoginAttemptService loginAttemptService;
     private final StaffManagmentService staffManagmentService;
-
+    private static final Logger log = LoggerFactory.getLogger(PageController.class);
 
     public PageController(StaffAccountRepository staffRepository,
                           LoginAttemptService loginAttemptService,
@@ -93,12 +92,14 @@ public class PageController {
     @GetMapping("/admin")
     public String admin(Model model) {
         model.addAttribute("staff", staffRepository.findAll());
+        model.addAttribute("activePage", "staff");
         return "admin";
     }
     @GetMapping("/admin/staff/new")
     public String newStaff(Model model)
     {
         model.addAttribute("roles", Role.values());
+        model.addAttribute("activePage", "staff");
         return "staff-new";
     }
 
@@ -135,20 +136,34 @@ public class PageController {
         try {
             StaffAccount staff = staffManagmentService.create(fullName, email, phone, role);
             Long adminId = staffRepository.findByEmail(authentication.getName()).orElseThrow().getId();
-            String token = tokenService.createToken(staff.getId(), TokenType.INVITE, adminId);
-            String link = baseUrl + "/set-password?token=" + token;
-            mailService.send(staff.getEmail(), "Your Card Management account",
-                    "Hello " + staff.getFullName() + ",\n\nAn account was created for you.\n"
-                            + "Set your password here (the link works once and expires in 24 hours):\n"
-                            + link + "\n");
-            redirect.addFlashAttribute("success", "Account created and the setup link was emailed");
+            if (sendInvite(staff, adminId)) {
+                redirect.addFlashAttribute("success", "Account created and the setup link was emailed");
+            } else {
+                redirect.addFlashAttribute("error",
+                        "Account created, but the email could not be sent. Use Resend invite.");
+            }
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
             return "redirect:/admin/staff/new";
         }
         return "redirect:/admin";
     }
+private boolean sendInvite(StaffAccount staff, Long adminId)
+{
+    String token = tokenService.createToken(staff.getId(),TokenType.INVITE,adminId);
+    String link = baseUrl + "/set-password?token="+token;
+    try {
+        mailService.send(staff.getEmail(), "Your Card Management account",
+                "Hello " + staff.getFullName() + ",\n\nAn account was created for you.\n"
+                        + "Set your password here (the link works once and expires in 24 hours):\n"
+                        + link + "\n");
+        return true;
+    } catch (MailException e) {
+        log.warn("Invite email to {} failed: {}", staff.getEmail(), e.getMessage());
+        return false;
+    }
 
+}
 
 
 
@@ -164,7 +179,23 @@ public class PageController {
         }
         return "redirect:/admin";
     }
-    @GetMapping("/set-password")
+    @PostMapping("/admin/staff/{id}/resend-invite")
+    public String resendInvite(@PathVariable Long id,
+                               Authentication authentication,
+                               RedirectAttributes redirect) {
+        StaffAccount staff = staffRepository.findById(id).orElse(null);
+        if (staff == null || staff.getStatus() != AccountStatus.PENDING) {
+            redirect.addFlashAttribute("error", "Only pending accounts can be sent an invite");
+            return "redirect:/admin";
+        }
+        Long adminId = staffRepository.findByEmail(authentication.getName()).orElseThrow().getId();
+        if (sendInvite(staff, adminId)) {
+            redirect.addFlashAttribute("success", "Invite sent again");
+        } else {
+            redirect.addFlashAttribute("error", "The email could not be sent. Check the mail settings and try again.");
+        }
+        return "redirect:/admin";
+    }    @GetMapping("/set-password")
     public String setPasswordPage(@RequestParam String token, Model model) {
         try {
             tokenService.validate(token);
