@@ -1,4 +1,6 @@
 package bh.beyonmoney.cardsystem.controller;
+import bh.beyonmoney.cardsystem.staff.AccessRequestType;
+import bh.beyonmoney.cardsystem.service.AccessRequestService;
 
 import bh.beyonmoney.cardsystem.service.LoginAttemptService;
 import bh.beyonmoney.cardsystem.staff.Role;
@@ -23,22 +25,25 @@ public class PageController {
     private final TokenService tokenService;
     private final MailService mailService;
     private final String baseUrl;
-
+    private final AccessRequestService accessRequestService;
     private final StaffAccountRepository staffRepository;
     private final LoginAttemptService loginAttemptService;
     private final StaffManagmentService staffManagmentService;
+
+
     public PageController(StaffAccountRepository staffRepository,
                           LoginAttemptService loginAttemptService,
                           StaffManagmentService staffManagmentService,
                           TokenService tokenService,
                           MailService mailService,
-                          @Value("${app.base-url}") String baseUrl) {
+                          @Value("${app.base-url}") String baseUrl,AccessRequestService accessRequestService) {
         this.staffRepository = staffRepository;
         this.loginAttemptService = loginAttemptService;
         this.staffManagmentService = staffManagmentService;
         this.tokenService = tokenService;
         this.mailService = mailService;
         this.baseUrl = baseUrl;
+        this.accessRequestService = accessRequestService;
     }
 
     @GetMapping("/login")
@@ -169,6 +174,10 @@ public class PageController {
         }
         return "set-password";
     }
+    @GetMapping("/forgot-password")
+    public String forgotPage() {
+        return "forgot-password";
+    }
 
     @PostMapping("/set-password")
     public String setPassword(@RequestParam String token,
@@ -186,6 +195,33 @@ public class PageController {
             return "set-password";
         }
     }
+
+
+
+    @PostMapping("/forgot-password")
+    public String forgotSubmit(@RequestParam String email,
+                               @RequestParam(required = false) String note,
+                               RedirectAttributes redirect) {
+        accessRequestService.submit(email, AccessRequestType.FORGOT_PASSWORD, note);
+        redirect.addFlashAttribute("success",
+                "If the account exists, your request has been sent to the System Admin.");
+        return "redirect:/login";
+    }
+    @GetMapping("/account-locked")
+    public String lockedPage() {
+        return "account-locked";
+    }
+
+    @PostMapping("/account-locked")
+    public String lockedSubmit(@RequestParam String email,
+                               @RequestParam(required = false) String note,
+                               RedirectAttributes redirect) {
+        accessRequestService.submit(email, AccessRequestType.ACCOUNT_LOCKED, note);
+        redirect.addFlashAttribute("success",
+                "If the account exists, your unlock request has been sent to the System Admin.");
+        return "redirect:/login";
+    }
+
 
 
 }

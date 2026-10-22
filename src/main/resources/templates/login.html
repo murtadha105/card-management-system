@@ -33,21 +33,24 @@
             <p class="subtitle">Use your Beyon Money staff account.</p>
 
             <p class="msg msg-error" th:if="${param.error}">Wrong email or password.</p>
-            <p class="msg msg-error" th:if="${param.locked}">Too many failed sign-in attempts (3 within 1 hour). Ask the System Admin to unlock your account.</p>
-            <p class="msg msg-error" th:if="${param.disabled}">This account is disabled. Contact the System Admin.</p>
+                <p class="msg msg-error" th:if="${param.disabled}">This account is disabled. Contact the System Admin.</p>
             <p class="msg msg-error" th:if="${param.pending}">Your account is not active yet. Open the setup link we emailed you to choose your password.</p>
 
 
             <p class="msg msg-ok" th:if="${param.logout}">You have been logged out.</p>
             <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
 
+            
             <label>Work email
                 <input type="text" name="username">
             </label>
             <label>Password
                 <input type="password" name="password">
             </label>
-
+            <div class="login-links">
+                <a th:href="@{/forgot-password}">Forgot password?</a>
+                <a th:href="@{/account-locked}">Account locked?</a>
+            </div>
             <p class="hint">Locked after 3 failed attempts in 1 hour</p>
             <button type="submit">Sign in</button>
 

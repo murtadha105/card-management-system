@@ -1,0 +1,19 @@
+package bh.beyonmoney.cardsystem.repository;
+
+import bh.beyonmoney.cardsystem.staff.AccessRequest;
+import bh.beyonmoney.cardsystem.staff.AccessRequestStatus;
+import bh.beyonmoney.cardsystem.staff.AccessRequestType;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface AccessRequestRepository extends JpaRepository<AccessRequest, Long> {
+
+    boolean existsByStaffIdAndRequestTypeAndStatus(Long staffId,
+                                                   AccessRequestType requestType,
+                                                   AccessRequestStatus status);
+
+    List<AccessRequest> findByStatusOrderByRequestedAtAsc(AccessRequestStatus status);
+
+    long countByStatus(AccessRequestStatus status);
+}

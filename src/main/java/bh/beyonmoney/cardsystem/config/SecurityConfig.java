@@ -18,7 +18,7 @@ public class SecurityConfig {
  @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountRepository staffRepository)throws Exception
  {
-     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/images/**","/set-password").permitAll()
+     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/images/**","/set-password","/forgot-password","/account-locked").permitAll()
              .requestMatchers("/agent").hasRole("SUPPORT_AGENT")
              .requestMatchers("/cards").hasRole("CARDS_TEAM")
              .requestMatchers("/fraud").hasRole("FRAUD_MANAGER")
@@ -32,16 +32,17 @@ public class SecurityConfig {
      http.formLogin(form -> form.loginPage("/login")
              .defaultSuccessUrl("/home", true)
              .failureHandler((request, response, exception) -> {
-                 String reason = "error";
+                 String target = "/login?error";
                  if (exception instanceof LockedException) {
-                     reason = "locked";
+                     target = "/account-locked";
                  } else if (exception instanceof DisabledException) {
                      String email = request.getParameter("username");
-                     reason = staffRepository.findByEmail(email)
+                     String reason = staffRepository.findByEmail(email)
                              .map(s -> s.getStatus() == AccountStatus.PENDING ? "pending" : "disabled")
                              .orElse("disabled");
+                     target = "/login?" + reason;
                  }
-                 response.sendRedirect("/login?" + reason);
+                 response.sendRedirect(target);
              })
              .permitAll());
      http.logout(logout ->logout.logoutSuccessUrl("/login?logout"));
