@@ -1,0 +1,14 @@
+package bh.beyonmoney.cardsystem.staff;
+
+public enum AuditAction {
+    STAFF_CREATED,
+    INVITE_SENT,
+    PASSWORD_SET,
+    STAFF_DISABLED,
+    STAFF_ENABLED,
+    ACCOUNT_UNLOCKED,
+    ACCOUNT_LOCKED,
+    ACCESS_REQUEST_SUBMITTED,
+    ACCESS_REQUEST_APPROVED,
+    ACCESS_REQUEST_REJECTED
+}

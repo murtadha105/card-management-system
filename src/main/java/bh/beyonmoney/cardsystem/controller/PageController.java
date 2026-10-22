@@ -1,6 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 import bh.beyonmoney.cardsystem.staff.*;
 import bh.beyonmoney.cardsystem.service.AccessRequestService;
+import bh.beyonmoney.cardsystem.service.AuditService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import bh.beyonmoney.cardsystem.service.LoginAttemptService;
@@ -28,6 +29,7 @@ public class PageController {
     private final StaffAccountRepository staffRepository;
     private final LoginAttemptService loginAttemptService;
     private final StaffManagmentService staffManagmentService;
+    private final AuditService auditService;
     private static final Logger log = LoggerFactory.getLogger(PageController.class);
 
     public PageController(StaffAccountRepository staffRepository,
@@ -35,7 +37,10 @@ public class PageController {
                           StaffManagmentService staffManagmentService,
                           TokenService tokenService,
                           MailService mailService,
-                          @Value("${app.base-url}") String baseUrl,AccessRequestService accessRequestService) {
+                          @Value("${app.base-url}") String baseUrl,
+                          AccessRequestService accessRequestService,
+                          AuditService auditService) {
+        this.auditService = auditService;
         this.staffRepository = staffRepository;
         this.loginAttemptService = loginAttemptService;
         this.staffManagmentService = staffManagmentService;
@@ -157,6 +162,7 @@ private boolean sendInvite(StaffAccount staff, Long adminId)
                 "Hello " + staff.getFullName() + ",\n\nAn account was created for you.\n"
                         + "Set your password here (the link works once and expires in 24 hours):\n"
                         + link + "\n");
+        auditService.logCurrentUser(AuditAction.INVITE_SENT, "Invite sent to " + staff.getEmail());
         return true;
     } catch (MailException e) {
         log.warn("Invite email to {} failed: {}", staff.getEmail(), e.getMessage());

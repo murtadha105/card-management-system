@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.service;
 
 import bh.beyonmoney.cardsystem.staff.AccountStatus;
+import bh.beyonmoney.cardsystem.staff.ActorRole;
+import bh.beyonmoney.cardsystem.staff.AuditAction;
 
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
 
@@ -12,10 +14,12 @@ import java.time.LocalDateTime;
 @Service
 public class LoginAttemptService {
 private final StaffAccountRepository repository;
-public LoginAttemptService(StaffAccountRepository repository)
+private final AuditService auditService;
+public LoginAttemptService(StaffAccountRepository repository, AuditService auditService)
 {
 
     this.repository = repository;
+    this.auditService = auditService;
 }
 @Transactional
     public void recordFailure(String email)
@@ -37,6 +41,8 @@ public LoginAttemptService(StaffAccountRepository repository)
 
                     if (staff.getFailedAttempts() >= 3) {
                         staff.setStatus(AccountStatus.LOCKED);
+                        auditService.log(null, ActorRole.SYSTEM, AuditAction.ACCOUNT_LOCKED,
+                                "Locked " + staff.getEmail() + " after 3 failed sign-ins within 1 hour");
                     }
                     repository.save(staff);
                 });
@@ -60,6 +66,7 @@ public LoginAttemptService(StaffAccountRepository repository)
             staff.setFailedAttempts(0);
             staff.setFirstFailedAt(null);
             repository.save(staff);
+            auditService.logCurrentUser(AuditAction.ACCOUNT_UNLOCKED, "Unlocked " + staff.getEmail());
             return true;
         }).orElse(false);
     }

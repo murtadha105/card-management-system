@@ -6,6 +6,7 @@ import bh.beyonmoney.cardsystem.staff.AccessRequest;
 import bh.beyonmoney.cardsystem.staff.AccessRequestStatus;
 import bh.beyonmoney.cardsystem.staff.AccessRequestType;
 import bh.beyonmoney.cardsystem.staff.AccountStatus;
+import bh.beyonmoney.cardsystem.staff.AuditAction;
 import bh.beyonmoney.cardsystem.staff.StaffAccount;
 import bh.beyonmoney.cardsystem.staff.TokenType;
 import org.slf4j.Logger;
@@ -31,6 +32,7 @@ public class AccessRequestService {
     private final String baseUrl;
     private final LoginAttemptService loginAttemptService;
     private final StaffManagmentService staffManagmentService;
+    private final AuditService auditService;
 
     public AccessRequestService(AccessRequestRepository requests,
                                 StaffAccountRepository staff,
@@ -38,7 +40,9 @@ public class AccessRequestService {
                                 MailService mailService,
                                 @Value("${app.base-url}") String baseUrl,
                                 LoginAttemptService loginAttemptService,
-                                StaffManagmentService staffManagmentService) {
+                                StaffManagmentService staffManagmentService,
+                                AuditService auditService) {
+        this.auditService = auditService;
         this.requests = requests;
         this.staff = staff;
         this.tokenService = tokenService;
@@ -58,6 +62,8 @@ public class AccessRequestService {
                     account.getId(), type, AccessRequestStatus.PENDING);
             if (!alreadyPending) {
                 requests.save(new AccessRequest(account.getId(), type, cleanNote));
+                auditService.logAs(account, AuditAction.ACCESS_REQUEST_SUBMITTED,
+                        type + " request from " + account.getEmail());
             }
         });
     }
@@ -115,6 +121,9 @@ public class AccessRequestService {
 
         request.decide(AccessRequestStatus.APPROVED, adminId, cleanNote(adminNote));
         requests.save(request);
+        auditService.logCurrentUser(AuditAction.ACCESS_REQUEST_APPROVED,
+                "Request #" + request.getId() + " (" + request.getRequestType() + ") approved for "
+                        + account.getEmail() + (!lockedRequest || sendLink ? ": reset link sent" : ": unlocked only"));
         return noticeSent;
     }
 
@@ -135,6 +144,9 @@ public class AccessRequestService {
 
         request.decide(AccessRequestStatus.APPROVED, adminId, cleanNote(adminNote));
         requests.save(request);
+        auditService.logCurrentUser(AuditAction.ACCESS_REQUEST_APPROVED,
+                "Request #" + request.getId() + " (" + request.getRequestType() + ") approved for "
+                        + account.getEmail() + ": account enabled");
         return noticeSent;
     }
 
@@ -152,27 +164,35 @@ public class AccessRequestService {
         }
     }
 
-    private boolean sendNotice(StaffAccount account, String subject, String message) {
-        try {
+    private boolean sendNotice(StaffAccount account, String subject, String message)
+
+    {
+        try
+        {
             mailService.send(account.getEmail(), subject,
                     "Hello " + account.getFullName() + ",\n\n" + message + "\n");
             return true;
         } catch (MailException e) {
+          // warning::::
+
             log.warn("Notice to {} failed: {}", account.getEmail(), e.getMessage());
             return false;
         }
     }
 
     @Transactional
-    public void reject(Long requestId, String adminEmail, String adminNote) {
+        public void reject(Long requestId, String adminEmail, String adminNote) {
         AccessRequest request = findPending(requestId);
         String note = cleanNote(adminNote);
         if (note == null) {
             throw new IllegalArgumentException("Enter a reason for rejecting the request");
         }
+
         Long adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
         request.decide(AccessRequestStatus.REJECTED, adminId, note);
         requests.save(request);
+        auditService.logCurrentUser(AuditAction.ACCESS_REQUEST_REJECTED,
+                "Request #" + request.getId() + " (" + request.getRequestType() + ") rejected: " + note);
     }
 
     private AccessRequest findPending(Long id) {
@@ -188,9 +208,12 @@ public class AccessRequestService {
         if (note == null || note.trim().isEmpty()) {
             return null;
         }
+         //  String trimmed = note.trim();
+        //return trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed;
         String trimmed = note.trim();
-        return trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed;
-    }
+        return trimmed.length() >255 ? trimmed.substring(0,255):trimmed;
+
+        }
 
     private String describeReason(AccessRequest r, StaffAccount s) {
 

@@ -1,26 +1,26 @@
 package bh.beyonmoney.cardsystem.service;
 
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
-import bh.beyonmoney.cardsystem.staff.AccountStatus;
-import bh.beyonmoney.cardsystem.staff.Role;
-import bh.beyonmoney.cardsystem.staff.StaffAccount;
+import bh.beyonmoney.cardsystem.staff.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
-import bh.beyonmoney.cardsystem.staff.EmailToken;
+
 @Service
 public class StaffManagmentService {
 
     private final StaffAccountRepository repository;
     private final PasswordEncoder encoder;
     private final TokenService tokenService;
+    private final AuditService auditService;
 
-    public StaffManagmentService(StaffAccountRepository repository, PasswordEncoder encoder,TokenService tokenService)
+    public StaffManagmentService(StaffAccountRepository repository, PasswordEncoder encoder, TokenService tokenService, AuditService auditService)
     {
         this.repository = repository;
         this.encoder = encoder;
         this.tokenService = tokenService;
+        this.auditService = auditService;
     }
     @Transactional
     public void disable(Long id, String currentEmail)
@@ -34,6 +34,7 @@ public class StaffManagmentService {
         }
         staff.setStatus(AccountStatus.DISABLED);
         repository.save(staff);
+        auditService.logCurrentUser(AuditAction.STAFF_DISABLED, "Disabled " + staff.getEmail());
     }
 
     @Transactional
@@ -48,6 +49,7 @@ public class StaffManagmentService {
         staff.setFailedAttempts(0);
         staff.setFirstFailedAt(null);
         repository.save(staff);
+        auditService.logCurrentUser(AuditAction.STAFF_ENABLED, "Enabled " + staff.getEmail());
     }
     @Transactional
     public StaffAccount create(String fullName,String email,String phone,Role role)
@@ -85,8 +87,10 @@ public class StaffManagmentService {
                 role);
         staff.setPhone(cleanPhone);
         staff.setStatus(AccountStatus.PENDING);
-       return repository.save(staff);
-
+        StaffAccount saved = repository.save(staff);
+        auditService.logCurrentUser(AuditAction.STAFF_CREATED,
+                "Created " + saved.getEmail() + " as " + saved.getRole().getLabel());
+        return saved;
     }
     @Transactional
     public void setPassword(String rawToken, String password, String confirm) {
@@ -113,6 +117,8 @@ public class StaffManagmentService {
         repository.save(staff);
 
         tokenService.markUsed(token);
+        auditService.logAs(staff, AuditAction.PASSWORD_SET,
+                "Password set using a " + token.getTokenType() + " link");
     }
 }
 

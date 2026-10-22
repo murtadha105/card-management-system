@@ -1,0 +1,92 @@
+package bh.beyonmoney.cardsystem.service;
+
+import bh.beyonmoney.cardsystem.repository.AuditLogRepository;
+import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
+import bh.beyonmoney.cardsystem.staff.ActorRole;
+import bh.beyonmoney.cardsystem.staff.AuditAction;
+import bh.beyonmoney.cardsystem.staff.AuditLog;
+import bh.beyonmoney.cardsystem.staff.StaffAccount;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+public class AuditService {
+
+    private final AuditLogRepository auditLogRepository;
+    private final StaffAccountRepository staffRepository;
+
+    public AuditService(AuditLogRepository auditLogRepository, StaffAccountRepository staffRepository) {
+        this.auditLogRepository = auditLogRepository;
+        this.staffRepository = staffRepository;
+    }
+
+    public void log(Long staffId, ActorRole role, AuditAction action, String details) {
+        String ip = null;
+        String device = null;
+
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
+            HttpServletRequest request = attributes.getRequest();
+            ip = request.getRemoteAddr();
+            device = request.getHeader("User-Agent");
+            if (device != null && device.length() > 100) {
+                device = device.substring(0, 100);
+            }
+        }
+        if (details != null && details.length() > 500) {
+            details = details.substring(0, 500);
+        }
+
+        auditLogRepository.save(new AuditLog(staffId, role, action, details, device, ip));
+    }
+
+    public void logAs(StaffAccount actor, AuditAction action, String details) {
+        log(actor.getId(), ActorRole.valueOf(actor.getRole().name()), action, details);
+    }
+
+    public void logCurrentUser(AuditAction action, String details) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
+            throw new IllegalStateException("No signed-in user to record this action");
+        }
+        StaffAccount staff = staffRepository.findByEmail(authentication.getName()).orElseThrow();
+        logAs(staff, action, details);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuditLogView> recent() {
+        List<AuditLog> entries = auditLogRepository.findTop100ByOrderByIdDesc();
+
+        Set<Long> staffIds = entries.stream()
+                .map(AuditLog::getStaffId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, String> names = new HashMap<>();
+        staffRepository.findAllById(staffIds).forEach(s -> names.put(s.getId(), s.getFullName()));
+
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm:ss");
+        return entries.stream()
+                .map(e -> new AuditLogView(
+                        e.getCreatedAt() == null ? "" : e.getCreatedAt().format(format),
+                        e.getStaffId() == null ? "System" : names.getOrDefault(e.getStaffId(), "Unknown"),
+                        e.getStaffRole().name(),
+                        e.getAction(),
+                        e.getDetails(),
+                        e.getIpAddress(),
+                        e.getDevice()))
+                .toList();
+    }
+}
