@@ -204,7 +204,7 @@ public class AccessRequestService {
             return "Forgot password";
         }
         if (s.getStatus() != AccountStatus.LOCKED || s.getFirstFailedAt() == null) {
-            return "Account is no longer locked";
+            return "Account is already active. Close the request to notify the employee.";
         }
         return "Locked after " + s.getFailedAttempts() + " failed sign-in attempts, first at "
                 + s.getFirstFailedAt().format(DateTimeFormatter.ofPattern("dd MMM HH:mm"));

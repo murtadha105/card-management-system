@@ -56,9 +56,13 @@
                                     th:formaction="@{/admin/requests/{id}/enable(id=${r.id})}">Enable account</button>
                         </th:block>
                         <th:block th:unless="${r.accessStatus == 'DISABLED'}">
-                            <th:block th:if="${r.type.name() == 'ACCOUNT_LOCKED'}">
+                            <th:block th:if="${r.type.name() == 'ACCOUNT_LOCKED' and r.accessStatus == 'LOCKED'}">
                                 <button type="submit" name="sendLink" value="false" class="btn-light">Unlock only</button>
                                 <button type="submit" name="sendLink" value="true" class="btn-light">Unlock + reset link</button>
+                            </th:block>
+                            <th:block th:if="${r.type.name() == 'ACCOUNT_LOCKED' and r.accessStatus != 'LOCKED'}">
+                                <button type="submit" name="sendLink" value="false" class="btn-light">Close and notify</button>
+                                <button type="submit" name="sendLink" value="true" class="btn-light">Close + reset link</button>
                             </th:block>
                             <th:block th:unless="${r.type.name() == 'ACCOUNT_LOCKED'}">
                                 <button type="submit" name="sendLink" value="true" class="btn-light">Send reset link</button>
