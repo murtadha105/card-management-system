@@ -82,7 +82,35 @@ public class AccessRequestService {
                     r.getRequesterNote(),
                     describeReason(r, s),
                     s.getStatus().name(),
-                    r.getRequestedAt().format(DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm")))));
+                    r.getRequestedAt().format(DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm")),
+                    null, null, null, null)));
+        }
+        return views;
+    }
+    @Transactional(readOnly = true)
+    public List<AccessRequestView> listDecided(AccessRequestStatus status) {
+        List<AccessRequestView> views = new ArrayList<>();
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm");
+        for (AccessRequest r : requests.findByStatusOrderByDecidedAtDesc(status)) {
+            staff.findById(r.getStaffId()).ifPresent(s -> {
+                String decidedBy = r.getDecidedBy() == null ? "-"
+                        : staff.findById(r.getDecidedBy()).map(StaffAccount::getFullName).orElse("Unknown");
+                views.add(new AccessRequestView(
+                        r.getId(),
+                        s.getFullName(),
+                        s.getEmail(),
+                        s.getPhone(),
+                        s.getRole().getLabel(),
+                        r.getRequestType(),
+                        r.getRequesterNote(),
+                        null,
+                        s.getStatus().name(),
+                        r.getRequestedAt().format(format),
+                        r.getStatus().name(),
+                        decidedBy,
+                        r.getDecidedAt() == null ? "" : r.getDecidedAt().format(format),
+                        r.getAdminNote()));
+            });
         }
         return views;
     }
@@ -156,7 +184,8 @@ public class AccessRequestService {
         try {
             mailService.send(account.getEmail(), "Reset your Card Management password",
                     "Hello " + account.getFullName() + ",\n\nYour request was approved.\n"
-                            + "Choose a new password here (the link works once and expires in 30 minutes):\n"
+                            + "Choose a new password here (the link works once and expires in "
+                            + tokenService.resetValidityMinutes() + " minutes):\n"
                             + link + "\n");
         } catch (MailException e) {
             log.warn("Reset email to {} failed: {}", account.getEmail(), e.getMessage());

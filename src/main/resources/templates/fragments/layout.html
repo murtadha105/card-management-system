@@ -15,7 +15,7 @@
     <p class="sidebar-section">ADMINISTRATION</p>
     <nav>
         <a th:href="@{/admin}" th:classappend="${activePage == 'staff'} ? 'active'">Staff accounts</a>
-        <a href="#">Rules &amp; limits</a>
+        <a th:href="@{/admin/settings}" th:classappend="${activePage == 'settings'} ? 'active'">Rules &amp; limits</a>
         <a th:href="@{/admin/audit}" th:classappend="${activePage == 'audit'} ? 'active'">Audit log</a>
         <a th:href="@{/admin/requests}" th:classappend="${activePage == 'requests'} ? 'active'">Access requests
             <span class="nav-count" th:if="${pendingRequests != null and pendingRequests > 0}"

@@ -1,6 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
 import bh.beyonmoney.cardsystem.service.AccessRequestService;
+import bh.beyonmoney.cardsystem.staff.AccessRequestStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,8 +20,19 @@ public class AdminRequestController {
     }
 
     @GetMapping("/admin/requests")
-    public String list(Model model) {
-        model.addAttribute("requests", accessRequestService.listPending());
+    public String list(@RequestParam(defaultValue = "pending") String status, Model model) {
+        String tab = status.toLowerCase();
+        switch (tab) {
+            case "approved" -> model.addAttribute("requests",
+                    accessRequestService.listDecided(AccessRequestStatus.APPROVED));
+            case "rejected" -> model.addAttribute("requests",
+                    accessRequestService.listDecided(AccessRequestStatus.REJECTED));
+            default -> {
+                tab = "pending";
+                model.addAttribute("requests", accessRequestService.listPending());
+            }
+        }
+        model.addAttribute("tab", tab);
         model.addAttribute("activePage", "requests");
         return "admin-requests";
     }

@@ -12,5 +12,9 @@ public record AccessRequestView(
         String requesterNote,
         String reason,
         String accessStatus,
-        String requestedAt) {
+        String requestedAt,
+        String decision,
+        String decidedBy,
+        String decidedAt,
+        String adminNote) {
 }

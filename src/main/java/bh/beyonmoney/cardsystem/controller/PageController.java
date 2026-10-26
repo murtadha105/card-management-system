@@ -160,7 +160,8 @@ private boolean sendInvite(StaffAccount staff, Long adminId)
     try {
         mailService.send(staff.getEmail(), "Your Card Management account",
                 "Hello " + staff.getFullName() + ",\n\nAn account was created for you.\n"
-                        + "Set your password here (the link works once and expires in 24 hours):\n"
+                        + "Set your password here (the link works once and expires in "
+                        + tokenService.inviteValidityHours() + " hours):\n"
                         + link + "\n");
         auditService.logCurrentUser(AuditAction.INVITE_SENT, "Invite sent to " + staff.getEmail());
         return true;

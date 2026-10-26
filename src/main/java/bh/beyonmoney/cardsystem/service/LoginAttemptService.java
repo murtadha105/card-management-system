@@ -15,11 +15,14 @@ import java.time.LocalDateTime;
 public class LoginAttemptService {
 private final StaffAccountRepository repository;
 private final AuditService auditService;
-public LoginAttemptService(StaffAccountRepository repository, AuditService auditService)
+private final SettingsService settingsService;
+public LoginAttemptService(StaffAccountRepository repository, AuditService auditService,
+                           SettingsService settingsService)
 {
 
     this.repository = repository;
     this.auditService = auditService;
+    this.settingsService = settingsService;
 }
 @Transactional
     public void recordFailure(String email)
@@ -29,20 +32,23 @@ public LoginAttemptService(StaffAccountRepository repository, AuditService audit
                     if (staff.getStatus() != AccountStatus.ACTIVE) {
                         return;
                     }
+                    int maxAttempts = settingsService.intValue("login_lock_attempts", 3);
+                    int windowMinutes = settingsService.intValue("login_lock_minutes", 60);
                     LocalDateTime now = LocalDateTime.now();
                     LocalDateTime first = staff.getFirstFailedAt();
 
-                    if (first == null || first.plusHours(1).isBefore(now)) {
+                    if (first == null || first.plusMinutes(windowMinutes).isBefore(now)) {
                         staff.setFirstFailedAt(now);
                         staff.setFailedAttempts(1);
                     } else {
                         staff.setFailedAttempts(staff.getFailedAttempts() + 1);
                     }
 
-                    if (staff.getFailedAttempts() >= 3) {
+                    if (staff.getFailedAttempts() >= maxAttempts) {
                         staff.setStatus(AccountStatus.LOCKED);
                         auditService.log(null, ActorRole.SYSTEM, AuditAction.ACCOUNT_LOCKED,
-                                "Locked " + staff.getEmail() + " after 3 failed sign-ins within 1 hour");
+                                "Locked " + staff.getEmail() + " after " + maxAttempts
+                                        + " failed sign-ins within " + windowMinutes + " minutes");
                     }
                     repository.save(staff);
                 });

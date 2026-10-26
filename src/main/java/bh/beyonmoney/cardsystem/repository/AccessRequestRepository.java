@@ -16,4 +16,8 @@ public interface AccessRequestRepository extends JpaRepository<AccessRequest, Lo
     List<AccessRequest> findByStatusOrderByRequestedAtAsc(AccessRequestStatus status);
 
     long countByStatus(AccessRequestStatus status);
+
+    List<AccessRequest> findByStatusOrderByDecidedAtDesc (AccessRequestStatus status);
+    
+
 }

@@ -17,10 +17,20 @@ import java.util.HexFormat;
 public class TokenService {
 
     private final EmailTokenRepository repository;
+    private final SettingsService settingsService;
     private final SecureRandom random = new SecureRandom();
 
-    public TokenService(EmailTokenRepository repository) {
+    public TokenService(EmailTokenRepository repository, SettingsService settingsService) {
         this.repository = repository;
+        this.settingsService = settingsService;
+    }
+
+    public int inviteValidityHours() {
+        return settingsService.intValue("invite_link_hours", 24);
+    }
+
+    public int resetValidityMinutes() {
+        return settingsService.intValue("reset_link_minutes", 30);
     }
 
     private String generateToken() {
@@ -43,8 +53,8 @@ public class TokenService {
             String token = generateToken();
 
         LocalDateTime expiresAt = type == TokenType.INVITE
-                ? LocalDateTime.now().plusHours(24)
-                : LocalDateTime.now().plusMinutes(30);
+                ? LocalDateTime.now().plusHours(inviteValidityHours())
+                : LocalDateTime.now().plusMinutes(resetValidityMinutes());
 
         repository.save(new EmailToken(staffId, type, hash(token), expiresAt, createdBy));
 

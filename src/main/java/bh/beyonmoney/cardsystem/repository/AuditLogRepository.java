@@ -1,11 +1,10 @@
 package bh.beyonmoney.cardsystem.repository;
 
 import bh.beyonmoney.cardsystem.staff.AuditLog;
-import org.springframework.data.jpa.repository.JpaRepository;
-
+import org.springframework.data.repository.Repository;
 import java.util.List;
 
-public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
-
+public interface AuditLogRepository extends Repository<AuditLog, Long> {
+    AuditLog save(AuditLog auditLog);
     List<AuditLog> findTop100ByOrderByIdDesc();
 }

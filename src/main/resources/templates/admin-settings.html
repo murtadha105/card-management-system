@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Rules and limits')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Administration</p>
+                <h1>Rules &amp; limits</h1>
+                <p class="page-sub">Blocking rules and system settings. Every change is recorded in the audit log.</p>
+            </div>
+        </div>
+
+        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
+
+        <h2 class="section-title">Blocking rules</h2>
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Rule</th>
+                <th>What it watches</th>
+                <th>Settings</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${rules}">
+                <td><strong th:text="${r.ruleCode}">R1</strong></td>
+                <td th:text="${r.ruleCode.name() == 'R1'} ? 'Wrong PIN attempts on one card'
+                           : (${r.ruleCode.name() == 'R2'} ? 'ATM withdrawals in a short time'
+                           : 'Withdrawals close to the daily ATM limit')">Rule</td>
+                <td>
+                    <form class="inline-form" method="post"
+                          th:action="@{/admin/settings/rules/{code}(code=${r.ruleCode})}">
+                        <label>
+                            <input type="checkbox" name="active" value="true" th:checked="${r.active}">
+                            Active
+                        </label>
+                        <label>
+                            Attempts
+                            <input type="number" name="attemptLimit" min="1" max="100" required
+                                   th:value="${r.attemptLimit}">
+                        </label>
+                        <label>
+                            Window (min)
+                            <input type="number" name="windowMinutes" min="1" max="1440" required
+                                   th:value="${r.windowMinutes}">
+                        </label>
+                        <label th:if="${r.ruleCode.name() == 'R3'}">
+                            Amount %
+                            <input type="number" name="amountPercent" min="1" max="100" step="0.01" required
+                                   th:value="${r.amountPercent}">
+                        </label>
+                        <button type="submit" class="btn-light">Save</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h2 class="section-title">General settings</h2>
+        <p class="page-sub">Some settings start to take effect when their feature is released.</p>
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Setting</th>
+                <th>Description</th>
+                <th>Value</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${settings}">
+                <td><code th:text="${s.settingKey}">key</code></td>
+                <td th:text="${s.description}">description</td>
+                <td>
+                    <form class="inline-form" method="post"
+                          th:action="@{/admin/settings/app/{key}(key=${s.settingKey})}">
+                        <input type="text" name="value" maxlength="100" required th:value="${s.settingValue}">
+                        <button type="submit" class="btn-light">Save</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </main>
+
+</div>
+</body>
+</html>

@@ -18,17 +18,40 @@
         <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
         <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
 
-        <p class="msg msg-ok" th:if="${#lists.isEmpty(requests)}">No pending requests.</p>
+        <div class="tabs">
+            <a class="tab" th:href="@{/admin/requests(status='pending')}"
+               th:classappend="${tab == 'pending'} ? 'tab-active'">
+                Pending
+                <span class="tab-count" th:if="${pendingRequests != null and pendingRequests > 0}"
+                      th:text="${pendingRequests}">2</span>
+            </a>
+            <a class="tab" th:href="@{/admin/requests(status='approved')}"
+               th:classappend="${tab == 'approved'} ? 'tab-active'">Approved</a>
+            <a class="tab" th:href="@{/admin/requests(status='rejected')}"
+               th:classappend="${tab == 'rejected'} ? 'tab-active'">Rejected</a>
+        </div>
 
+        <p class="msg msg-ok" th:if="${#lists.isEmpty(requests)}"
+           th:text="${tab == 'pending'} ? 'No pending requests.' : 'Nothing here yet.'">No requests.</p>
         <table class="table" th:unless="${#lists.isEmpty(requests)}">
             <thead>
-            <tr>
+            <tr th:if="${tab == 'pending'}">
                 <th>Staff member</th>
                 <th>Request</th>
                 <th>System check</th>
                 <th>Note from staff</th>
                 <th>Requested</th>
                 <th>Decision</th>
+            </tr>
+            <tr th:unless="${tab == 'pending'}">
+                <th>Staff member</th>
+                <th>Request</th>
+                <th>Note from staff</th>
+                <th>Requested</th>
+                <th>Result</th>
+                <th>Decided by</th>
+                <th>Decided at</th>
+                <th>Admin note</th>
             </tr>
             </thead>
             <tbody>
@@ -43,11 +66,11 @@
                           th:classappend="${r.type.name() == 'ACCOUNT_LOCKED'} ? 'badge-locked' : 'badge-pending'"
                           th:text="${r.type.name() == 'ACCOUNT_LOCKED'} ? 'Account locked' : 'Forgot password'">Type</span>
                 </td>
-                <td th:text="${r.reason}">Reason</td>
+                <td th:if="${tab == 'pending'}" th:text="${r.reason}">Reason</td>
                 <td th:text="${r.requesterNote != null} ? ${r.requesterNote} : '-'">Note</td>
                 <td th:text="${r.requestedAt}">Date</td>
 
-                <td>
+                <td th:if="${tab == 'pending'}">
                     <form th:action="@{/admin/requests/{id}/approve(id=${r.id})}" method="post">
                         <input type="text" name="note" maxlength="255" placeholder="Note (required to reject)">
 
@@ -73,6 +96,16 @@
                                 th:formaction="@{/admin/requests/{id}/reject(id=${r.id})}">Reject</button>
                     </form>
                 </td>
+
+                <td th:unless="${tab == 'pending'}">
+                    <span class="badge"
+                          th:classappend="${r.decision == 'APPROVED'} ? 'badge-active' : 'badge-locked'"
+                          th:text="${r.decision}">APPROVED</span>
+                </td>
+                <td th:unless="${tab == 'pending'}" th:text="${r.decidedBy}">Admin</td>
+                <td th:unless="${tab == 'pending'}" th:text="${r.decidedAt}">Date</td>
+                <td th:unless="${tab == 'pending'}"
+                    th:text="${r.adminNote != null} ? ${r.adminNote} : '-'">Note</td>
             </tr>
             </tbody>
         </table>

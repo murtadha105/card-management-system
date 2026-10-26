@@ -596,3 +596,73 @@ button:active {
     font-weight: 700;
     text-align: center;
 }
+
+.section-title {
+    margin: 28px 0 12px;
+    font-size: 18px;
+}
+
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+.inline-form label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.inline-form input[type="number"],
+.inline-form input[type="text"] {
+    width: 110px;
+    padding: 7px 10px;
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+.inline-form input[type="text"] {
+    width: 140px;
+}
+
+.tabs {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+    border-bottom: 1px solid #e4e7ec;
+}
+
+.tab {
+    padding: 10px 16px;
+    text-decoration: none;
+    color: #475467;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+
+.tab:hover {
+    color: #101828;
+}
+
+.tab-active {
+    color: #1d4ed8;
+    border-bottom-color: #1d4ed8;
+}
+
+.tab-count {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}

@@ -65,7 +65,6 @@ public class AuditService {
         StaffAccount staff = staffRepository.findByEmail(authentication.getName()).orElseThrow();
         logAs(staff, action, details);
     }
-
     @Transactional(readOnly = true)
     public List<AuditLogView> recent() {
         List<AuditLog> entries = auditLogRepository.findTop100ByOrderByIdDesc();
