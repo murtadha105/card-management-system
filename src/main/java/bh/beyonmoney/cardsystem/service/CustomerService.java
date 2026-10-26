@@ -1,0 +1,125 @@
+package bh.beyonmoney.cardsystem.service;
+
+import bh.beyonmoney.cardsystem.repository.CardRepository;
+import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
+import bh.beyonmoney.cardsystem.repository.CustomerRepository;
+import bh.beyonmoney.cardsystem.repository.WalletRepository;
+import bh.beyonmoney.cardsystem.staff.AuditAction;
+import bh.beyonmoney.cardsystem.staff.Customer;
+import org.springframework.stereotype.Service;
+import bh.beyonmoney.cardsystem.staff.CardTransaction;
+import java.time.format.DateTimeFormatter;
+import bh.beyonmoney.cardsystem.staff.Card;
+import bh.beyonmoney.cardsystem.staff.Wallet;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+
+import java.util.Optional;
+
+@Service
+public class CustomerService {
+
+    private final CustomerRepository customerRepository;
+    private final WalletRepository walletRepository;
+    private final CardRepository cardRepository;
+    private final CardTransactionRepository transactionRepository;
+    private final AuditService auditService;
+
+
+    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm");
+
+    public CustomerService(CustomerRepository customerRepository,
+                           WalletRepository walletRepository,
+                           CardRepository cardRepository,
+                           CardTransactionRepository transactionRepository,
+                           AuditService auditService) {
+        this.customerRepository = customerRepository;
+        this.walletRepository = walletRepository;
+        this.cardRepository = cardRepository;
+        this.transactionRepository = transactionRepository;
+        this.auditService = auditService;
+    }
+
+    public Optional<String> findRef(String cpr, String mobile) {
+        String cprValue = normalize(SearchType.CPR, cpr);
+        String mobileValue = normalize(SearchType.MOBILE, mobile);
+
+        Optional<String> ref = customerRepository.findByCpr(cprValue)
+                .filter(c -> c.getMobile().equals(mobileValue))
+                .map(Customer::getCustomerRef);
+
+        auditService.logCurrentUser(AuditAction.CUSTOMER_LOOKUP,
+                "Lookup by CPR and mobile: " + (ref.isPresent() ? "found " + ref.get() : "not found"));
+        return ref;
+    }
+
+    private CustomerView.TxLine toTxLine(CardTransaction t) {
+        String where = t.getMerchant() != null ? t.getMerchant() : t.getTerminalId();
+        return new CustomerView.TxLine(
+                t.getTxReference(),
+                t.getTxType().name(),
+                t.getAmount(),
+                t.getStatus().name(),
+                where,
+                t.getOccurredAt().format(WHEN));
+    }
+    private CustomerView.CardLine toCardLine(Card card, Wallet wallet) {
+        List<CustomerView.TxLine> txs = transactionRepository
+                .findTop10ByCardIdOrderByOccurredAtDesc(card.getId())
+                .stream()
+                .map(this::toTxLine)
+                .toList();
+
+        return new CustomerView.CardLine(
+                card.getCardRef(),
+                "•••• " + card.getLast4(),
+                card.getCardType().name(),
+                String.format("%02d/%02d", card.getExpiryDate().getMonthValue(), card.getExpiryDate().getYear() % 100),
+                card.getStatus().name(),
+                wallet.getBalance(),
+                wallet.getWalletRef(),
+                txs);
+    }
+
+    @Transactional
+    public Optional<CustomerView> view(String customerRef) {
+        return customerRepository.findByCustomerRef(customerRef).map(customer -> {
+            List<Wallet> wallets = walletRepository.findByCustomerId(customer.getId());
+
+            List<CustomerView.CardLine> cards = cardRepository.findByCustomerId(customer.getId())
+                    .stream()
+                    .map(card -> toCardLine(card, wallets.stream()
+                            .filter(w -> w.getId().equals(card.getWalletId()))
+                            .findFirst()
+                            .orElseThrow()))
+                    .toList();
+
+            auditService.logCurrentUser(AuditAction.CUSTOMER_LOOKUP,
+                    "Viewed customer " + customer.getCustomerRef());
+
+            return new CustomerView(
+                    customer.getCustomerRef(),
+                    customer.getFullName(),
+                    "•••••" + customer.getCpr().substring(5),
+                    customer.getMobile(),
+                    customer.getEmail(),
+                    customer.getCreatedAt().format(DateTimeFormatter.ofPattern("MMMM yyyy")),
+                    cards);
+        });
+    }
+    private String normalize(SearchType type, String term) {
+        String digits = term == null ? "" : term.replaceAll("[\\s-]", "");
+
+        if (type == SearchType.MOBILE && digits.startsWith("+973")) {
+            digits = digits.substring(4);
+        }
+
+        int expected = (type == SearchType.CPR) ? 9 : 8;
+        if (!digits.matches("\\d{" + expected + "}")) {
+            throw new IllegalArgumentException(type == SearchType.CPR
+                    ? "CPR must be exactly 9 digits"
+                    : "Mobile number must be exactly 8 digits");
+        }
+        return digits;
+    }
+}

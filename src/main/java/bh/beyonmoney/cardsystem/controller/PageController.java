@@ -74,10 +74,7 @@ public class PageController {
         return "home";
     }
 
-    @GetMapping("/agent")
-    public String agent() {
-        return "agent";
-    }
+    
 
     @GetMapping("/cards")
     public String cards() {

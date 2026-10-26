@@ -16,10 +16,12 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -67,8 +69,41 @@ public class AuditService {
     }
     @Transactional(readOnly = true)
     public List<AuditLogView> recent() {
-        List<AuditLog> entries = auditLogRepository.findTop100ByOrderByIdDesc();
+        return toViews(auditLogRepository.findTop100ByOrderByIdDesc());
+    }
 
+    @Transactional(readOnly = true)
+    public List<AuditLogView> forStaff(Long staffId) {
+        return toViews(auditLogRepository.findTop100ByStaffIdOrderByIdDesc(staffId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuditLogView> forSystem() {
+        return toViews(auditLogRepository.findTop100ByStaffIdIsNullOrderByIdDesc());
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> staffName(Long staffId) {
+        return staffRepository.findById(staffId).map(StaffAccount::getFullName);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StaffAuditRow> staffOverview() {
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm:ss");
+        return staffRepository.findAll().stream()
+                .sorted(Comparator.comparing(StaffAccount::getFullName, String.CASE_INSENSITIVE_ORDER))
+                .map(s -> new StaffAuditRow(
+                        s.getId(),
+                        s.getFullName(),
+                        s.getEmail(),
+                        s.getRole().name(),
+                        auditLogRepository.findFirstByStaffIdOrderByIdDesc(s.getId())
+                                .map(e -> e.getCreatedAt() == null ? "" : e.getCreatedAt().format(format))
+                                .orElse("No activity yet")))
+                .toList();
+    }
+
+    private List<AuditLogView> toViews(List<AuditLog> entries) {
         Set<Long> staffIds = entries.stream()
                 .map(AuditLog::getStaffId)
                 .filter(Objects::nonNull)

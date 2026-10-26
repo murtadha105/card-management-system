@@ -666,3 +666,112 @@ button:active {
     font-size: 12px;
     font-weight: 700;
 }
+
+/* ---------- Customer support: lookup and profile ---------- */
+.rule-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.rule-list li {
+    position: relative;
+    padding: 0 0 12px 26px;
+    font-size: 14px;
+    color: var(--ink);
+}
+
+.rule-list li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.profile-grid .card-box {
+    margin-bottom: 24px;
+}
+
+.card-sub {
+    margin: -8px 0 16px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+.detail-row span:first-child {
+    color: var(--muted);
+}
+
+.detail-row span:last-child {
+    font-weight: 500;
+}
+
+.mono {
+    font-family: ui-monospace, Consolas, monospace;
+}
+
+.card-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+.card-item.selected {
+    border-color: var(--primary);
+    background: #eaf1fd;
+}
+
+.card-item strong {
+    display: block;
+    font-size: 15px;
+}
+
+.card-item small {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.badge-warn {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.badge-ok {
+    background: #e7f6ec;
+    color: #067647;
+}
+
+a.card-item {
+    text-decoration: none;
+    color: var(--ink);
+}
+
+a.card-item:hover {
+    border-color: var(--primary);
+}

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Audit log')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb"><a th:href="@{/admin/audit}">Audit log</a> / <span th:text="${heading}">Name</span></p>
+                <h1 th:text="${heading}">Name</h1>
+                <p class="page-sub" th:text="${subtitle}">Entries cannot be edited or deleted.</p>
+            </div>
+            <a class="btn-light" th:href="@{/admin/audit}">Back to accounts</a>
+        </div>
+
+        <p class="msg msg-ok" th:if="${#lists.isEmpty(entries)}">No actions recorded yet.</p>
+
+        <table class="table" th:unless="${#lists.isEmpty(entries)}">
+            <thead>
+            <tr>
+                <th>Time</th>
+                <th>Who</th>
+                <th>Action</th>
+                <th>Details</th>
+                <th>IP address</th>
+                <th>Device</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="e : ${entries}">
+                <td th:text="${e.time}">Time</td>
+                <td>
+                    <strong th:text="${e.actor}">Name</strong><br>
+                    <span th:text="${e.role}">Role</span>
+                </td>
+                <td th:text="${e.action}">Action</td>
+                <td th:text="${e.details}">Details</td>
+                <td th:text="${e.ipAddress}">IP</td>
+                <td th:text="${e.device}">Device</td>
+            </tr>
+            </tbody>
+        </table>
+    </main>
+
+</div>
+</body>
+</html>

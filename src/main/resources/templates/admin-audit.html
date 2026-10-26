@@ -11,34 +11,38 @@
             <div>
                 <p class="breadcrumb">Administration</p>
                 <h1>Audit log</h1>
-                <p class="page-sub">The latest 100 recorded actions. Entries cannot be edited or deleted.</p>
+                <p class="page-sub">Choose an account to see everything it did. Entries cannot be edited or deleted.</p>
             </div>
+            <a class="btn-primary" th:href="@{/admin/audit/all}">All activity</a>
         </div>
 
-        <p class="msg msg-ok" th:if="${#lists.isEmpty(entries)}">No actions recorded yet.</p>
-
-        <table class="table" th:unless="${#lists.isEmpty(entries)}">
+        <table class="table">
             <thead>
             <tr>
-                <th>Time</th>
-                <th>Who</th>
-                <th>Action</th>
-                <th>Details</th>
-                <th>IP address</th>
-                <th>Device</th>
+                <th>Account</th>
+                <th>Role</th>
+                <th>Last activity</th>
+                <th></th>
             </tr>
             </thead>
             <tbody>
-            <tr th:each="e : ${entries}">
-                <td th:text="${e.time}">Time</td>
+            <tr th:each="s : ${staffRows}">
                 <td>
-                    <strong th:text="${e.actor}">Name</strong><br>
-                    <span th:text="${e.role}">Role</span>
+                    <strong th:text="${s.fullName}">Name</strong><br>
+                    <span th:text="${s.email}">email@example.com</span>
                 </td>
-                <td th:text="${e.action}">Action</td>
-                <td th:text="${e.details}">Details</td>
-                <td th:text="${e.ipAddress}">IP</td>
-                <td th:text="${e.device}">Device</td>
+                <td th:text="${s.role}">SUPPORT_AGENT</td>
+                <td th:text="${s.lastActivity}">No activity yet</td>
+                <td><a class="btn-light" th:href="@{/admin/audit/staff/{id}(id=${s.staffId})}">View audit logs</a></td>
+            </tr>
+            <tr>
+                <td>
+                    <strong>System</strong><br>
+                    <span>Automatic actions</span>
+                </td>
+                <td>SYSTEM</td>
+                <td>Account locks and other automatic actions</td>
+                <td><a class="btn-light" th:href="@{/admin/audit/system}">View audit logs</a></td>
             </tr>
             </tbody>
         </table>
