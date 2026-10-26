@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 public class EmailToken {
 
     @Id
-
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 

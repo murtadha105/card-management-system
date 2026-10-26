@@ -1,5 +1,6 @@
 package bh.beyonmoney.cardsystem.staff;
 
+import bh.beyonmoney.cardsystem.config.RandomId;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -8,7 +9,7 @@ import java.time.LocalDateTime;
 public class AccessRequest {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @RandomId
     private Long id;
 
     @Column(name = "staff_id", nullable = false)

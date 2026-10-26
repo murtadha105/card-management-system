@@ -1,12 +1,14 @@
 package bh.beyonmoney.cardsystem.staff;
+import bh.beyonmoney.cardsystem.config.RandomId;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 @Entity
 @Table(name= "staff_account")
 public class StaffAccount {
-@Id
-@GeneratedValue(strategy = GenerationType.IDENTITY)
-private Long id;
+
+    @Id
+    @RandomId
+    private Long id;
 
 
 @Column(name = "full_name",nullable = false,length = 100)
