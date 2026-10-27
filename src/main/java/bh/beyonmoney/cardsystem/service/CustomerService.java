@@ -13,7 +13,7 @@ import bh.beyonmoney.cardsystem.staff.Card;
 import bh.beyonmoney.cardsystem.staff.Wallet;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
-
+import java.util.Comparator;
 import java.util.Optional;
 
 @Service
@@ -107,6 +107,32 @@ public class CustomerService {
                     cards);
         });
     }
+    @Transactional(readOnly = true)
+    public Optional<VerificationFacts> verificationFacts(String customerRef) {
+        return customerRepository.findByCustomerRef(customerRef).map(customer -> {
+            CardTransaction last = cardRepository.findByCustomerId(customer.getId()).stream()
+                    .flatMap(card -> transactionRepository
+                            .findTop10ByCardIdOrderByOccurredAtDesc(card.getId()).stream().limit(1))
+                    .max(Comparator.comparing(CardTransaction::getOccurredAt))
+                    .orElse(null);
+
+            return new VerificationFacts(
+                    customer.getCustomerRef(),
+                    customer.getFullName(),
+                    customer.getDateOfBirth().format(DateTimeFormatter.ofPattern("dd / MM / yyyy")),
+                    customer.getAddress(),
+                    customer.getEmail(),
+                    last == null ? "No transactions" : describe(last),
+                    customer.getMobile());
+        });
+    }
+
+    private String describe(CardTransaction t) {
+        String where = t.getMerchant() != null ? t.getMerchant() : t.getTerminalId();
+        return where + " · " + t.getAmount() + " BHD · " + t.getOccurredAt().format(WHEN);
+    }
+
+
     private String normalize(SearchType type, String term) {
         String digits = term == null ? "" : term.replaceAll("[\\s-]", "");
 

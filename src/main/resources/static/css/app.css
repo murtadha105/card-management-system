@@ -775,3 +775,38 @@ a.card-item {
 a.card-item:hover {
     border-color: var(--primary);
 }
+
+/* ---------- Customer verification ---------- */
+.check-row {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.check-row:last-of-type {
+    border-bottom: none;
+}
+
+.check-value {
+    padding: 11px 14px;
+    background: #f7f9fc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+}
+
+.card-box label.choice {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: 500;
+    cursor: pointer;
+}

@@ -15,6 +15,9 @@ public enum AuditAction {
     CUSTOMER_LOOKUP,
     LOGIN_SUCCESS,
     LOGIN_FAILED,
-    LOGOUT
+    LOGOUT,
+    VERIFICATION_PASSED,
+    VERIFICATION_FAILED
+
     }
 

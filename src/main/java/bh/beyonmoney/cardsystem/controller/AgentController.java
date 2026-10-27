@@ -11,13 +11,21 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
+import bh.beyonmoney.cardsystem.service.VerifiedCustomers;
+import jakarta.servlet.http.HttpSession;
+
+
 @Controller
 public class AgentController {
 
     private final CustomerService customerService;
 
-    public AgentController(CustomerService customerService) {
+    private final VerifiedCustomers verifiedCustomers;
+
+    public AgentController(CustomerService customerService, VerifiedCustomers verifiedCustomers)
+    {
         this.customerService = customerService;
+        this.verifiedCustomers = verifiedCustomers;
     }
 
     @GetMapping("/agent")
@@ -43,7 +51,10 @@ public class AgentController {
     }
 
     @GetMapping("/agent/customers/{ref}")
-    public String customer(@PathVariable String ref, Model model) {
+    public String customer(@PathVariable String ref, HttpSession session, Model model) {
+        if (!verifiedCustomers.isVerified(session, ref)) {
+            return "redirect:/agent/customers/" + ref + "/verify";
+        }
         model.addAttribute("customer", customerService.view(ref)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         return "customer-view";
