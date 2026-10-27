@@ -40,9 +40,13 @@ public LoginAttemptService(StaffAccountRepository repository, AuditService audit
                     if (first == null || first.plusMinutes(windowMinutes).isBefore(now)) {
                         staff.setFirstFailedAt(now);
                         staff.setFailedAttempts(1);
-                    } else {
-                        staff.setFailedAttempts(staff.getFailedAttempts() + 1);
-                    }
+
+                  } else {
+        staff.setFailedAttempts(staff.getFailedAttempts() + 1);
+    }
+
+        auditService.logAs(staff, AuditAction.LOGIN_FAILED,
+                "Wrong password, attempt " + staff.getFailedAttempts() + " of " + maxAttempts);
 
                     if (staff.getFailedAttempts() >= maxAttempts) {
                         staff.setStatus(AccountStatus.LOCKED);
@@ -60,6 +64,9 @@ public LoginAttemptService(StaffAccountRepository repository, AuditService audit
             staff.setFailedAttempts(0);
             staff.setFirstFailedAt(null);
             repository.save(staff);
+
+            auditService.logAs(staff, AuditAction.LOGIN_SUCCESS, "Signed in");
+
         });
     }
     @Transactional

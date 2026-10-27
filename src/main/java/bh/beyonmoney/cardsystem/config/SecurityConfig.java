@@ -1,5 +1,6 @@
 package bh.beyonmoney.cardsystem.config;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
+import bh.beyonmoney.cardsystem.staff.AuditAction;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.context.annotation.Bean;
@@ -9,6 +10,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import bh.beyonmoney.cardsystem.staff.AccountStatus;
+import bh.beyonmoney.cardsystem.service.AuditService;
+import bh.beyonmoney.cardsystem.staff.AuditAction;
+
 @Configuration
 public class SecurityConfig {
  @Bean  // / stores the returned object in Spring so other classes can use it
@@ -16,8 +20,7 @@ public class SecurityConfig {
      return  new BCryptPasswordEncoder();  // tools for hashing
  }
  @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountRepository staffRepository)throws Exception
- {
+ public SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountRepository staffRepository, AuditService auditService)throws Exception {
      http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/images/**","/set-password","/forgot-password","/account-locked").permitAll()
              .requestMatchers("/agent","/agent/**").hasRole("SUPPORT_AGENT")
              .requestMatchers("/cards").hasRole("CARDS_TEAM")
@@ -45,8 +48,14 @@ public class SecurityConfig {
                  response.sendRedirect(target);
              })
              .permitAll());
-     http.logout(logout ->logout.logoutSuccessUrl("/login?logout"));
 
+     http.logout(logout -> logout
+             .addLogoutHandler((request, response, authentication) -> {
+                 if (authentication != null) {
+                     auditService.logCurrentUser(AuditAction.LOGOUT, "Signed out");
+                 }
+             })
+             .logoutSuccessUrl("/login?logout"));
 
      return http.build();
  }
