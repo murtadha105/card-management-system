@@ -39,7 +39,8 @@
     <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
     <p class="sidebar-section">CUSTOMER SUPPORT</p>
     <nav>
-        <a th:href="@{/agent}" class="active">Customer lookup</a>
+        <a th:href="@{/agent}" th:classappend="${activePage != 'chats'} ? 'active'">Customer lookup</a>
+        <a th:href="@{/agent/chats}" th:classappend="${activePage == 'chats'} ? 'active'">Customer chats</a>
     </nav>
     <div class="sidebar-user">
         <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 2))}">MA</div>

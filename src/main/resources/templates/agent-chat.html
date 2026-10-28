@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chat workspace')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: agentSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">
+                    <a th:href="@{/agent/chats}">Customer chats</a> /
+                    <span th:text="${chat.chatNumber}">CHT-0000000000</span>
+                </p>
+                <h1>Chat workspace</h1>
+                <p class="page-sub">
+                    Chat with the customer on the left, work in the system on the right.
+                    Nothing leaves the chat screen.
+                </p>
+            </div>
+        </div>
+
+        <div class="workspace"
+             th:attr="data-chat-number=${chat.chatNumber}, data-start=${outcome != null} ? 'verify' : 'details'">
+
+            <!-- Left: the conversation -->
+            <section class="card-box ws-chat">
+                <h2>
+                    <span th:text="${chat.chatNumber}">CHT-0000000000</span> ·
+                    <span th:text="${chat.typedName}">Customer name</span>
+                </h2>
+
+                <div class="ws-typed">
+                    <p>
+                        Typed by the customer: <span th:text="${chat.typedName}">Name</span>
+                        · CPR <span th:text="${chat.maskedCpr}">•••••0000</span>
+                        · <span th:text="${chat.maskedPhone}">+973 •••• 0000</span>
+                    </p>
+                    <small th:if="${chat.recordFound}">
+                        A customer record matches the CPR. Details stay hidden until the customer is verified.
+                    </small>
+                    <small th:unless="${chat.recordFound}">
+                        No customer record matches these details. Help with general questions only.
+                    </small>
+                </div>
+
+                <div class="chat-messages ws-messages" id="messages"
+                     th:attr="data-chat-number=${chat.chatNumber}, data-role='AGENT', data-ws='/agent/ws/'"></div>
+
+                <form class="chat-bar" id="chat-form" autocomplete="off">
+                    <button type="button" class="chat-attach" disabled>Attach</button>
+                    <input type="text" id="chat-input" maxlength="1000" placeholder="Type a message to the customer...">
+                    <button type="submit" class="chat-send">Send</button>
+                </form>
+
+                <form th:action="@{/agent/chats/{n}/end(n=${chat.chatNumber})}" method="post" class="ws-end">
+                    <input type="hidden" name="reason" value="completed">
+                    <button type="submit" class="btn-outline">End chat</button>
+                </form>
+            </section>
+
+            <!-- Right: the system -->
+            <section class="card-box ws-side">
+                <div class="ws-tabs">
+                    <button type="button" class="ws-tab" data-tab="details">Details</button>
+                    <button type="button" class="ws-tab" data-tab="verify">Verify</button>
+                    <button type="button" class="ws-tab" data-tab="customer">Customer</button>
+                    <button type="button" class="ws-tab" data-tab="requests">Requests</button>
+                </div>
+
+                <div class="ws-pane" id="pane-details">
+                    <h2>Chat details</h2>
+                    <div class="detail-row"><span>Chat number</span><span class="mono" th:text="${chat.chatNumber}">CHT-0000000000</span></div>
+                    <div class="detail-row"><span>Status</span><span th:text="${chat.status}">ACTIVE</span></div>
+                    <div class="detail-row"><span>Topic</span><span th:text="${chat.topic != null} ? ${chat.topic} : 'Not chosen'">Topic</span></div>
+                    <div class="detail-row"><span>Customer record</span><span th:text="${chat.recordFound} ? 'Found' : 'Not found'">Found</span></div>
+                    <div class="detail-row"><span>Started</span><span th:text="${chat.startedAt}">date</span></div>
+                    <div class="detail-row"><span>Accepted</span><span th:text="${chat.acceptedAt}">date</span></div>
+                </div>
+
+                <div class="ws-pane" id="pane-verify">
+                    <h2>Security check</h2>
+
+                    <p class="msg msg-error" th:if="${!chat.recordFound}">
+                        No customer record matches this chat, so there is nothing to verify.
+                        Answer general questions only.
+                    </p>
+
+                    <div class="msg msg-ok" th:if="${chat.recordFound and verified}">
+                        Identity verified · valid for this chat.
+                    </div>
+
+                    <p class="msg msg-error" th:if="${outcome == 'FAILED'}">
+                        Verification failed. Do not share any account details. Ask the customer to visit a branch.
+                    </p>
+                    <p class="msg msg-error" th:if="${outcome == 'IN_PROGRESS'}">
+                        Not verified yet. The date of birth must match, plus at least 2 of the other 4 checks.
+                    </p>
+
+                    <form th:if="${chat.recordFound and !verified and facts != null}"
+                          th:action="@{/agent/chats/{n}/verify(n=${chat.chatNumber})}" method="post">
+                        <p class="card-sub">
+                            Compare each answer with the record. The date of birth must match,
+                            plus at least 2 of the other 4 checks. You may skip one question.
+                        </p>
+
+                        <div class="check-row">
+                            <p class="field-label">Date of birth</p>
+                            <div class="check-value" th:text="${facts.dateOfBirth}">12 / 04 / 1988</div>
+                            <div class="choices">
+                                <label class="choice"><input type="radio" name="dob" value="MATCH"> Matches</label>
+                                <label class="choice"><input type="radio" name="dob" value="NO_MATCH"> No match</label>
+                                <label class="choice"><input type="radio" name="dob" value="NONE" checked> Not asked</label>
+                            </div>
+                        </div>
+
+                        <div class="check-row">
+                            <p class="field-label">Registered address</p>
+                            <div class="check-value" th:text="${facts.address}">Address</div>
+                            <div class="choices">
+                                <label class="choice"><input type="radio" name="address" value="MATCH"> Matches</label>
+                                <label class="choice"><input type="radio" name="address" value="NO_MATCH"> No match</label>
+                                <label class="choice"><input type="radio" name="address" value="SKIP"> Skip</label>
+                                <label class="choice"><input type="radio" name="address" value="NONE" checked> Not asked</label>
+                            </div>
+                        </div>
+
+                        <div class="check-row">
+                            <p class="field-label">Registered email address</p>
+                            <div class="check-value" th:text="${facts.email}">email@example.com</div>
+                            <div class="choices">
+                                <label class="choice"><input type="radio" name="email" value="MATCH"> Matches</label>
+                                <label class="choice"><input type="radio" name="email" value="NO_MATCH"> No match</label>
+                                <label class="choice"><input type="radio" name="email" value="SKIP"> Skip</label>
+                                <label class="choice"><input type="radio" name="email" value="NONE" checked> Not asked</label>
+                            </div>
+                        </div>
+
+                        <div class="check-row">
+                            <p class="field-label">Last card transaction</p>
+                            <div class="check-value" th:text="${facts.lastTransaction}">Merchant · 0.000 BHD · date</div>
+                            <div class="choices">
+                                <label class="choice"><input type="radio" name="lastTransaction" value="MATCH"> Matches</label>
+                                <label class="choice"><input type="radio" name="lastTransaction" value="NO_MATCH"> No match</label>
+                                <label class="choice"><input type="radio" name="lastTransaction" value="SKIP"> Skip</label>
+                                <label class="choice"><input type="radio" name="lastTransaction" value="NONE" checked> Not asked</label>
+                            </div>
+                        </div>
+
+                        <div class="check-row">
+                            <p class="field-label">Registered mobile number</p>
+                            <div class="check-value" th:text="${facts.mobile}">33100001</div>
+                            <div class="choices">
+                                <label class="choice"><input type="radio" name="mobile" value="MATCH"> Matches</label>
+                                <label class="choice"><input type="radio" name="mobile" value="NO_MATCH"> No match</label>
+                                <label class="choice"><input type="radio" name="mobile" value="SKIP"> Skip</label>
+                                <label class="choice"><input type="radio" name="mobile" value="NONE" checked> Not asked</label>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary-btn">Verify customer</button>
+                        </div>
+                    </form>
+
+                    <div class="form-actions" th:if="${chat.recordFound and verified}">
+                        <a class="btn-primary" th:href="@{/agent/customers/{ref}(ref=${chat.customerRef})}">Open customer file</a>
+                    </div>
+
+                    <form th:if="${chat.recordFound and !verified}"
+                          th:action="@{/agent/chats/{n}/end(n=${chat.chatNumber})}" method="post" class="ws-end">
+                        <input type="hidden" name="reason" value="failed">
+                        <button type="submit" class="btn-outline">End chat · failed check</button>
+                    </form>
+                </div>
+
+                <div class="ws-pane" id="pane-customer">
+                    <h2>Customer</h2>
+                    <p class="msg msg-ok" th:unless="${chat.recordFound and verified}">
+                        The customer file opens after the customer is verified.
+                    </p>
+                    <div class="form-actions" th:if="${chat.recordFound and verified}">
+                        <a class="btn-primary" th:href="@{/agent/customers/{ref}(ref=${chat.customerRef})}">Open customer file</a>
+                    </div>
+                </div>
+
+                <div class="ws-pane" id="pane-requests">
+                    <h2>Requests</h2>
+                    <p class="msg msg-ok">Creating requests for the Cards and Fraud teams is added in the next step.</p>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script th:src="@{/js/chat-client.js}"></script>
+<script>
+    (function () {
+        var workspace = document.querySelector('.workspace');
+        var tabs = document.querySelectorAll('.ws-tab');
+        var panes = document.querySelectorAll('.ws-pane');
+
+        function show(name) {
+            tabs.forEach(function (tab) {
+                tab.classList.toggle('ws-tab-active', tab.getAttribute('data-tab') === name);
+            });
+            panes.forEach(function (pane) {
+                pane.style.display = pane.id === 'pane-' + name ? 'block' : 'none';
+            });
+        }
+
+        tabs.forEach(function (tab) {
+            tab.addEventListener('click', function () { show(tab.getAttribute('data-tab')); });
+        });
+        show(workspace.getAttribute('data-start') || 'details');
+    })();
+</script>
+</body>
+</html>

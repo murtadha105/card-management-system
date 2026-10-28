@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Support chat')}"></head>
+<body class="public-body">
+
+<header class="public-header">
+    <span class="public-brand">Beyon Money</span>
+    <span class="public-sub">Card Support</span>
+</header>
+
+<main class="public-main">
+    <section class="chat-window" th:attr="data-chat-number=${chat.chatNumber}">
+
+        <div class="chat-head">
+            <h1>Support chat</h1>
+            <p>
+                <span id="chat-state"
+                      th:text="${chat.status.name() == 'WAITING'} ? 'Waiting for an agent' : (${chat.status.name() == 'ACTIVE'} ? 'Connected to an agent' : 'Chat ended')">Waiting for an agent</span>
+                · Chat <span th:text="${chat.chatNumber}">CHT-0000000000</span>
+            </p>
+        </div>
+
+        <div class="chat-messages" id="messages"
+             th:attr="data-chat-number=${chat.chatNumber}, data-role='CUSTOMER', data-ws='/chat/ws/'">
+            <div class="chat-empty" id="chat-empty">
+                <h2>Please wait for a support agent</h2>
+                <p>
+                    Your chat number is <span th:text="${chat.chatNumber}">CHT-0000000000</span>.
+                    You can write your message now. An agent will join shortly.
+                </p>
+            </div>
+        </div>
+
+        <form class="chat-bar" id="chat-form" autocomplete="off">
+            <button type="button" class="chat-attach" disabled title="Attachments are added later">Attach file</button>
+            <input type="text" id="chat-input" maxlength="1000" placeholder="Type your message"
+                   th:disabled="${chat.status.name() == 'ENDED'}">
+            <button type="submit" class="chat-send" th:disabled="${chat.status.name() == 'ENDED'}">Send</button>
+        </form>
+    </section>
+</main>
+
+<script th:src="@{/js/chat-client.js}"></script>
+</body>
+</html>

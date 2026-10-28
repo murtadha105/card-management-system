@@ -1,0 +1,105 @@
+/*
+ * Chat window for both sides. The page gives this script three things on the #messages element:
+ *   data-chat-number  the public chat number (CHT-...)
+ *   data-role         CUSTOMER or AGENT (which side this page is)
+ *   data-ws           the WebSocket path prefix, for example /chat/ws/
+ */
+(function () {
+    var box = document.getElementById('messages');
+    if (!box) { return; }
+
+    var chatNumber = box.getAttribute('data-chat-number');
+    var role = box.getAttribute('data-role');
+    var wsPath = box.getAttribute('data-ws');
+    var form = document.getElementById('chat-form');
+    var input = document.getElementById('chat-input');
+    var sendButton = form ? form.querySelector('.chat-send') : null;
+    var stateLabel = document.getElementById('chat-state');
+
+    var socket = null;
+    var retries = 0;
+    var ended = false;
+
+    function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) { node.className = className; }
+        if (text !== undefined) { node.textContent = text; }
+        return node;
+    }
+
+    function addMessage(message) {
+        var placeholder = document.getElementById('chat-empty');
+        if (placeholder) { placeholder.remove(); }
+
+        if (message.sender === 'SYSTEM') {
+            box.appendChild(el('div', 'chat-notice', message.text));
+        } else {
+            var own = message.sender === role;
+            var bubble = el('div', 'bubble ' + (own ? 'bubble-own' : 'bubble-other'));
+            bubble.appendChild(el('span', null, message.text));
+            bubble.appendChild(el('small', null, (own ? 'You' : message.author) + ' · ' + message.time));
+            box.appendChild(bubble);
+        }
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function setState(status) {
+        if (stateLabel) {
+            if (status === 'WAITING') {
+                stateLabel.textContent = 'Waiting for an agent';
+            } else if (status === 'ACTIVE') {
+                stateLabel.textContent = role === 'CUSTOMER' ? 'Connected to an agent' : 'Active';
+            } else {
+                stateLabel.textContent = 'Chat ended';
+            }
+        }
+        if (status === 'ENDED') {
+            ended = true;
+            if (input) { input.disabled = true; input.placeholder = 'This chat has ended'; }
+            if (sendButton) { sendButton.disabled = true; }
+        }
+    }
+
+    function showHistory(messages, status) {
+        box.querySelectorAll('.bubble, .chat-notice').forEach(function (node) { node.remove(); });
+        messages.forEach(addMessage);
+        setState(status);
+    }
+
+    function connect() {
+        var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
+        socket = new WebSocket(scheme + location.host + wsPath + encodeURIComponent(chatNumber));
+
+        socket.onopen = function () { retries = 0; };
+
+        socket.onmessage = function (event) {
+            var data = JSON.parse(event.data);
+            if (data.type === 'history') {
+                showHistory(data.messages, data.status);
+            } else if (data.type === 'message') {
+                addMessage(data.message);
+            } else if (data.type === 'state') {
+                setState(data.status);
+            }
+        };
+
+        socket.onclose = function () {
+            if (!ended && retries < 10) {
+                retries++;
+                setTimeout(connect, 2000);
+            }
+        };
+    }
+
+    if (form) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var text = input.value.trim();
+            if (!text || !socket || socket.readyState !== WebSocket.OPEN) { return; }
+            socket.send(JSON.stringify({ text: text }));
+            input.value = '';
+        });
+    }
+
+    connect();
+})();

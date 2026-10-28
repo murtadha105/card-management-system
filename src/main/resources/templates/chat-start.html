@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Start a chat')}"></head>
+<body class="public-body">
+
+<header class="public-header">
+    <span class="public-brand">Beyon Money</span>
+    <span class="public-sub">Card Support</span>
+</header>
+
+<main class="public-main">
+    <form class="start-card" th:action="@{/chat/start}" method="post">
+        <h1>Before we start: your details</h1>
+        <p class="start-intro">
+            Please fill in this form to start the chat. An agent will confirm your identity before talking about your cards.
+        </p>
+
+        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+
+        <label for="name">Full name (required)
+            <input id="name" name="name" type="text" maxlength="100" autocomplete="off" required>
+        </label>
+
+        <label for="cpr">CPR number (required)
+            <input id="cpr" name="cpr" type="text" inputmode="numeric" maxlength="9"
+                   placeholder="9 digits" autocomplete="off" required>
+        </label>
+
+        <label for="phone">Mobile phone (required)
+            <input id="phone" name="phone" type="tel" maxlength="16"
+                   placeholder="8 digits" autocomplete="off" required>
+        </label>
+
+        <label for="topic">What do you need help with? (optional)
+            <select id="topic" name="topic">
+                <option value="">Choose a topic</option>
+                <option>My card is blocked</option>
+                <option>Lost or stolen card</option>
+                <option>Payment was taken but not received</option>
+                <option>PIN or ATM problem</option>
+                <option>Other question</option>
+            </select>
+        </label>
+
+        <button type="submit" class="start-button">Start chat</button>
+
+        <p class="start-note">
+            All fields marked required must be filled. Your details are used only to open your support chat
+            and are never shown to other customers.
+        </p>
+    </form>
+</main>
+
+</body>
+</html>

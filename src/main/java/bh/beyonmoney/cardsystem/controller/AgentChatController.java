@@ -1,0 +1,119 @@
+package bh.beyonmoney.cardsystem.controller;
+
+import bh.beyonmoney.cardsystem.chat.ChatHub;
+import bh.beyonmoney.cardsystem.service.ChatMessageService;
+import bh.beyonmoney.cardsystem.service.ChatQueueRow;
+import bh.beyonmoney.cardsystem.service.ChatService;
+import bh.beyonmoney.cardsystem.staff.MessageSender;
+import bh.beyonmoney.cardsystem.service.ChatWorkspace;
+import bh.beyonmoney.cardsystem.service.CustomerService;
+import bh.beyonmoney.cardsystem.service.VerifiedCustomers;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
+
+@Controller
+public class AgentChatController {
+
+    private final ChatService chatService;
+    private final CustomerService customerService;
+    private final VerifiedCustomers verifiedCustomers;
+    private final ChatMessageService messageService;
+    private final ChatHub hub;
+
+    public AgentChatController(ChatService chatService,
+                               CustomerService customerService,
+                               VerifiedCustomers verifiedCustomers,
+                               ChatMessageService messageService,
+                               ChatHub hub) {
+        this.chatService = chatService;
+        this.customerService = customerService;
+        this.verifiedCustomers = verifiedCustomers;
+        this.messageService = messageService;
+        this.hub = hub;
+    }
+
+    @GetMapping("/agent/chats")
+    public String chats(Model model) {
+        model.addAttribute("waiting", chatService.waiting());
+        model.addAttribute("activePage", "chats");
+        return "agent-chats";
+    }
+
+    @GetMapping("/agent/chats/waiting")
+    @ResponseBody
+    public List<ChatQueueRow> waiting() {
+        return chatService.waiting();
+    }
+
+    @PostMapping("/agent/chats/{chatNumber}/accept")
+    public String accept(@PathVariable String chatNumber,
+                         Authentication authentication,
+                         RedirectAttributes redirect) {
+        if (chatService.accept(chatNumber, authentication.getName())) {
+            announce(chatNumber, "A support agent has joined the chat.", "ACTIVE");
+            return "redirect:/agent/chats/" + chatNumber;
+        }
+        redirect.addFlashAttribute("error", "This chat was just accepted by another agent");
+        return "redirect:/agent/chats";
+    }
+
+    @PostMapping("/agent/chats/{chatNumber}/reject")
+    public String reject(@PathVariable String chatNumber,
+                         Authentication authentication,
+                         RedirectAttributes redirect) {
+        if (chatService.reject(chatNumber, authentication.getName())) {
+            announce(chatNumber, "We could not find a customer record for these details. "
+                    + "Please contact the bank or visit a branch.", "ENDED");
+        } else {
+            redirect.addFlashAttribute("error", "This chat could not be rejected");
+        }
+        return "redirect:/agent/chats";
+    }
+
+    @GetMapping("/agent/chats/{chatNumber}")
+    public String workspace(@PathVariable String chatNumber,
+                            Authentication authentication,
+                            HttpSession session,
+                            Model model) {
+        ChatWorkspace chat = chatService.workspace(chatNumber, authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        boolean verified = verifiedCustomers.isVerified(session, "chat:" + chatNumber);
+
+        model.addAttribute("chat", chat);
+        model.addAttribute("verified", verified);
+        if (chat.customerRef() != null && !verified) {
+            model.addAttribute("facts", customerService.verificationFacts(chat.customerRef()).orElse(null));
+        }
+        model.addAttribute("activePage", "chats");
+        return "agent-chat";
+    }
+
+    @PostMapping("/agent/chats/{chatNumber}/end")
+    public String end(@PathVariable String chatNumber,
+                      @RequestParam(defaultValue = "completed") String reason,
+                      Authentication authentication) {
+        String label = "failed".equals(reason) ? "failed verification" : "completed";
+        if (chatService.end(chatNumber, authentication.getName(), label)) {
+            announce(chatNumber, "The chat has ended.", "ENDED");
+        }
+        return "redirect:/agent/chats";
+    }
+
+    private void announce(String chatNumber, String text, String status) {
+        messageService.post(chatNumber, MessageSender.SYSTEM, null, text)
+                .ifPresent(message -> hub.broadcastMessage(chatNumber, message));
+        hub.broadcastState(chatNumber, status);
+    }
+}

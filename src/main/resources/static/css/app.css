@@ -810,3 +810,383 @@ a.card-item:hover {
     font-weight: 500;
     cursor: pointer;
 }
+
+/* ---------- Public customer pages (start chat, chat window) ---------- */
+.public-body {
+    background: var(--white);
+    margin: 0;
+}
+
+.public-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+}
+
+.public-brand {
+    color: var(--primary);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.public-sub {
+    color: var(--muted);
+    font-size: 18px;
+}
+
+.public-main {
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px;
+}
+
+.start-card {
+    width: 100%;
+    max-width: 460px;
+    padding: 32px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--white);
+}
+
+.start-card h1 {
+    margin: 0 0 12px;
+    font-size: 24px;
+    color: var(--ink);
+}
+
+.start-intro,
+.start-note {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.start-note {
+    margin: 16px 0 0;
+    font-size: 12px;
+}
+
+.start-card label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.start-card input,
+.start-card select {
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    background: var(--white);
+}
+
+.start-card input:focus,
+.start-card select:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+.start-button {
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 6px;
+    background: var(--primary);
+    color: var(--white);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.start-button:hover {
+    filter: brightness(0.95);
+}
+
+.chat-window {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 640px;
+    height: 720px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--white);
+}
+
+.chat-head {
+    padding: 14px 20px;
+    background: #f7f9fc;
+    border-bottom: 1px solid var(--border);
+}
+
+.chat-head h1 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--ink);
+}
+
+.chat-head p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.chat-empty {
+    margin: auto;
+    text-align: center;
+    max-width: 360px;
+}
+
+.chat-empty h2 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.chat-empty p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.chat-notice {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.bubble {
+    max-width: 66%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    word-wrap: break-word;
+}
+
+.bubble small {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.bubble-agent {
+    align-self: flex-start;
+    background: #f1f4f9;
+    color: var(--ink);
+}
+
+.bubble-customer {
+    align-self: flex-end;
+    background: var(--primary);
+    color: var(--white);
+}
+
+.chat-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+}
+
+.chat-bar input {
+    flex: 1;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.chat-attach {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--white);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.chat-attach:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.chat-send {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    background: var(--primary);
+    color: var(--white);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.chat-send:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ---------- Agent: waiting chats list ---------- */
+.chat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.chat-row-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.chat-row-info strong {
+    font-size: 15px;
+}
+
+.chat-row-meta {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.chat-row-state {
+    font-size: 13px;
+}
+
+.record-ok {
+    color: #067647;
+}
+
+.record-none {
+    color: #b42318;
+}
+
+.chat-row-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.chat-row-actions form {
+    margin: 0;
+}
+
+/* ---------- Agent chat workspace ---------- */
+.workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.ws-chat h2,
+.ws-side h2 {
+    margin-bottom: 12px;
+}
+
+.ws-typed {
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    background: #f7f9fc;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.ws-typed p {
+    margin: 0 0 4px;
+}
+
+.ws-typed small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.ws-messages {
+    min-height: 280px;
+    max-height: 420px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+.ws-end {
+    margin-top: 14px;
+}
+
+.ws-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.ws-tab {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ws-tab:hover {
+    color: var(--ink);
+}
+
+.ws-tab-active {
+    background: #eaf1fd;
+    color: var(--primary);
+}
+
+.ws-pane {
+    display: none;
+}
+
+/* ---------- Chat bubbles: own side on the right, the other side on the left ---------- */
+.bubble-own {
+    align-self: flex-end;
+    background: var(--primary);
+    color: var(--white);
+}
+
+.bubble-other {
+    align-self: flex-start;
+    background: #f1f4f9;
+    color: var(--ink);
+}

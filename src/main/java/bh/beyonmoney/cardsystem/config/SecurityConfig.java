@@ -21,7 +21,7 @@ public class SecurityConfig {
  }
  @Bean
  public SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountRepository staffRepository, AuditService auditService)throws Exception {
-     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/images/**","/set-password","/forgot-password","/account-locked").permitAll()
+     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/js/**","/images/**","/set-password","/forgot-password","/account-locked","/chat/**").permitAll()
              .requestMatchers("/agent","/agent/**").hasRole("SUPPORT_AGENT")
              .requestMatchers("/cards").hasRole("CARDS_TEAM")
              .requestMatchers("/fraud").hasRole("FRAUD_MANAGER")

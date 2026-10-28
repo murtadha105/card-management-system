@@ -1,0 +1,90 @@
+package bh.beyonmoney.cardsystem.chat;
+
+import bh.beyonmoney.cardsystem.service.ChatMessageService;
+import bh.beyonmoney.cardsystem.service.ChatService;
+import bh.beyonmoney.cardsystem.service.MessageView;
+import bh.beyonmoney.cardsystem.staff.MessageSender;
+import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.security.Principal;
+
+/**
+ * One WebSocket handler for both sides of a chat.
+ * Customers connect to /chat/ws/{chatNumber}, agents to /agent/ws/{chatNumber}.
+ */
+@Component
+public class ChatSocketHandler extends TextWebSocketHandler {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String CHAT = "chat";
+    private static final String ROLE = "role";
+    private static final String EMAIL = "email";
+
+    private final ChatHub hub;
+    private final ChatService chatService;
+    private final ChatMessageService messageService;
+
+    public ChatSocketHandler(ChatHub hub, ChatService chatService, ChatMessageService messageService) {
+        this.hub = hub;
+        this.chatService = chatService;
+        this.messageService = messageService;
+    }
+
+    @Override
+    public void afterConnectionEstablished(WebSocketSession session) throws IOException {
+        String path = session.getUri() == null ? "" : session.getUri().getPath();
+        String chatNumber = path.substring(path.lastIndexOf('/') + 1);
+        Principal principal = session.getPrincipal();
+
+        MessageSender role;
+        if (path.startsWith("/agent/ws/")) {
+            boolean owner = principal != null
+                    && chatService.workspace(chatNumber, principal.getName()).isPresent();
+            if (!owner) {
+                session.close(CloseStatus.POLICY_VIOLATION);
+                return;
+            }
+            role = MessageSender.AGENT;
+            session.getAttributes().put(EMAIL, principal.getName());
+        } else if (path.startsWith("/chat/ws/") && chatService.find(chatNumber).isPresent()) {
+            role = MessageSender.CUSTOMER;
+        } else {
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+
+        session.getAttributes().put(CHAT, chatNumber);
+        session.getAttributes().put(ROLE, role);
+        hub.join(chatNumber, session);
+        hub.sendHistory(session, messageService.history(chatNumber), messageService.status(chatNumber));
+    }
+
+    @Override
+    protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+        String chatNumber = (String) session.getAttributes().get(CHAT);
+        MessageSender role = (MessageSender) session.getAttributes().get(ROLE);
+        if (chatNumber == null || role == null) {
+            return;
+        }
+        JsonNode node = JSON.readTree(message.getPayload());
+        String text = node.path("text").asString("");
+
+        messageService.post(chatNumber, role, (String) session.getAttributes().get(EMAIL), text)
+                .ifPresent((MessageView view) -> hub.broadcastMessage(chatNumber, view));
+    }
+
+    @Override
+    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        String chatNumber = (String) session.getAttributes().get(CHAT);
+        if (chatNumber != null) {
+            hub.leave(chatNumber, session);
+        }
+    }
+}

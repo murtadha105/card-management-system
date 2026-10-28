@@ -1,0 +1,79 @@
+package bh.beyonmoney.cardsystem.staff;
+
+import bh.beyonmoney.cardsystem.config.RandomId;
+import jakarta.persistence.*;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "chat_session")
+public class ChatSession {
+
+    @Id
+    @RandomId
+    private Long id;
+
+    @Generated(event = EventType.INSERT)
+    @Column(name = "chat_number", nullable = false, length = 30, insertable = false, updatable = false)
+    private String chatNumber;
+
+    @Column(name = "customer_id")
+    private Long customerId;
+
+    @Column(name = "typed_name", nullable = false, length = 100)
+    private String typedName;
+
+    @Column(name = "typed_cpr", nullable = false, length = 9)
+    private String typedCpr;
+
+    @Column(name = "typed_phone", nullable = false, length = 20)
+    private String typedPhone;
+
+    @Column(name = "topic", length = 60)
+    private String topic;
+
+    @Column(name = "record_found", nullable = false)
+    private boolean recordFound;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private ChatStatus status = ChatStatus.WAITING;
+
+    @Column(name = "agent_id")
+    private Long agentId;
+
+    @Column(name = "started_at", insertable = false, updatable = false)
+    private LocalDateTime startedAt;
+
+    @Column(name = "accepted_at")
+    private LocalDateTime acceptedAt;
+
+    @Column(name = "ended_at")
+    private LocalDateTime endedAt;
+
+    protected ChatSession() { }
+
+    public ChatSession(Long customerId, String typedName, String typedCpr, String typedPhone, String topic) {
+        this.customerId = customerId;
+        this.typedName = typedName;
+        this.typedCpr = typedCpr;
+        this.typedPhone = typedPhone;
+        this.topic = topic;
+        this.recordFound = customerId != null;
+    }
+
+    public Long getId() { return id; }
+    public String getChatNumber() { return chatNumber; }
+    public Long getCustomerId() { return customerId; }
+    public String getTypedName() { return typedName; }
+    public String getTypedCpr() { return typedCpr; }
+    public String getTypedPhone() { return typedPhone; }
+    public String getTopic() { return topic; }
+    public boolean isRecordFound() { return recordFound; }
+    public ChatStatus getStatus() { return status; }
+    public Long getAgentId() { return agentId; }
+    public LocalDateTime getStartedAt() { return startedAt; }
+    public LocalDateTime getAcceptedAt() { return acceptedAt; }
+    public LocalDateTime getEndedAt() { return endedAt; }
+}

@@ -1,0 +1,169 @@
+package bh.beyonmoney.cardsystem.service;
+
+import bh.beyonmoney.cardsystem.repository.ChatSessionRepository;
+import bh.beyonmoney.cardsystem.repository.CustomerRepository;
+import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
+import bh.beyonmoney.cardsystem.staff.ActorRole;
+import bh.beyonmoney.cardsystem.staff.AuditAction;
+import bh.beyonmoney.cardsystem.staff.ChatSession;
+import bh.beyonmoney.cardsystem.staff.ChatStatus;
+import bh.beyonmoney.cardsystem.staff.Customer;
+import bh.beyonmoney.cardsystem.staff.StaffAccount;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class ChatService {
+
+    private final ChatSessionRepository chatRepository;
+    private final CustomerRepository customerRepository;
+    private final AuditService auditService;
+    private final StaffAccountRepository staffRepository;
+
+    public ChatService(ChatSessionRepository chatRepository,
+                       CustomerRepository customerRepository,
+                       AuditService auditService,
+                       StaffAccountRepository staffRepository) {
+        this.chatRepository = chatRepository;
+        this.customerRepository = customerRepository;
+        this.auditService = auditService;
+        this.staffRepository = staffRepository;
+    }
+
+    @Transactional
+    public String start(String name, String cpr, String phone, String topic) {
+        String cleanName = name == null ? "" : name.trim();
+        if (cleanName.length() < 2 || cleanName.length() > 100) {
+            throw new IllegalArgumentException("Please enter your full name");
+        }
+
+        //TO CONFIRM THE DATA IS SUITABLE WITH THE NORMALIZE METHOD
+        String cleanCpr = CustomerService.normalize(SearchType.CPR, cpr);
+
+        String cleanPhone = CustomerService.normalize(SearchType.MOBILE, phone);
+
+        String cleanTopic = (topic == null || topic.isBlank()) ? null : topic.trim();
+
+        if (cleanTopic != null && cleanTopic.length() > 60) {
+            cleanTopic = cleanTopic.substring(0, 60);
+        }
+
+        Long customerId = customerRepository.findByCpr(cleanCpr)
+                .filter(c -> c.getMobile().equals(cleanPhone))
+                .map(Customer::getId)
+                .orElse(null);
+
+        ChatSession chat = chatRepository.saveAndFlush(
+                new ChatSession(customerId, cleanName, cleanCpr, cleanPhone, cleanTopic));
+
+        auditService.log(null, ActorRole.SYSTEM, AuditAction.CHAT_STARTED,
+                "Chat " + chat.getChatNumber() + " started, record "
+                        + (chat.isRecordFound() ? "found" : "not found"));
+        return chat.getChatNumber();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<ChatSession> find(String chatNumber) {
+        return chatRepository.findByChatNumber(chatNumber);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ChatQueueRow> waiting() {
+        LocalDateTime now = LocalDateTime.now();
+                return chatRepository.findByStatusOrderByStartedAtAsc(ChatStatus.WAITING).stream()
+                .map(chat -> new ChatQueueRow(
+                        chat.getChatNumber(),
+                        chat.getTypedName(),
+                        maskCpr(chat.getTypedCpr()),
+                        maskPhone(chat.getTypedPhone()),
+                        chat.isRecordFound(),
+                        chat.getTopic(),
+                        Duration.between(chat.getStartedAt(), now).toMinutes()))
+                .toList();
+    }
+
+    @Transactional
+    public boolean accept(String chatNumber, String agentEmail) {
+        StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
+        ChatSession chat = chatRepository.findByChatNumber(chatNumber).orElse(null);
+        if (chat == null) {
+            return false;
+        }
+        int updated = chatRepository.accept(chat.getId(), agent.getId(),
+                ChatStatus.WAITING, ChatStatus.ACTIVE, LocalDateTime.now());
+        if (updated == 0) {
+            return false;
+        }
+        auditService.logAs(agent, AuditAction.CHAT_ACCEPTED, "Accepted chat " + chatNumber);
+        return true;
+    }
+
+    @Transactional
+    public boolean reject(String chatNumber, String agentEmail) {
+        StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
+        ChatSession chat = chatRepository.findByChatNumber(chatNumber).orElse(null);
+        if (chat == null || chat.isRecordFound()) {
+            return false;
+        }
+        int updated = chatRepository.reject(chat.getId(), agent.getId(),
+                ChatStatus.WAITING, ChatStatus.ENDED, LocalDateTime.now());
+        if (updated == 0) {
+            return false;
+        }
+        auditService.logAs(agent, AuditAction.CHAT_REJECTED, "Rejected chat " + chatNumber + " (no record)");
+        return true;
+
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<ChatWorkspace> workspace(String chatNumber, String agentEmail) {
+        StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm");
+        return chatRepository.findByChatNumber(chatNumber)
+                .filter(chat -> agent.getId().equals(chat.getAgentId()))
+                .map(chat -> new ChatWorkspace(
+                        chat.getChatNumber(),
+                        chat.getTypedName(),
+                        maskCpr(chat.getTypedCpr()),
+                        maskPhone(chat.getTypedPhone()),
+                        chat.getTopic(),
+                        chat.isRecordFound(),
+                        chat.getStatus().name(),
+                        chat.isRecordFound()
+                                ? customerRepository.findById(chat.getCustomerId())
+                                        .map(Customer::getCustomerRef).orElse(null)
+                                : null,
+                        chat.getStartedAt() == null ? "" : chat.getStartedAt().format(format),
+                        chat.getAcceptedAt() == null ? "" : chat.getAcceptedAt().format(format)));
+    }
+
+    @Transactional
+    public boolean end(String chatNumber, String agentEmail, String reason) {
+        StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
+        ChatSession chat = chatRepository.findByChatNumber(chatNumber).orElse(null);
+        if (chat == null) {
+            return false;
+        }
+        int updated = chatRepository.end(chat.getId(), agent.getId(),
+                ChatStatus.ACTIVE, ChatStatus.ENDED, LocalDateTime.now());
+        if (updated == 0) {
+            return false;
+        }
+        auditService.logAs(agent, AuditAction.CHAT_ENDED, "Ended chat " + chatNumber + " (" + reason + ")");
+        return true;
+    }
+
+    private static String maskCpr(String cpr) {
+        return "•••••" + cpr.substring(5);
+    }
+
+    private static String maskPhone(String phone) {
+        return "+973 •••• " + phone.substring(4);
+    }
+}

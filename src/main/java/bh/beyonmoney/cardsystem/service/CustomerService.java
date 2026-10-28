@@ -133,7 +133,7 @@ public class CustomerService {
     }
 
 
-    private String normalize(SearchType type, String term) {
+    static String normalize(SearchType type, String term) {
         String digits = term == null ? "" : term.replaceAll("[\\s-]", "");
 
         if (type == SearchType.MOBILE && digits.startsWith("+973")) {

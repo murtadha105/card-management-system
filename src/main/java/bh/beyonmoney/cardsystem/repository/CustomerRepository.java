@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface CustomerRepository extends Repository<Customer, Long> {
 
+    Optional<Customer> findById(Long id);
+
     Optional<Customer> findByCustomerRef(String customerRef);
 
     Optional<Customer> findByCpr(String cpr);

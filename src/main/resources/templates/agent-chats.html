@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Customer chats')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: agentSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Customer support / Customer chats</p>
+                <h1>Customer chats</h1>
+                <p class="page-sub">
+                    Accept a waiting chat to open the chat workspace: the conversation stays on the left
+                    and the system (verify, customer, requests) on the right.
+                </p>
+            </div>
+        </div>
+
+        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+
+        <section class="card-box">
+            <h2>Waiting for an agent (<span id="wait-count" th:text="${#lists.size(waiting)}">0</span>)</h2>
+
+            <div id="chat-list"
+                 th:attr="data-csrf=${_csrf.token}, data-feed=@{/agent/chats/waiting}, data-base=@{/agent/chats/}">
+
+                <p class="msg msg-ok" id="chat-none" th:if="${#lists.isEmpty(waiting)}">
+                    No customers are waiting right now. This page updates by itself.
+                </p>
+
+                <div class="chat-row" th:each="c : ${waiting}">
+                    <div class="chat-row-info">
+                        <strong th:text="${c.typedName}">Customer name</strong>
+                        <span class="chat-row-meta">
+                            CPR <span th:text="${c.maskedCpr}">•••••0000</span>
+                            · <span th:text="${c.maskedPhone}">+973 •••• 0000</span>
+                            <span th:if="${c.topic}"> · <span th:text="${c.topic}">Topic</span></span>
+                        </span>
+                        <span class="chat-row-state"
+                              th:classappend="${c.recordFound} ? 'record-ok' : 'record-none'"
+                              th:text="${(c.recordFound ? 'Record found' : 'No record') + ' · waiting ' + c.waitingMinutes + ' min'}">
+                            Record found · waiting 2 min
+                        </span>
+                    </div>
+                    <div class="chat-row-actions">
+                        <form th:action="@{/agent/chats/{n}/accept(n=${c.chatNumber})}" method="post"
+                              onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Loading...';">
+                            <button type="submit" class="btn-primary-btn">Accept</button>
+                        </form>
+                        <form th:unless="${c.recordFound}" th:action="@{/agent/chats/{n}/reject(n=${c.chatNumber})}" method="post">
+                            <button type="submit" class="btn-outline">Reject</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    (function () {
+        var list = document.getElementById('chat-list');
+        var count = document.getElementById('wait-count');
+        var csrf = list.getAttribute('data-csrf');
+        var feed = list.getAttribute('data-feed');
+        var base = list.getAttribute('data-base');
+
+        function el(tag, className, text) {
+            var node = document.createElement(tag);
+            if (className) { node.className = className; }
+            if (text !== undefined) { node.textContent = text; }
+            return node;
+        }
+
+        function actionForm(chatNumber, action, label, className, busyText) {
+            var form = document.createElement('form');
+            form.method = 'post';
+            form.action = base + encodeURIComponent(chatNumber) + '/' + action;
+            var token = document.createElement('input');
+            token.type = 'hidden';
+            token.name = '_csrf';
+            token.value = csrf;
+            var button = el('button', className, label);
+            button.type = 'submit';
+            form.appendChild(token);
+            form.appendChild(button);
+            if (busyText) {
+                form.addEventListener('submit', function () {
+                    button.disabled = true;
+                    button.textContent = busyText;
+                });
+            }
+            return form;
+        }
+
+        function render(rows) {
+            count.textContent = rows.length;
+            list.textContent = '';
+            if (rows.length === 0) {
+                list.appendChild(el('p', 'msg msg-ok',
+                    'No customers are waiting right now. This page updates by itself.'));
+                return;
+            }
+            rows.forEach(function (c) {
+                var row = el('div', 'chat-row');
+                var info = el('div', 'chat-row-info');
+                info.appendChild(el('strong', null, c.typedName));
+                var meta = 'CPR ' + c.maskedCpr + ' · ' + c.maskedPhone + (c.topic ? ' · ' + c.topic : '');
+                info.appendChild(el('span', 'chat-row-meta', meta));
+                info.appendChild(el('span',
+                    'chat-row-state ' + (c.recordFound ? 'record-ok' : 'record-none'),
+                    (c.recordFound ? 'Record found' : 'No record') + ' · waiting ' + c.waitingMinutes + ' min'));
+                var actions = el('div', 'chat-row-actions');
+                actions.appendChild(actionForm(c.chatNumber, 'accept', 'Accept', 'btn-primary-btn', 'Loading...'));
+                if (!c.recordFound) {
+                    actions.appendChild(actionForm(c.chatNumber, 'reject', 'Reject', 'btn-outline', null));
+                }
+                row.appendChild(info);
+                row.appendChild(actions);
+                list.appendChild(row);
+            });
+        }
+
+        function refresh() {
+            fetch(feed, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (response) { return response.ok ? response.json() : null; })
+                .then(function (rows) { if (rows) { render(rows); } })
+                .catch(function () { /* try again at the next tick */ });
+        }
+
+        setInterval(refresh, 3000);
+    })();
+</script>
+</body>
+</html>
