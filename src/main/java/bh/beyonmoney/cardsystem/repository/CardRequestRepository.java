@@ -17,4 +17,9 @@ public interface CardRequestRepository extends Repository<CardRequest, Long> {
     List<CardRequest> findByChatIdOrderByCreatedAtDesc(Long chatId);
 
     List<CardRequest> findByOwnerTeamAndStatusOrderByCreatedAtAsc(RequestTeam ownerTeam, RequestStatus status);
+
+
+    List<CardRequest> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
+    List<CardRequest> findByCreatedByOrderByCreatedAtDesc(Long createdBy);
+
 }

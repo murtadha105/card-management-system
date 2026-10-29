@@ -4,21 +4,19 @@ import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
 import bh.beyonmoney.cardsystem.repository.ChatSessionRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
-import bh.beyonmoney.cardsystem.staff.AuditAction;
-import bh.beyonmoney.cardsystem.staff.Card;
-import bh.beyonmoney.cardsystem.staff.CardRequest;
-import bh.beyonmoney.cardsystem.staff.CardStatus;
-import bh.beyonmoney.cardsystem.staff.ChatSession;
-import bh.beyonmoney.cardsystem.staff.ChatStatus;
-import bh.beyonmoney.cardsystem.staff.RequestTeam;
-import bh.beyonmoney.cardsystem.staff.RequestType;
-import bh.beyonmoney.cardsystem.staff.StaffAccount;
+import bh.beyonmoney.cardsystem.staff.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import bh.beyonmoney.cardsystem.repository.CustomerRepository;
 
 @Service
 public class RequestService {
@@ -28,17 +26,20 @@ public class RequestService {
     private final CardRepository cardRepository;
     private final StaffAccountRepository staffRepository;
     private final AuditService auditService;
-
+    private final CustomerRepository customerRepository;
     public RequestService(CardRequestRepository requestRepository,
                           ChatSessionRepository chatRepository,
                           CardRepository cardRepository,
                           StaffAccountRepository staffRepository,
-                          AuditService auditService) {
+                          AuditService auditService,
+                          CustomerRepository customerRepository
+                          ) {
         this.requestRepository = requestRepository;
         this.chatRepository = chatRepository;
         this.cardRepository = cardRepository;
         this.staffRepository = staffRepository;
         this.auditService = auditService;
+        this.customerRepository=customerRepository;
     }
 
     @Transactional
@@ -81,13 +82,24 @@ public class RequestService {
 
 
     @Transactional(readOnly = true)
-    public List<RequestView> forChat(String chatNumber) {
+    public List<RequestView> forCustomer(String chatNumber) {
         ChatSession chat = chatRepository.findByChatNumber(chatNumber).orElse(null);
-        if (chat == null) {
+        if (chat == null || chat.getCustomerId() == null) {
             return List.of();
         }
+
+
+
+        List<CardRequest> requests = requestRepository.findByCustomerIdOrderByCreatedAtDesc(chat.getCustomerId());
+
+        Set<Long> staffIds = new HashSet<>();
+        requests.forEach(r -> staffIds.add(r.getCreatedBy()));
+        Map<Long, String> names = new HashMap<>();
+        staffRepository.findAllById(staffIds).forEach(s -> names.put(s.getId(), s.getFullName()));
+
         DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM HH:mm");
-        return requestRepository.findByChatIdOrderByCreatedAtDesc(chat.getId()).stream()
+
+        return requests.stream()
                 .map(r -> new RequestView(
                         r.getRequestNo(),
                         r.getRequestType().name(),
@@ -95,8 +107,39 @@ public class RequestService {
                         r.getOwnerTeam().name(),
                         r.getStatus().name(),
                         r.getReason(),
-                        r.getCreatedAt() == null ? "" : r.getCreatedAt().format(format)))
+                        r.getCreatedAt() == null ? "" : r.getCreatedAt().format(format),
+                        names.getOrDefault(r.getCreatedBy(), "Agent"),
+                        r.getDecisionReason() == null ? "" : r.getDecisionReason(),
+                        r.getChatId().equals(chat.getId())))
                 .toList();
+    }
+    @Transactional(readOnly = true)
+    public List<MyRequestRow> mine(String agentEmail, String filter) {
+        StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM HH:mm");
+
+        return requestRepository.findByCreatedByOrderByCreatedAtDesc(agent.getId()).stream()
+                .filter(r -> matches(r.getStatus(), filter))
+                .map(r -> new MyRequestRow(
+                        r.getRequestNo(),
+                        r.getRequestType().name(),
+                        customerRepository.findById(r.getCustomerId()).map(Customer::getFullName).orElse("Unknown"),
+                        cardRepository.findById(r.getCardId()).map(c -> "•••• " + c.getLast4()).orElse("•••• ----"),
+                        r.getOwnerTeam().name(),
+                        r.getCreatedAt() == null ? "" : r.getCreatedAt().format(format),
+                        r.getStatus().name()))
+                .toList();
+    }
+
+    private boolean matches(RequestStatus status, String filter) {
+        return switch (filter) {
+            case "executed" -> status == RequestStatus.EXECUTED;
+            case "rejected" -> status == RequestStatus.REJECTED;
+            case "all" -> true;
+            default -> status == RequestStatus.PENDING
+                    || status == RequestStatus.IN_REVIEW
+                    || status == RequestStatus.WAITING_FOR_BALANCE;
+        };
     }
 
 
@@ -113,7 +156,7 @@ public class RequestService {
                     throw new IllegalArgumentException("This card is already closed or replaced");
                 }
             }
-        //    case REFUND -> throw new IllegalArgumentException("Refund requests are added with held payments");
+        //    case REFUND -> throw new IllegalArgumentException("Refund requests are added with held payments")
 
             case REFUND -> throw new IllegalArgumentException("Refund requests are added with held payments");
 

@@ -110,7 +110,7 @@ public class AgentChatController {
             model.addAttribute("customer", customerService.view(chat.customerRef()).orElse(null));
         }
 
-        model.addAttribute("requests", requestService.forChat(chatNumber));
+        model.addAttribute("requests", verified ? requestService.forCustomer(chatNumber) : List.of());
         model.addAttribute("activePage", "chats");
         return "agent-chat";
     }

@@ -1301,3 +1301,41 @@ a.card-item:hover {
     0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
     50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
 }
+
+/* orange counter on "Customer chats" = chats in progress */
+.nav-count-live {
+    background: #f59e0b;
+    color: #fff;
+}
+
+/* ---------- Customer requests list inside the workspace ---------- */
+.badge-info {
+    background: #e0edff;
+    color: #1d4ed8;
+}
+
+.request-table small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.request-list-title {
+    margin: 4px 0 4px;
+    font-size: 16px;
+}
+
+.request-form {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+/* ---------- My requests page ---------- */
+.ws-tab {
+    text-decoration: none;
+}
+
+.request-note {
+    margin-top: 16px;
+    font-size: 13px;
+}

@@ -47,6 +47,7 @@ public class AuditService {
             if (device != null && device.length() > 100) {
                 device = device.substring(0, 100);
             }
+            
         }
         if (details != null && details.length() > 500) {
             details = details.substring(0, 500);

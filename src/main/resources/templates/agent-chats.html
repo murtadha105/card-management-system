@@ -21,13 +21,19 @@
         <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
 
         <div class="ws-tabs" id="chats-switch">
-            <button type="button" class="ws-tab ws-tab-active" data-view="live">Live chats</button>
+            <button type="button" class="ws-tab ws-tab-active" data-view="waiting">
+                Waiting (<span id="tab-wait-count" th:text="${#lists.size(waiting)}">0</span>)
+            </button>
+            <button type="button" class="ws-tab" data-view="active">
+                Active (<span th:text="${#lists.size(active)}">0</span>)
+            </button>
             <button type="button" class="ws-tab" data-view="archive">
-                Archive (<span th:text="${#lists.size(ended)}">0</span>)
+                Completed (<span th:text="${#lists.size(ended)}">0</span>)
             </button>
         </div>
 
-        <div id="view-live">
+        <div id="view-active" style="display: none;">
+        <p class="msg msg-ok" th:if="${#lists.isEmpty(active)}">You have no active chats. Accept a waiting chat to start one.</p>
         <section class="card-box" th:if="${!#lists.isEmpty(active)}">
             <h2>My active chats (<span th:text="${#lists.size(active)}">1</span>)</h2>
             <p class="card-sub">Chats you accepted and have not ended. Open one to continue.</p>
@@ -49,7 +55,9 @@
                 </div>
             </div>
         </section>
+        </div>
 
+        <div id="view-waiting">
         <section class="card-box">
             <h2>Waiting for an agent (<span id="wait-count" th:text="${#lists.size(waiting)}">0</span>)</h2>
 
@@ -119,7 +127,11 @@
 <script>
     (function () {
         var switchBar = document.getElementById('chats-switch');
-        var views = { live: document.getElementById('view-live'), archive: document.getElementById('view-archive') };
+        var views = {
+            waiting: document.getElementById('view-waiting'),
+            active: document.getElementById('view-active'),
+            archive: document.getElementById('view-archive')
+        };
         function showView(name) {
             Object.keys(views).forEach(function (key) { views[key].style.display = key === name ? 'block' : 'none'; });
             switchBar.querySelectorAll('.ws-tab').forEach(function (tab) {
@@ -130,9 +142,9 @@
         switchBar.querySelectorAll('.ws-tab').forEach(function (tab) {
             tab.addEventListener('click', function () { showView(tab.getAttribute('data-view')); });
         });
-        var saved = 'live';
-        try { saved = sessionStorage.getItem('chatsView') || 'live'; } catch (e) { /* storage is optional */ }
-        showView(saved);
+        var saved = 'waiting';
+        try { saved = sessionStorage.getItem('chatsView') || 'waiting'; } catch (e) { /* storage is optional */ }
+        showView(views[saved] ? saved : 'waiting');
     })();
 </script>
 
@@ -174,6 +186,8 @@
 
         function render(rows) {
             count.textContent = rows.length;
+            var tabCount = document.getElementById('tab-wait-count');
+            if (tabCount) { tabCount.textContent = rows.length; }
             list.textContent = '';
             if (rows.length === 0) {
                 list.appendChild(el('p', 'msg msg-ok',

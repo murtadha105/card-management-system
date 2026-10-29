@@ -12,7 +12,8 @@ import java.util.List;
  * Gives every support-agent page the chats this agent has accepted and not ended,
  * so the side menu can show a "chat in progress" button that leads back to the chat.
  */
-@ControllerAdvice(assignableTypes = {AgentController.class, AgentChatController.class, VerificationController.class})
+@ControllerAdvice(assignableTypes = {AgentController.class, AgentChatController.class,
+        VerificationController.class, AgentRequestsController.class})
 public class AgentModelAdvice {
 
     private final ChatService chatService;

@@ -241,6 +241,36 @@
                         Requests can be created after the customer is verified.
                     </p>
 
+                    <div th:if="${chat.recordFound and verified}">
+                        <h3 class="request-list-title">Requests for this customer</h3>
+                        <p class="card-sub">
+                            Every request of this customer, from any chat and any agent, so you can tell the customer where it stands.
+                        </p>
+                        <p class="msg msg-ok" th:if="${#lists.isEmpty(requests)}">This customer has no requests yet.</p>
+                        <table class="table request-table" th:unless="${#lists.isEmpty(requests)}">
+                            <thead>
+                            <tr><th>Request</th><th>Card</th><th>Team</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="r : ${requests}">
+                                <td>
+                                    <strong class="mono" th:text="${r.requestNo}">REQ-0000000000</strong>
+                                    <span class="badge badge-ok" th:if="${r.fromThisChat}">this chat</span><br>
+                                    <small th:text="${r.type + ' · ' + r.createdAt + ' · by ' + r.createdBy}">UNBLOCK · 28 Oct 14:00 · by Hind</small><br>
+                                    <small th:text="${'Reason: ' + r.reason}">Reason</small>
+                                    <small th:if="${r.decision != ''}"><br><span th:text="${'Decision: ' + r.decision}">Decision</span></small>
+                                </td>
+                                <td class="mono" th:text="${r.cardMasked}">•••• 1001</td>
+                                <td th:text="${r.team == 'FRAUD_MANAGER' ? 'Fraud team' : 'Cards team'}">Cards team</td>
+                                <td>
+                                    <span class="badge" th:text="${r.status}"
+                                          th:classappend="${r.status == 'EXECUTED'} ? 'badge-ok' : (${r.status == 'REJECTED'} ? 'badge-locked' : (${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'))">PENDING</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
                     <form th:if="${chat.status == 'ACTIVE' and chat.recordFound and verified and customer != null}"
                           th:action="@{/agent/chats/{n}/requests(n=${chat.chatNumber})}" method="post" class="request-form">
                         <p class="card-sub">
@@ -271,25 +301,6 @@
                         </div>
                     </form>
 
-                    <h2 class="request-list-title">Requests from this chat</h2>
-                    <p class="msg msg-ok" th:if="${#lists.isEmpty(requests)}">No requests yet.</p>
-                    <table class="table" th:unless="${#lists.isEmpty(requests)}">
-                        <thead>
-                        <tr><th>Request</th><th>Card</th><th>Team</th><th>Status</th></tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="r : ${requests}">
-                            <td>
-                                <strong class="mono" th:text="${r.requestNo}">REQ-0000000000</strong><br>
-                                <small th:text="${r.type + ' · ' + r.createdAt}">UNBLOCK · 28 Oct 14:00</small><br>
-                                <small th:text="${r.reason}">Reason</small>
-                            </td>
-                            <td class="mono" th:text="${r.cardMasked}">•••• 1001</td>
-                            <td th:text="${r.team}">CARDS_TEAM</td>
-                            <td><span class="badge badge-warn" th:text="${r.status}">PENDING</span></td>
-                        </tr>
-                        </tbody>
-                    </table>
                 </div>
             </section>
         </div>

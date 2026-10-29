@@ -1,16 +1,5 @@
-//package bh.beyonmoney.cardsystem.service;
-//
-//public record RequestView(
-//        String requestNo,
-//        String type,
-//        String cardMasked,
-//        String team,
-//        String status,
-//        String reason,
-//        String createdAt) {
-//}
-
 package bh.beyonmoney.cardsystem.service;
+
 public record RequestView(
         String requestNo,
         String type,
@@ -18,5 +7,8 @@ public record RequestView(
         String team,
         String status,
         String reason,
-        String createdAt) {
+        String createdAt,
+        String createdBy,
+        String decision,
+        boolean fromThisChat) {
 }
