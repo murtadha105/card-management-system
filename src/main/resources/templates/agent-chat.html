@@ -182,6 +182,9 @@
                         The customer file opens after the customer is verified.
                     </p>
 
+                    <p class="msg msg-ok" th:if="${cardOk}" th:text="${cardOk}">Done</p>
+                    <p class="msg msg-error" th:if="${cardError}" th:text="${cardError}">Error</p>
+
                     <div th:if="${customer != null}">
                         <h2 th:text="${customer.fullName}">Customer name</h2>
                         <p class="card-sub">Card numbers stay masked. Every view is recorded in the audit log.</p>
@@ -205,6 +208,20 @@
                                 Wallet <span class="mono" th:text="${card.walletRef}">WLT-00000000</span>
                                 · balance <strong th:text="${#numbers.formatDecimal(card.walletBalance, 1, 'COMMA', 3, 'POINT')} + ' BHD'">0.000 BHD</strong>
                             </p>
+
+                            <form class="freeze-form"
+                                  th:if="${chat.status == 'ACTIVE' and card.status == 'ACTIVE'}"
+                                  th:action="@{/agent/chats/{n}/freeze(n=${chat.chatNumber})}" method="post"
+                                  onsubmit="return confirm('Freeze this card now? The customer will not be able to use it.');">
+                                <input type="hidden" name="cardRef" th:value="${card.cardRef}">
+                                <select name="reason" required aria-label="Why is the card frozen">
+                                    <option value="" disabled selected>Why freeze this card?</option>
+                                    <option value="LOST">Lost card</option>
+                                    <option value="STOLEN">Stolen card</option>
+                                    <option value="SUSPICIOUS">Suspicious activity</option>
+                                </select>
+                                <button type="submit" class="btn-outline">Freeze card</button>
+                            </form>
 
                             <p class="msg msg-ok" th:if="${#lists.isEmpty(card.transactions)}">No transactions.</p>
                             <table class="table" th:unless="${#lists.isEmpty(card.transactions)}">

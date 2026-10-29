@@ -1339,3 +1339,47 @@ a.card-item:hover {
     margin-top: 16px;
     font-size: 13px;
 }
+
+/* ---------- Cards / Fraud team requests ---------- */
+.team-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.team-actions form {
+    margin: 0;
+}
+
+.team-reject {
+    display: flex;
+    gap: 6px;
+}
+
+.team-reject input {
+    flex: 1;
+    min-width: 140px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+/* ---------- Freeze a card (agent) ---------- */
+.freeze-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 4px 0 12px;
+}
+
+.freeze-form select {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    background: var(--white);
+}

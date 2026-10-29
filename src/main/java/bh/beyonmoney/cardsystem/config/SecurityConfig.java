@@ -23,8 +23,8 @@ public class SecurityConfig {
  public SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountRepository staffRepository, AuditService auditService)throws Exception {
      http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/js/**","/images/**","/set-password","/forgot-password","/account-locked","/chat/**").permitAll()
              .requestMatchers("/agent","/agent/**").hasRole("SUPPORT_AGENT")
-             .requestMatchers("/cards").hasRole("CARDS_TEAM")
-             .requestMatchers("/fraud").hasRole("FRAUD_MANAGER")
+             .requestMatchers("/cards", "/cards/**").hasRole("CARDS_TEAM")
+             .requestMatchers("/fraud", "/fraud/**").hasRole("FRAUD_MANAGER")
              .requestMatchers("/operations").hasRole("OPERATIONS_MANAGER")
              .requestMatchers("/admin","/admin/**").hasRole("SYSTEM_ADMIN")
 

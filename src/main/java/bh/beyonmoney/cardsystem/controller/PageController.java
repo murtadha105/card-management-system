@@ -76,16 +76,6 @@ public class PageController {
 
     
 
-    @GetMapping("/cards")
-    public String cards() {
-        return "cards";
-    }
-
-    @GetMapping("/fraud")
-    public String fraud() {
-        return "fraud";
-    }
-
     @GetMapping("/operations")
     public String operations() {
         return "operations";

@@ -35,6 +35,24 @@
     </div>
 </aside>
 
+<aside th:fragment="teamSidebar" class="sidebar">
+    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
+    <p class="sidebar-section" th:text="${#strings.toUpperCase(teamLabel)}">CARDS TEAM</p>
+    <nav>
+        <a th:href="@{${basePath}}" class="active">Requests</a>
+    </nav>
+    <div class="sidebar-user">
+        <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 2))}">MA</div>
+        <div class="user-info">
+            <span class="user-name" th:text="${#authentication.name}">user</span>
+            <span class="user-role">Signed in</span>
+        </div>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="logout-btn" title="Log out">⎋</button>
+        </form>
+    </div>
+</aside>
+
 <aside th:fragment="agentSidebar" class="sidebar">
     <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
     <p class="sidebar-section">CUSTOMER SUPPORT</p>

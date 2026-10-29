@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Requests')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: teamSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb" th:text="${teamLabel}">Cards team</p>
+                <h1>Requests</h1>
+                <p class="page-sub">
+                    Requests sent to the <span th:text="${teamLabel}">Cards team</span> by the support agents.
+                    Open a request to work on it, then execute it or reject it with a reason.
+                </p>
+            </div>
+        </div>
+
+        <p class="msg msg-ok" th:if="${ok}" th:text="${ok}">Done</p>
+        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+
+        <p class="msg msg-ok" th:if="${#lists.isEmpty(rows)}">There are no open requests for your team right now.</p>
+
+        <table class="table" th:unless="${#lists.isEmpty(rows)}">
+            <thead>
+            <tr>
+                <th>Request</th>
+                <th>Customer · card</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${rows}">
+                <td>
+                    <strong class="mono" th:text="${r.requestNo}">REQ-0000000000</strong><br>
+                    <span th:text="${r.type == 'UNBLOCK' ? 'Unblock card' : (r.type == 'CLOSE_REPLACE' ? 'Close and replace' : 'Refund')}">Unblock card</span><br>
+                    <small th:text="${'By ' + r.createdBy + ' · ' + r.createdAt}">By Hind · 29 Oct 11:00</small><br>
+                    <small th:text="${'Reason: ' + r.reason}">Reason</small>
+                </td>
+                <td>
+                    <strong th:text="${r.customerName}">Customer name</strong><br>
+                    <span class="mono" th:text="${r.cardMasked}">•••• 1001</span>
+                    <span class="badge" th:text="${r.cardStatus}"
+                          th:classappend="${r.cardStatus == 'ACTIVE'} ? 'badge-ok' : (${r.cardStatus == 'FROZEN'} ? 'badge-warn' : 'badge-locked')">BLOCKED_PIN</span>
+                </td>
+                <td>
+                    <span class="badge" th:text="${r.status}"
+                          th:classappend="${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'">PENDING</span>
+                </td>
+                <td>
+                    <form th:if="${r.status == 'PENDING'}"
+                          th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/claim'}" method="post"
+                          onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Loading...';">
+                        <button type="submit" class="btn-primary-btn">Open</button>
+                    </form>
+
+                    <div th:if="${r.status == 'IN_REVIEW' and r.mine}" class="team-actions">
+                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
+                              onsubmit="return confirm('Execute this request?');">
+                            <button type="submit" class="btn-primary-btn">Execute</button>
+                        </form>
+                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/reject'}" method="post" class="team-reject">
+                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting">
+                            <button type="submit" class="btn-outline">Reject</button>
+                        </form>
+                    </div>
+
+                    <small th:if="${r.status == 'IN_REVIEW' and !r.mine}">Taken by a colleague</small>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </main>
+</div>
+</body>
+</html>

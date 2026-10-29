@@ -1,7 +1,10 @@
 package bh.beyonmoney.cardsystem.repository;
 
 import bh.beyonmoney.cardsystem.staff.Card;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 import java.util.List;
@@ -13,4 +16,10 @@ public interface CardRepository extends Repository<Card, Long> {
     boolean existsByCardRef(String cardRef);
     Optional<Card> findByCardRef(String cardRef);
     Optional<Card>findById(Long Id);
+
+    @Modifying
+    @Query(value = "UPDATE card SET status = :to WHERE id = :id AND status = :from", nativeQuery = true)
+    int changeStatus(@Param("id") Long id,
+                     @Param("from") String from,
+                     @Param("to") String to);
 }

@@ -4,7 +4,10 @@ import bh.beyonmoney.cardsystem.staff.CardRequest;
 import bh.beyonmoney.cardsystem.staff.RequestStatus;
 import bh.beyonmoney.cardsystem.staff.RequestTeam;
 import org.springframework.data.repository.Repository;
-
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,5 +24,24 @@ public interface CardRequestRepository extends Repository<CardRequest, Long> {
 
     List<CardRequest> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
     List<CardRequest> findByCreatedByOrderByCreatedAtDesc(Long createdBy);
+
+    @Modifying
+    @Query("update CardRequest r set r.status = :to, r.decidedBy = :staffId "
+            + "where r.id = :id and r.status = :from and r.ownerTeam = :team")
+    int claim(@Param("id") Long id,
+              @Param("staffId") Long staffId,
+              @Param("team") RequestTeam team,
+              @Param("from") RequestStatus from,
+              @Param("to") RequestStatus to);
+
+    @Modifying
+    @Query("update CardRequest r set r.status = :to, r.decisionReason = :reason, r.decidedAt = :now "
+            + "where r.id = :id and r.status = :from and r.decidedBy = :staffId")
+    int decide(@Param("id") Long id,
+               @Param("staffId") Long staffId,
+               @Param("from") RequestStatus from,
+               @Param("to") RequestStatus to,
+               @Param("reason") String reason,
+               @Param("now") LocalDateTime now);
 
 }
