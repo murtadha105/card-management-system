@@ -81,7 +81,7 @@ public class VerificationController {
                                 RedirectAttributes redirect) {
         ChatWorkspace chat = chatService.workspace(chatNumber, authentication.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (chat.customerRef() == null) {
+        if (chat.customerRef() == null || !"ACTIVE".equals(chat.status())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         VerificationOutcome outcome =

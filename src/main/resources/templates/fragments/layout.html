@@ -42,6 +42,15 @@
         <a th:href="@{/agent}" th:classappend="${activePage != 'chats'} ? 'active'">Customer lookup</a>
         <a th:href="@{/agent/chats}" th:classappend="${activePage == 'chats'} ? 'active'">Customer chats</a>
     </nav>
+    <div class="live-chats" th:if="${myActiveChats != null and !#lists.isEmpty(myActiveChats)}">
+        <a class="live-chat-link" th:each="c : ${myActiveChats}" th:href="@{/agent/chats/{n}(n=${c.chatNumber})}">
+            <span class="live-dot"></span>
+            <span>
+                <strong>Chat in progress</strong>
+                <small th:text="${c.typedName}">Customer</small>
+            </span>
+        </a>
+    </div>
     <div class="sidebar-user">
         <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 2))}">MA</div>
         <div class="user-info">

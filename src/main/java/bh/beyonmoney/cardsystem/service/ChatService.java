@@ -74,6 +74,35 @@ public class ChatService {
     }
 
     @Transactional(readOnly = true)
+    public List<EndedChatRow> endedFor(String agentEmail) {
+        StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm");
+        return chatRepository.findTop50ByStatusAndAgentIdOrderByEndedAtDesc(ChatStatus.ENDED, agent.getId()).stream()
+                .map(chat -> new EndedChatRow(
+                        chat.getChatNumber(),
+                        chat.getTypedName(),
+                        chat.getTopic(),
+                        chat.isRecordFound(),
+                        chat.getAcceptedAt() == null ? "Rejected" : "Completed",
+                        chat.getEndedAt() == null ? "" : chat.getEndedAt().format(format)))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ActiveChatRow> activeFor(String agentEmail) {
+        StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
+        LocalDateTime now = LocalDateTime.now();
+        return chatRepository.findByStatusAndAgentIdOrderByAcceptedAtAsc(ChatStatus.ACTIVE, agent.getId()).stream()
+                .map(chat -> new ActiveChatRow(
+                        chat.getChatNumber(),
+                        chat.getTypedName(),
+                        chat.getTopic(),
+                        chat.isRecordFound(),
+                        chat.getAcceptedAt() == null ? 0 : Duration.between(chat.getAcceptedAt(), now).toMinutes()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<ChatQueueRow> waiting() {
         LocalDateTime now = LocalDateTime.now();
                 return chatRepository.findByStatusOrderByStartedAtAsc(ChatStatus.WAITING).stream()

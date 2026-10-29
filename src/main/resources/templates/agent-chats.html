@@ -20,6 +20,36 @@
 
         <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
 
+        <div class="ws-tabs" id="chats-switch">
+            <button type="button" class="ws-tab ws-tab-active" data-view="live">Live chats</button>
+            <button type="button" class="ws-tab" data-view="archive">
+                Archive (<span th:text="${#lists.size(ended)}">0</span>)
+            </button>
+        </div>
+
+        <div id="view-live">
+        <section class="card-box" th:if="${!#lists.isEmpty(active)}">
+            <h2>My active chats (<span th:text="${#lists.size(active)}">1</span>)</h2>
+            <p class="card-sub">Chats you accepted and have not ended. Open one to continue.</p>
+            <div class="chat-row" th:each="a : ${active}">
+                <div class="chat-row-info">
+                    <strong th:text="${a.typedName}">Customer name</strong>
+                    <span class="chat-row-meta">
+                        <span class="mono" th:text="${a.chatNumber}">CHT-0000000000</span>
+                        <span th:if="${a.topic}"> · <span th:text="${a.topic}">Topic</span></span>
+                    </span>
+                    <span class="chat-row-state"
+                          th:classappend="${a.recordFound} ? 'record-ok' : 'record-none'"
+                          th:text="${(a.recordFound ? 'Record found' : 'No record') + ' · active for ' + a.activeMinutes + ' min'}">
+                        Record found · active for 5 min
+                    </span>
+                </div>
+                <div class="chat-row-actions">
+                    <a class="btn-primary" th:href="@{/agent/chats/{n}(n=${a.chatNumber})}">Open chat</a>
+                </div>
+            </div>
+        </section>
+
         <section class="card-box">
             <h2>Waiting for an agent (<span id="wait-count" th:text="${#lists.size(waiting)}">0</span>)</h2>
 
@@ -56,8 +86,55 @@
                 </div>
             </div>
         </section>
+        </div>
+
+        <div id="view-archive" style="display: none;">
+            <section class="card-box">
+                <h2>Archive</h2>
+                <p class="card-sub">
+                    Chats that have ended. You can read them, but you cannot reply or open them again.
+                </p>
+
+                <p class="msg msg-ok" th:if="${#lists.isEmpty(ended)}">No archived chats yet.</p>
+
+                <div class="chat-row" th:each="e : ${ended}">
+                    <div class="chat-row-info">
+                        <strong th:text="${e.typedName}">Customer name</strong>
+                        <span class="chat-row-meta">
+                            <span class="mono" th:text="${e.chatNumber}">CHT-0000000000</span>
+                            <span th:if="${e.topic}"> · <span th:text="${e.topic}">Topic</span></span>
+                        </span>
+                        <span class="chat-row-state"
+                              th:text="${e.outcome + ' · ended ' + e.endedAt}">Completed · ended 28 Oct 2026 14:00</span>
+                    </div>
+                    <div class="chat-row-actions">
+                        <a class="btn-light" th:href="@{/agent/chats/{n}(n=${e.chatNumber})}">View (read only)</a>
+                    </div>
+                </div>
+            </section>
+        </div>
     </main>
 </div>
+
+<script>
+    (function () {
+        var switchBar = document.getElementById('chats-switch');
+        var views = { live: document.getElementById('view-live'), archive: document.getElementById('view-archive') };
+        function showView(name) {
+            Object.keys(views).forEach(function (key) { views[key].style.display = key === name ? 'block' : 'none'; });
+            switchBar.querySelectorAll('.ws-tab').forEach(function (tab) {
+                tab.classList.toggle('ws-tab-active', tab.getAttribute('data-view') === name);
+            });
+            try { sessionStorage.setItem('chatsView', name); } catch (e) { /* storage is optional */ }
+        }
+        switchBar.querySelectorAll('.ws-tab').forEach(function (tab) {
+            tab.addEventListener('click', function () { showView(tab.getAttribute('data-view')); });
+        });
+        var saved = 'live';
+        try { saved = sessionStorage.getItem('chatsView') || 'live'; } catch (e) { /* storage is optional */ }
+        showView(saved);
+    })();
+</script>
 
 <script>
     (function () {

@@ -23,6 +23,10 @@ public interface ChatSessionRepository extends Repository<ChatSession, Long> {
 
     List<ChatSession> findByStatusOrderByStartedAtAsc(ChatStatus status);
 
+    List<ChatSession> findByStatusAndAgentIdOrderByAcceptedAtAsc(ChatStatus status, Long agentId);
+
+    List<ChatSession> findTop50ByStatusAndAgentIdOrderByEndedAtDesc(ChatStatus status, Long agentId);
+
     long countByStatus(ChatStatus status);
 
     @Modifying

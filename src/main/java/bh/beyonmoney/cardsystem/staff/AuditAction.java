@@ -21,6 +21,7 @@ public enum AuditAction {
     CHAT_STARTED,
     CHAT_ACCEPTED,
     CHAT_REJECTED,
-    CHAT_ENDED
+    CHAT_ENDED,
+    REQUEST_CREATED
 }
 

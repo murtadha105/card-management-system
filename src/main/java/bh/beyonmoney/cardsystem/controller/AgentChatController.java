@@ -7,7 +7,9 @@ import bh.beyonmoney.cardsystem.service.ChatService;
 import bh.beyonmoney.cardsystem.staff.MessageSender;
 import bh.beyonmoney.cardsystem.service.ChatWorkspace;
 import bh.beyonmoney.cardsystem.service.CustomerService;
+import bh.beyonmoney.cardsystem.service.RequestService;
 import bh.beyonmoney.cardsystem.service.VerifiedCustomers;
+import bh.beyonmoney.cardsystem.staff.RequestType;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -31,21 +33,26 @@ public class AgentChatController {
     private final VerifiedCustomers verifiedCustomers;
     private final ChatMessageService messageService;
     private final ChatHub hub;
+    private final RequestService requestService;
 
     public AgentChatController(ChatService chatService,
                                CustomerService customerService,
                                VerifiedCustomers verifiedCustomers,
                                ChatMessageService messageService,
-                               ChatHub hub) {
+                               ChatHub hub,
+                               RequestService requestService) {
         this.chatService = chatService;
         this.customerService = customerService;
         this.verifiedCustomers = verifiedCustomers;
         this.messageService = messageService;
         this.hub = hub;
+        this.requestService = requestService;
     }
 
     @GetMapping("/agent/chats")
-    public String chats(Model model) {
+    public String chats(Authentication authentication, Model model) {
+        model.addAttribute("active", chatService.activeFor(authentication.getName()));
+        model.addAttribute("ended", chatService.endedFor(authentication.getName()));
         model.addAttribute("waiting", chatService.waiting());
         model.addAttribute("activePage", "chats");
         return "agent-chats";
@@ -93,9 +100,17 @@ public class AgentChatController {
 
         model.addAttribute("chat", chat);
         model.addAttribute("verified", verified);
-        if (chat.customerRef() != null && !verified) {
+        if (chat.customerRef() != null && !verified)
+        {
             model.addAttribute("facts", customerService.verificationFacts(chat.customerRef()).orElse(null));
         }
+
+        if (chat.customerRef() != null && verified)
+        {
+            model.addAttribute("customer", customerService.view(chat.customerRef()).orElse(null));
+        }
+
+        model.addAttribute("requests", requestService.forChat(chatNumber));
         model.addAttribute("activePage", "chats");
         return "agent-chat";
     }
@@ -109,6 +124,29 @@ public class AgentChatController {
             announce(chatNumber, "The chat has ended.", "ENDED");
         }
         return "redirect:/agent/chats";
+    }
+
+    @PostMapping("/agent/chats/{chatNumber}/requests")
+    public String createRequest(@PathVariable String chatNumber,
+                                @RequestParam String cardRef,
+                                @RequestParam RequestType type,
+                                @RequestParam String reason,
+                                Authentication authentication,
+                                HttpSession session,
+                                RedirectAttributes redirect) {
+        redirect.addFlashAttribute("tab", "requests");
+        if (!verifiedCustomers.isVerified(session, "chat:" + chatNumber)) {
+            redirect.addFlashAttribute("requestError", "Verify the customer before creating a request");
+            return "redirect:/agent/chats/" + chatNumber;
+        }
+        try {
+            var request = requestService.create(chatNumber, authentication.getName(), cardRef, type, reason);
+            redirect.addFlashAttribute("requestOk",
+                    "Request " + request.getRequestNo() + " was sent to " + request.getOwnerTeam());
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("requestError", e.getMessage());
+        }
+        return "redirect:/agent/chats/" + chatNumber;
     }
 
     private void announce(String chatNumber, String text, String status) {
