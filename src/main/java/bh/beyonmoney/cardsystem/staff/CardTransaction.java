@@ -2,13 +2,13 @@ package bh.beyonmoney.cardsystem.staff;
 
 import bh.beyonmoney.cardsystem.config.RandomId;
 import jakarta.persistence.*;
-import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Immutable
 @Table(name = "card_transaction")
 public class CardTransaction {
 
@@ -19,7 +19,8 @@ public class CardTransaction {
     @Column(name = "card_id", nullable = false)
     private Long cardId;
 
-    @Column(name = "tx_reference", nullable = false, length = 30)
+    @Generated(event = EventType.INSERT)
+    @Column(name = "tx_reference", nullable = false, length = 30, insertable = false, updatable = false)
     private String txReference;
 
     @Enumerated(EnumType.STRING)
@@ -49,6 +50,16 @@ public class CardTransaction {
     private LocalDateTime createdAt;
 
     protected CardTransaction() { }
+
+    /** A successful transaction made by the system itself (for example the replacement fee). */
+    public CardTransaction(Long cardId, TxType txType, BigDecimal amount, String merchant, LocalDateTime occurredAt) {
+        this.cardId = cardId;
+        this.txType = txType;
+        this.amount = amount;
+        this.status = TxStatus.SUCCESSFUL;
+        this.merchant = merchant;
+        this.occurredAt = occurredAt;
+    }
 
     public Long getId() { return id; }
     public Long getCardId() { return cardId; }

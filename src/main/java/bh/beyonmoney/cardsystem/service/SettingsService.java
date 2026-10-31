@@ -57,6 +57,19 @@ public class SettingsService {
     }
 
     @Transactional(readOnly = true)
+    public BigDecimal decimalValue(String key, BigDecimal fallback) {
+        return settings.findById(key)
+                .map(s -> {
+                    try {
+                        return new BigDecimal(s.getSettingValue());
+                    } catch (NumberFormatException e) {
+                        return fallback;
+                    }
+                })
+                .orElse(fallback);
+    }
+
+    @Transactional(readOnly = true)
     public List<RuleSetting> rules() {
         return rules.findAllByOrderByRuleCodeAsc();
     }

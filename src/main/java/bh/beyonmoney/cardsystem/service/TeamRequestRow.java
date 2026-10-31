@@ -10,5 +10,6 @@ public record TeamRequestRow(
         String createdBy,
         String createdAt,
         String status,
+        String decision,
         boolean mine) {
 }

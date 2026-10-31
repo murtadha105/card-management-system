@@ -17,6 +17,13 @@ public interface CardRepository extends Repository<Card, Long> {
     Optional<Card> findByCardRef(String cardRef);
     Optional<Card>findById(Long Id);
 
+    Card saveAndFlush(Card card);
+
+    @Modifying
+    @Query(value = "UPDATE card SET status = 'REPLACED', replaced_by_id = :newId "
+            + "WHERE id = :id AND status = 'CLOSED' AND replaced_by_id IS NULL", nativeQuery = true)
+    int markReplaced(@Param("id") Long id, @Param("newId") Long newId);
+
     @Modifying
     @Query(value = "UPDATE card SET status = :to WHERE id = :id AND status = :from", nativeQuery = true)
     int changeStatus(@Param("id") Long id,

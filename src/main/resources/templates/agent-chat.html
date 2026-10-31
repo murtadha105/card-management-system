@@ -301,6 +301,15 @@
                             </select>
                         </label>
 
+                        <label for="request-category" id="category-label" style="display:none">Why is the card replaced
+                            <select id="request-category" name="category">
+                                <option value="LOST">Lost (fee applies)</option>
+                                <option value="STOLEN">Stolen (free)</option>
+                                <option value="DAMAGED">Damaged (fee applies)</option>
+                                <option value="FRAUD">Fraud (free)</option>
+                            </select>
+                        </label>
+
                         <label for="request-card">Card
                             <select id="request-card" name="cardRef" required>
                                 <option th:each="card : ${customer.cards}" th:value="${card.cardRef}"
@@ -346,6 +355,15 @@
         document.querySelectorAll('[data-goto]').forEach(function (button) {
             button.addEventListener('click', function () { show(button.getAttribute('data-goto')); });
         });
+        var requestType = document.getElementById('request-type');
+        if (requestType) {
+            var categoryLabel = document.getElementById('category-label');
+            var syncCategory = function () {
+                categoryLabel.style.display = requestType.value === 'CLOSE_REPLACE' ? 'block' : 'none';
+            };
+            requestType.addEventListener('change', syncCategory);
+            syncCategory();
+        }
         show(workspace.getAttribute('data-start') || 'details');
     })();
 </script>

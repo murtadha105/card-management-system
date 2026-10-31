@@ -10,4 +10,6 @@ public interface CardTransactionRepository extends Repository<CardTransaction, L
     List<CardTransaction> findTop10ByCardIdOrderByOccurredAtDesc(Long cardId);
 
     boolean existsByTxReference(String txReference);
+
+    CardTransaction save(CardTransaction transaction);
 }

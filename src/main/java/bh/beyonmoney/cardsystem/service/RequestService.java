@@ -2,6 +2,8 @@ package bh.beyonmoney.cardsystem.service;
 
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
+import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
+import bh.beyonmoney.cardsystem.repository.WalletRepository;
 import bh.beyonmoney.cardsystem.repository.ChatSessionRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
 import bh.beyonmoney.cardsystem.staff.*;
@@ -9,8 +11,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -28,27 +34,48 @@ public class RequestService {
     private final StaffAccountRepository staffRepository;
     private final AuditService auditService;
     private final CustomerRepository customerRepository;
+    private final WalletRepository walletRepository;
+    private final CardTransactionRepository transactionRepository;
+    private final SettingsService settingsService;
+    private final CardNumberGenerator cardNumberGenerator;
     public RequestService(CardRequestRepository requestRepository,
                           ChatSessionRepository chatRepository,
                           CardRepository cardRepository,
                           StaffAccountRepository staffRepository,
                           AuditService auditService,
-                          CustomerRepository customerRepository
+                          CustomerRepository customerRepository,
+                          WalletRepository walletRepository,
+                          CardTransactionRepository transactionRepository,
+                          SettingsService settingsService,
+                          CardNumberGenerator cardNumberGenerator
                           ) {
+        this.cardNumberGenerator = cardNumberGenerator;
         this.requestRepository = requestRepository;
         this.chatRepository = chatRepository;
         this.cardRepository = cardRepository;
         this.staffRepository = staffRepository;
         this.auditService = auditService;
         this.customerRepository=customerRepository;
+        this.walletRepository = walletRepository;
+        this.transactionRepository = transactionRepository;
+        this.settingsService = settingsService;
     }
 
     @Transactional
     public CardRequest create(String chatNumber, String agentEmail, String cardRef,
-                              RequestType type, String reason) {
+                              RequestType type, String reason, String category) {
         String cleanReason = reason == null ? "" : reason.trim();
         if (cleanReason.length() < 5 || cleanReason.length() > 500) {
             throw new IllegalArgumentException("Please write the reason (5 to 500 characters)");
+        }
+
+        ReplaceReason replaceReason = null;
+        if (type == RequestType.CLOSE_REPLACE) {
+            try {
+                replaceReason = ReplaceReason.valueOf(category == null ? "" : category);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Choose why the card is replaced");
+            }
         }
 
 
@@ -70,7 +97,8 @@ public class RequestService {
         CardRequest saved;
         try {
             saved = requestRepository.saveAndFlush(new CardRequest(
-                    type, card.getId(), chat.getCustomerId(), chat.getId(), team, cleanReason, agent.getId()));
+                    type, card.getId(), chat.getCustomerId(), chat.getId(), team, cleanReason,
+                    replaceReason, agent.getId()));
         } catch (DataIntegrityViolationException e) {
             throw new IllegalArgumentException("There is already an open request of this type for this card");
         }
@@ -143,37 +171,174 @@ public class RequestService {
         };
     }
 
+    /** Requests of one team for a tab: open, waiting, executed, rejected or all. */
     @Transactional(readOnly = true)
-    public List<TeamRequestRow> forTeam(RequestTeam team, String staffEmail) {
+    public List<TeamRequestRow> forTeam(RequestTeam team, String staffEmail, String filter) {
         StaffAccount me = staffRepository.findByEmail(staffEmail).orElseThrow();
         DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM HH:mm");
 
-        List<CardRequest> open = new ArrayList<>();
-        open.addAll(requestRepository.findByOwnerTeamAndStatusOrderByCreatedAtAsc(team, RequestStatus.PENDING));
-        open.addAll(requestRepository.findByOwnerTeamAndStatusOrderByCreatedAtAsc(team, RequestStatus.IN_REVIEW));
+        List<CardRequest> shown = new ArrayList<>(requestRepository.findByOwnerTeamOrderByCreatedAtDesc(team).stream()
+                .filter(r -> teamMatches(r.getStatus(), filter))
+                .toList());
+        if (filter.equals("open")) {
+            Collections.reverse(shown);
+        }
 
         Set<Long> creatorIds = new HashSet<>();
-        open.forEach(r -> creatorIds.add(r.getCreatedBy()));
+        shown.forEach(r -> creatorIds.add(r.getCreatedBy()));
         Map<Long, String> creators = new HashMap<>();
         staffRepository.findAllById(creatorIds).forEach(s -> creators.put(s.getId(), s.getFullName()));
 
-        return open.stream()
+        return shown.stream()
                 .map(r -> {
                     Card card = cardRepository.findById(r.getCardId()).orElse(null);
                     return new TeamRequestRow(
                             r.getRequestNo(),
                             r.getRequestType().name(),
                             customerRepository.findById(r.getCustomerId()).map(Customer::getFullName).orElse("Unknown"),
-                            card == null ? "•••• ----" : "•••• " + card.getLast4(),
+                            card == null ? "•••• ----" : CardNumberMask.forTeam(team, card.getFirst6(), card.getLast4()),
                             card == null ? "UNKNOWN" : card.getStatus().name(),
                             r.getReason(),
                             creators.getOrDefault(r.getCreatedBy(), "Agent"),
                             r.getCreatedAt() == null ? "" : r.getCreatedAt().format(format),
                             r.getStatus().name(),
+                            r.getDecisionReason() == null ? "" : r.getDecisionReason(),
                             me.getId().equals(r.getDecidedBy()));
                 })
                 .toList();
     }
+
+    /** How many requests each tab of the team page holds. */
+    @Transactional(readOnly = true)
+    public Map<String, Long> teamCounts(RequestTeam team) {
+        List<CardRequest> all = requestRepository.findByOwnerTeamOrderByCreatedAtDesc(team);
+        Map<String, Long> counts = new HashMap<>();
+        for (String filter : List.of("open", "waiting", "executed", "rejected", "all")) {
+            counts.put(filter, all.stream().filter(r -> teamMatches(r.getStatus(), filter)).count());
+        }
+        return counts;
+    }
+
+    private boolean teamMatches(RequestStatus status, String filter) {
+        return switch (filter) {
+            case "waiting" -> status == RequestStatus.WAITING_FOR_BALANCE;
+            case "executed" -> status == RequestStatus.EXECUTED;
+            case "rejected" -> status == RequestStatus.REJECTED;
+            case "all" -> true;
+            default -> status == RequestStatus.PENDING || status == RequestStatus.IN_REVIEW;
+        };
+    }
+    @Transactional
+    public RequestDetail detail(String requestNo, RequestTeam team, String staffEmail) {
+        StaffAccount me = staffRepository.findByEmail(staffEmail).orElseThrow();
+        CardRequest request = requestFor(requestNo, team);
+        Card card = cardRepository.findById(request.getCardId()).orElseThrow();
+        Customer customer = customerRepository.findById(request.getCustomerId()).orElseThrow();
+        Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
+
+        String creator = staffRepository.findById(request.getCreatedBy())
+                .map(StaffAccount::getFullName).orElse("Agent");
+
+        String lastUsed = transactionRepository.findTop10ByCardIdOrderByOccurredAtDesc(card.getId()).stream()
+                .findFirst()
+                .map(t -> t.getOccurredAt().format(DateTimeFormatter.ofPattern("dd MMM HH:mm"))
+                        + (t.getMerchant() == null ? "" : " · " + t.getMerchant()))
+                .orElse("No transactions");
+
+        BigDecimal fee = feeFor(request);
+        boolean showFee = request.getRequestType() == RequestType.CLOSE_REPLACE;
+        boolean enough = wallet.getBalance().compareTo(fee) >= 0;
+        String feeText = fee.signum() == 0 ? "Free (" + request.getReasonCategory().getLabel().toLowerCase() + " card)"
+                : fee.toPlainString() + " BHD";
+
+        String newCardMasked = "";
+        String newCardExpiry = "";
+        String feeCharged = "";
+        if (card.getReplacedById() != null) {
+            Card replacement = cardRepository.findById(card.getReplacedById()).orElse(null);
+            if (replacement != null) {
+                newCardMasked = CardNumberMask.forTeam(team, replacement.getFirst6(), replacement.getLast4());
+                newCardExpiry = replacement.getExpiryDate().format(DateTimeFormatter.ofPattern("MM/yy"));
+                feeCharged = transactionRepository.findTop10ByCardIdOrderByOccurredAtDesc(replacement.getId()).stream()
+                        .filter(t -> t.getTxType() == TxType.FEE)
+                        .findFirst()
+                        .map(t -> t.getAmount().toPlainString() + " BHD")
+                        .orElse("Free");
+            }
+        }
+
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM HH:mm");
+        auditService.logAs(me, AuditAction.REQUEST_VIEWED,
+                "Viewed request " + requestNo + " (card " + card.getCardRef() + ")");
+
+        return new RequestDetail(
+                request.getRequestNo(),
+                request.getRequestType().name(),
+                typeLabel(request.getRequestType()),
+                request.getStatus().name(),
+                request.getReason(),
+                request.getReasonCategory() == null ? "" : request.getReasonCategory().getLabel(),
+                creator,
+                request.getCreatedAt() == null ? "" : request.getCreatedAt().format(format),
+                request.getDecisionReason() == null ? "" : request.getDecisionReason(),
+                customer.getFullName(),
+                customer.getCustomerRef(),
+                "•••••" + customer.getCpr().substring(5),
+                "+973 •••• " + customer.getMobile().substring(Math.max(0, customer.getMobile().length() - 4)),
+                CardNumberMask.forTeam(team, card.getFirst6(), card.getLast4()),
+                card.getCardType() == CardType.PHYSICAL ? "Physical" : "Virtual",
+                card.getStatus().name(),
+                card.getExpiryDate().format(DateTimeFormatter.ofPattern("MM/yy")),
+                lastUsed,
+                wallet.getBalance().toPlainString() + " BHD",
+                feeText,
+                showFee,
+                enough,
+                newCardMasked,
+                newCardExpiry,
+                feeCharged,
+                transactionRepository.findTop10ByCardIdOrderByOccurredAtDesc(card.getId()).stream()
+                        .map(t -> new CustomerView.TxLine(
+                                t.getTxReference(),
+                                t.getTxType().name(),
+                                t.getAmount(),
+                                t.getStatus().name(),
+                                t.getMerchant() != null ? t.getMerchant()
+                                        : (t.getTerminalId() != null ? t.getTerminalId() : "-"),
+                                t.getOccurredAt().format(format)))
+                        .toList(),
+                afterExecution(request.getRequestType(), card.getLast4(), fee, request.getStatus()),
+                me.getId().equals(request.getDecidedBy()));
+    }
+
+    private String typeLabel(RequestType type) {
+        return switch (type) {
+            case UNBLOCK -> "Unblock card";
+            case CLOSE_REPLACE -> "Close and replace card";
+            case REFUND -> "Refund held payment";
+        };
+    }
+
+    private List<String> afterExecution(RequestType type, String last4, BigDecimal fee, RequestStatus status) {
+        if (status == RequestStatus.EXECUTED || status == RequestStatus.REJECTED) {
+            return List.of();
+        }
+        return switch (type) {
+            case UNBLOCK -> List.of("Card •••• " + last4 + " becomes active again.",
+                    "The customer can use it straight away.");
+            case CLOSE_REPLACE -> status == RequestStatus.WAITING_FOR_BALANCE
+                    ? List.of("Card •••• " + last4 + " is already closed.",
+                    "When the wallet covers the fee, issue the replacement here.",
+                    "A new card number is issued once and the fee is taken once.")
+                    : List.of("Card •••• " + last4 + " is closed permanently.",
+                    "A new card number is issued once, a second click does nothing.",
+                    fee.signum() == 0 ? "No fee for this card."
+                            : "The fee " + fee.toPlainString() + " BHD is taken from the wallet once.",
+                    "If the wallet cannot pay the fee, the card is closed and the replacement waits.");
+            case REFUND -> List.of("The held amount is returned to the wallet once.");
+        };
+    }
+
     @Transactional
     public boolean claim(String requestNo, RequestTeam team, String staffEmail) {
         StaffAccount staff = staffRepository.findByEmail(staffEmail).orElseThrow();
@@ -191,41 +356,120 @@ public class RequestService {
         return true;
     }
 
+    /** Executes the request and returns the message to show to the team member. */
     @Transactional
-    public void execute(String requestNo, RequestTeam team, String staffEmail) {
+    public String execute(String requestNo, RequestTeam team, String staffEmail) {
         StaffAccount staff = staffRepository.findByEmail(staffEmail).orElseThrow();
         CardRequest request = requestFor(requestNo, team);
         Card card = cardRepository.findById(request.getCardId()).orElseThrow();
 
-        String from;
-        String to;
-        if (request.getRequestType() == RequestType.UNBLOCK) {
-            if (card.getStatus() != CardStatus.BLOCKED_PIN && card.getStatus() != CardStatus.BLOCKED_FRAUD
-                    && card.getStatus() != CardStatus.FROZEN) {
-                throw new IllegalArgumentException("The card is no longer blocked or frozen");
-            }
-            from = card.getStatus().name();
-            to = CardStatus.ACTIVE.name();
-        } else if (request.getRequestType() == RequestType.CLOSE_REPLACE) {
-            if (card.getStatus() == CardStatus.CLOSED || card.getStatus() == CardStatus.REPLACED) {
-                throw new IllegalArgumentException("The card is already closed or replaced");
-            }
-            from = card.getStatus().name();
-            to = CardStatus.CLOSED.name();
-        } else {
-            throw new IllegalArgumentException("This request type is handled with held payments");
+        return switch (request.getRequestType()) {
+            case UNBLOCK -> executeUnblock(request, card, staff);
+            case CLOSE_REPLACE -> executeReplace(request, card, staff);
+            case REFUND -> throw new IllegalArgumentException("This request type is handled with held payments");
+        };
+    }
+
+    private String executeUnblock(CardRequest request, Card card, StaffAccount staff) {
+        if (card.getStatus() != CardStatus.BLOCKED_PIN && card.getStatus() != CardStatus.BLOCKED_FRAUD
+                && card.getStatus() != CardStatus.FROZEN) {
+            throw new IllegalArgumentException("The card is no longer blocked or frozen");
         }
+        String from = card.getStatus().name();
 
         int decided = requestRepository.decide(request.getId(), staff.getId(),
                 RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, "Executed", LocalDateTime.now());
         if (decided == 0) {
             throw new IllegalArgumentException("You must open this request first");
         }
-        if (cardRepository.changeStatus(card.getId(), from, to) == 0) {
+        if (cardRepository.changeStatus(card.getId(), from, CardStatus.ACTIVE.name()) == 0) {
             throw new IllegalArgumentException("The card status changed meanwhile. Refresh and try again");
         }
         auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
-                "Executed " + requestNo + ": card " + card.getCardRef() + " " + from + " to " + to);
+                "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " " + from + " to ACTIVE");
+        return "Request " + request.getRequestNo() + " was executed. The card is active again.";
+    }
+
+    /**
+     * Close and replace. The old card is closed first, then the new card is issued once and the fee is taken
+     * from the wallet once. If the wallet cannot pay the fee, the card stays closed and the request waits.
+     * Everything is one transaction, and each step is guarded in the database, so a second click does nothing.
+     */
+    private String executeReplace(CardRequest request, Card card, StaffAccount staff) {
+        RequestStatus from = request.getStatus();
+        if (from != RequestStatus.IN_REVIEW && from != RequestStatus.WAITING_FOR_BALANCE) {
+            throw new IllegalArgumentException("You must open this request first");
+        }
+        if (from == RequestStatus.IN_REVIEW
+                && (card.getStatus() == CardStatus.CLOSED || card.getStatus() == CardStatus.REPLACED)) {
+            throw new IllegalArgumentException("The card is already closed or replaced");
+        }
+        if (from == RequestStatus.WAITING_FOR_BALANCE && card.getStatus() != CardStatus.CLOSED) {
+            throw new IllegalArgumentException("This card is no longer waiting for a replacement");
+        }
+
+        Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
+        BigDecimal fee = feeFor(request);
+        boolean enough = wallet.getBalance().compareTo(fee) >= 0;
+
+        if (!enough && from == RequestStatus.WAITING_FOR_BALANCE) {
+            throw new IllegalArgumentException("The wallet balance is still below the fee (" + fee.toPlainString() + " BHD)");
+        }
+
+        if (!enough) {
+            decide(request, staff, RequestStatus.IN_REVIEW, RequestStatus.WAITING_FOR_BALANCE, "Waiting for balance");
+            closeCard(card);
+            auditService.logAs(staff, AuditAction.REQUEST_WAITING_BALANCE,
+                    "Request " + request.getRequestNo() + ": card " + card.getCardRef()
+                            + " closed, replacement waits for the fee " + fee.toPlainString() + " BHD");
+            return "Card closed. The replacement waits until the wallet has " + fee.toPlainString() + " BHD.";
+        }
+
+        decide(request, staff, from, RequestStatus.EXECUTED, "Executed");
+        if (from == RequestStatus.IN_REVIEW) {
+            closeCard(card);
+        }
+        if (fee.signum() > 0 && walletRepository.charge(wallet.getId(), fee) == 0) {
+            throw new IllegalArgumentException("The wallet balance changed meanwhile. Refresh and try again");
+        }
+
+        String last4 = cardNumberGenerator.nextLast4(card.getFirst6());
+        LocalDate expiry = YearMonth.now().plusYears(3).atEndOfMonth();
+        Card replacement = cardRepository.saveAndFlush(new Card(card.getCustomerId(), card.getWalletId(),
+                card.getFirst6(), last4, card.getCardType(), card.getDailyAtmLimit(), expiry));
+        if (cardRepository.markReplaced(card.getId(), replacement.getId()) == 0) {
+            throw new IllegalArgumentException("The card status changed meanwhile. Refresh and try again");
+        }
+        if (fee.signum() > 0) {
+            transactionRepository.save(new CardTransaction(replacement.getId(), TxType.FEE, fee,
+                    "Replacement card fee", LocalDateTime.now()));
+        }
+
+        auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
+                "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " replaced by "
+                        + replacement.getCardRef() + ", fee " + fee.toPlainString() + " BHD");
+        return "Request " + request.getRequestNo() + " was executed. The old card is closed and a new card was issued.";
+    }
+
+    private void decide(CardRequest request, StaffAccount staff, RequestStatus from, RequestStatus to, String note) {
+        int decided = requestRepository.decide(request.getId(), staff.getId(), from, to, note, LocalDateTime.now());
+        if (decided == 0) {
+            throw new IllegalArgumentException("You must open this request first");
+        }
+    }
+
+    private void closeCard(Card card) {
+        if (cardRepository.changeStatus(card.getId(), card.getStatus().name(), CardStatus.CLOSED.name()) == 0) {
+            throw new IllegalArgumentException("The card status changed meanwhile. Refresh and try again");
+        }
+    }
+
+    /** The fee for this request: zero for a stolen or fraud card, the admin setting otherwise. */
+    private BigDecimal feeFor(CardRequest request) {
+        if (request.getReasonCategory() != null && request.getReasonCategory().isFeeFree()) {
+            return BigDecimal.ZERO;
+        }
+        return settingsService.decimalValue("replacement_fee_bhd", new BigDecimal("5.500"));
     }
 
     @Transactional
@@ -306,7 +550,8 @@ public class RequestService {
     }
 
     private RequestTeam routeTo(RequestType type, CardStatus status) {
-        if (type == RequestType.UNBLOCK && status == CardStatus.BLOCKED_FRAUD) {
+        // A card blocked for fraud is handled by the Fraud team, whether it is unblocked or replaced.
+        if (status == CardStatus.BLOCKED_FRAUD) {
             return RequestTeam.FRAUD_MANAGER;
         }
         return RequestTeam.CARDS_TEAM;

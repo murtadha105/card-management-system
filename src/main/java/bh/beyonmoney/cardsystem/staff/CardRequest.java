@@ -43,6 +43,10 @@ public class CardRequest {
     @Column(name = "reason", nullable = false, length = 500)
     private String reason;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reason_category")
+    private ReplaceReason reasonCategory;
+
     @Column(name = "created_by", nullable = false)
     private Long createdBy;
 
@@ -61,13 +65,14 @@ public class CardRequest {
     protected CardRequest() { }
 
     public CardRequest(RequestType requestType, Long cardId, Long customerId, Long chatId,
-                       RequestTeam ownerTeam, String reason, Long createdBy) {
+                       RequestTeam ownerTeam, String reason, ReplaceReason reasonCategory, Long createdBy) {
         this.requestType = requestType;
         this.cardId = cardId;
         this.customerId = customerId;
         this.chatId = chatId;
         this.ownerTeam = ownerTeam;
         this.reason = reason;
+        this.reasonCategory = reasonCategory;
         this.createdBy = createdBy;
     }
 
@@ -80,6 +85,7 @@ public class CardRequest {
     public RequestTeam getOwnerTeam() { return ownerTeam; }
     public RequestStatus getStatus() { return status; }
     public String getReason() { return reason; }
+    public ReplaceReason getReasonCategory() { return reasonCategory; }
     public Long getCreatedBy() { return createdBy; }
     public Long getDecidedBy() { return decidedBy; }
     public String getDecisionReason() { return decisionReason; }

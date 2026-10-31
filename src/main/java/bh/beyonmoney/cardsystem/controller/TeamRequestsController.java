@@ -27,12 +27,35 @@ public class TeamRequestsController {
     }
 
     @GetMapping({"/cards", "/fraud"})
-    public String list(Authentication authentication, Model model) {
+    public String list(@RequestParam(defaultValue = "open") String status,
+                       Authentication authentication,
+                       Model model) {
         RequestTeam team = teamOf(authentication);
-        model.addAttribute("rows", requestService.forTeam(team, authentication.getName()));
+        String filter = switch (status) {
+            case "waiting", "executed", "rejected", "all" -> status;
+            default -> "open";
+        };
+        model.addAttribute("rows", requestService.forTeam(team, authentication.getName(), filter));
+        model.addAttribute("filter", filter);
+        model.addAttribute("counts", requestService.teamCounts(team));
         model.addAttribute("teamLabel", team == RequestTeam.FRAUD_MANAGER ? "Fraud team" : "Cards team");
         model.addAttribute("basePath", basePath(team));
         return "team-requests";
+    }
+
+    @GetMapping({"/cards/requests/{requestNo}", "/fraud/requests/{requestNo}"})
+    public String detail(@PathVariable String requestNo,
+                         Authentication authentication,
+                         Model model) {
+        RequestTeam team = teamOf(authentication);
+        try {
+            model.addAttribute("r", requestService.detail(requestNo, team, authentication.getName()));
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("teamLabel", team == RequestTeam.FRAUD_MANAGER ? "Fraud team" : "Cards team");
+        model.addAttribute("basePath", basePath(team));
+        return "team-request";
     }
 
     @PostMapping({"/cards/requests/{requestNo}/claim", "/fraud/requests/{requestNo}/claim"})
@@ -42,8 +65,9 @@ public class TeamRequestsController {
         RequestTeam team = teamOf(authentication);
         if (!requestService.claim(requestNo, team, authentication.getName())) {
             redirect.addFlashAttribute("error", "This request was just opened by a colleague");
+            return "redirect:" + basePath(team);
         }
-        return "redirect:" + basePath(team);
+        return "redirect:" + basePath(team) + "/requests/" + requestNo;
     }
 
     @PostMapping({"/cards/requests/{requestNo}/execute", "/fraud/requests/{requestNo}/execute"})
@@ -52,12 +76,12 @@ public class TeamRequestsController {
                           RedirectAttributes redirect) {
         RequestTeam team = teamOf(authentication);
         try {
-            requestService.execute(requestNo, team, authentication.getName());
-            redirect.addFlashAttribute("ok", "Request " + requestNo + " was executed");
+            redirect.addFlashAttribute("ok",
+                    requestService.execute(requestNo, team, authentication.getName()));
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:" + basePath(team);
+        return "redirect:" + basePath(team) + "/requests/" + requestNo;
     }
 
     @PostMapping({"/cards/requests/{requestNo}/reject", "/fraud/requests/{requestNo}/reject"})
@@ -71,6 +95,7 @@ public class TeamRequestsController {
             redirect.addFlashAttribute("ok", "Request " + requestNo + " was rejected");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
+            return "redirect:" + basePath(team) + "/requests/" + requestNo;
         }
         return "redirect:" + basePath(team);
     }

@@ -21,7 +21,20 @@
         <p class="msg msg-ok" th:if="${ok}" th:text="${ok}">Done</p>
         <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
 
-        <p class="msg msg-ok" th:if="${#lists.isEmpty(rows)}">There are no open requests for your team right now.</p>
+        <div class="ws-tabs">
+            <a class="ws-tab" th:classappend="${filter == 'open'} ? 'ws-tab-active'" th:href="@{${basePath}(status='open')}">
+                Open <span class="tab-count" th:text="${counts['open']}">0</span></a>
+            <a class="ws-tab" th:classappend="${filter == 'waiting'} ? 'ws-tab-active'" th:href="@{${basePath}(status='waiting')}">
+                Waiting for balance <span class="tab-count" th:text="${counts['waiting']}">0</span></a>
+            <a class="ws-tab" th:classappend="${filter == 'executed'} ? 'ws-tab-active'" th:href="@{${basePath}(status='executed')}">
+                Completed <span class="tab-count" th:text="${counts['executed']}">0</span></a>
+            <a class="ws-tab" th:classappend="${filter == 'rejected'} ? 'ws-tab-active'" th:href="@{${basePath}(status='rejected')}">
+                Rejected <span class="tab-count" th:text="${counts['rejected']}">0</span></a>
+            <a class="ws-tab" th:classappend="${filter == 'all'} ? 'ws-tab-active'" th:href="@{${basePath}(status='all')}">
+                All <span class="tab-count" th:text="${counts['all']}">0</span></a>
+        </div>
+
+        <p class="msg msg-ok" th:if="${#lists.isEmpty(rows)}">No requests in this list.</p>
 
         <table class="table" th:unless="${#lists.isEmpty(rows)}">
             <thead>
@@ -48,7 +61,9 @@
                 </td>
                 <td>
                     <span class="badge" th:text="${r.status}"
-                          th:classappend="${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'">PENDING</span>
+                          th:classappend="${r.status == 'EXECUTED'} ? 'badge-ok' : (${r.status == 'REJECTED'} ? 'badge-locked' : (${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'))">PENDING</span>
+                    <br th:if="${r.decision != '' and r.status == 'REJECTED'}">
+                    <small th:if="${r.decision != '' and r.status == 'REJECTED'}" th:text="${'Reason: ' + r.decision}">Reason</small>
                 </td>
                 <td>
                     <form th:if="${r.status == 'PENDING'}"
@@ -57,18 +72,13 @@
                         <button type="submit" class="btn-primary-btn">Open</button>
                     </form>
 
-                    <div th:if="${r.status == 'IN_REVIEW' and r.mine}" class="team-actions">
-                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
-                              onsubmit="return confirm('Execute this request?');">
-                            <button type="submit" class="btn-primary-btn">Execute</button>
-                        </form>
-                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/reject'}" method="post" class="team-reject">
-                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting">
-                            <button type="submit" class="btn-outline">Reject</button>
-                        </form>
-                    </div>
+                    <a th:if="${(r.status == 'IN_REVIEW' or r.status == 'WAITING_FOR_BALANCE') and r.mine}"
+                       th:href="@{${basePath} + '/requests/' + ${r.requestNo}}" class="btn-primary-btn">Continue</a>
 
-                    <small th:if="${r.status == 'IN_REVIEW' and !r.mine}">Taken by a colleague</small>
+                    <small th:if="${(r.status == 'IN_REVIEW' or r.status == 'WAITING_FOR_BALANCE') and !r.mine}">Taken by a colleague</small>
+
+                    <a th:if="${r.status == 'EXECUTED' or r.status == 'REJECTED'}"
+                       th:href="@{${basePath} + '/requests/' + ${r.requestNo}}" class="btn-outline-link">View</a>
                 </td>
             </tr>
             </tbody>

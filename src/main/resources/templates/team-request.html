@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Request')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: teamSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">
+                    <a th:href="@{${basePath}}">Requests</a> / <span th:text="${r.requestNo}">REQ-0000000000</span>
+                </p>
+                <h1 th:text="${r.typeLabel}">Close and replace card</h1>
+                <p class="page-sub">
+                    <span th:text="${r.customerName}">Customer</span> ·
+                    <span class="mono" th:text="${r.customerRef}">730184926051</span> ·
+                    card <span class="mono" th:text="${r.cardMasked}">•••• 1001</span> ·
+                    created by <span th:text="${r.createdBy}">Agent</span> at <span th:text="${r.createdAt}">29 Oct 11:00</span>
+                </p>
+            </div>
+            <span class="badge" th:text="${r.status}"
+                  th:classappend="${r.status == 'EXECUTED'} ? 'badge-ok' : (${r.status == 'REJECTED'} ? 'badge-locked' : (${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'))">PENDING</span>
+        </div>
+
+        <p class="msg msg-ok" th:if="${ok}" th:text="${ok}">Done</p>
+        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+
+        <div class="request-grid">
+            <div>
+                <div class="card-box">
+                    <h2>Request</h2>
+                    <div class="detail-row" th:if="${r.reasonCategory != ''}"><span>Category</span><span th:text="${r.reasonCategory}">Lost</span></div>
+                    <div class="detail-row"><span>Reason</span><span th:text="${r.reason}">Lost card</span></div>
+                    <div class="detail-row"><span>Customer verification</span><span>Passed before the request was created</span></div>
+                    <div class="detail-row" th:if="${r.showFee}"><span>Replacement fee</span><span th:text="${r.fee}">5.500 BHD</span></div>
+                    <div class="detail-row" th:if="${r.showFee}"><span>Fee is taken from</span><span>Customer wallet</span></div>
+                    <div class="detail-row" th:if="${r.feeCharged != ''}"><span>Fee charged</span><span th:text="${r.feeCharged}">5.500 BHD</span></div>
+                    <div class="detail-row"><span>Wallet balance</span>
+                        <span>
+                            <span th:text="${r.walletBalance}">42.300 BHD</span>
+                            <span th:if="${r.showFee}" class="badge"
+                                  th:classappend="${r.enoughBalance} ? 'badge-ok' : 'badge-warn'"
+                                  th:text="${r.enoughBalance} ? 'Enough for the fee' : 'Not enough'">Enough</span>
+                        </span>
+                    </div>
+                    <div class="detail-row" th:if="${r.decisionReason != ''}"><span>Decision</span><span th:text="${r.decisionReason}">Executed</span></div>
+                </div>
+
+                <p class="msg msg-error" th:if="${r.status == 'WAITING_FOR_BALANCE'}">
+                    The old card is closed. The replacement waits until the customer tops up the wallet
+                    (needs <span th:text="${r.fee}">5.500 BHD</span>). Then issue it here.
+                </p>
+
+                <div class="card-box" th:if="${r.status == 'PENDING' or r.status == 'IN_REVIEW' or r.status == 'WAITING_FOR_BALANCE'}">
+                    <h2>Decision</h2>
+
+                    <form th:if="${r.status == 'PENDING'}"
+                          th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/claim'}" method="post">
+                        <p class="card-sub">Open the request to work on it. Only you can decide it after that.</p>
+                        <button type="submit" class="btn-primary-btn">Open request</button>
+                    </form>
+
+                    <p class="card-sub" th:if="${r.status == 'IN_REVIEW' and r.mine}">
+                        Check the customer and the recent transactions below, then choose:
+                        <span th:if="${r.type == 'UNBLOCK'}"><strong>Execute</strong> unblocks the card, or <strong>Reject</strong> with a reason.</span>
+                        <span th:if="${r.type == 'CLOSE_REPLACE'}"><strong>Close card and issue replacement</strong> closes the card and issues a new one, or <strong>Reject</strong> with a reason.</span>
+                    </p>
+
+                    <div th:if="${r.status == 'IN_REVIEW' and r.mine}" class="team-actions">
+                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
+                              onsubmit="return confirm('Execute this request?');">
+                            <button type="submit" class="btn-primary-btn"
+                                    th:text="${r.type == 'CLOSE_REPLACE'} ? 'Close card and issue replacement' : 'Execute'">Execute</button>
+                        </form>
+                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/reject'}" method="post" class="team-reject">
+                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting">
+                            <button type="submit" class="btn-outline">Reject</button>
+                        </form>
+                    </div>
+
+                    <div th:if="${r.status == 'WAITING_FOR_BALANCE' and r.mine}" class="team-actions">
+                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
+                              onsubmit="return confirm('Issue the replacement card and take the fee?');">
+                            <button type="submit" class="btn-primary-btn" th:disabled="${!r.enoughBalance}">Issue replacement</button>
+                        </form>
+                        <p class="card-sub" th:unless="${r.enoughBalance}">The wallet does not cover the fee yet.</p>
+                    </div>
+
+                    <p class="card-sub" th:if="${(r.status == 'IN_REVIEW' or r.status == 'WAITING_FOR_BALANCE') and !r.mine}">This request was opened by a colleague.</p>
+                </div>
+
+                <div class="card-box">
+                    <h2>Customer</h2>
+                    <p class="card-sub">Only what is needed to decide. Identity details stay with the support agent.</p>
+                    <div class="detail-row"><span>Name</span><span th:text="${r.customerName}">Customer</span></div>
+                    <div class="detail-row"><span>Customer reference</span><span class="mono" th:text="${r.customerRef}">730184926051</span></div>
+                    <div class="detail-row"><span>CPR</span><span class="mono" th:text="${r.customerCpr}">•••••0001</span></div>
+                    <div class="detail-row"><span>Mobile</span><span th:text="${r.customerMobile}">+973 •••• 0001</span></div>
+                    <div class="detail-row"><span>Wallet balance</span><span th:text="${r.walletBalance}">45.250 BHD</span></div>
+                </div>
+
+                <div class="card-box">
+                    <h2>Recent transactions on this card</h2>
+                    <p class="card-sub" th:if="${#lists.isEmpty(r.transactions)}">No transactions yet.</p>
+                    <table class="table" th:unless="${#lists.isEmpty(r.transactions)}">
+                        <thead>
+                        <tr><th>Time</th><th>Merchant / terminal</th><th>Type</th><th>Amount</th><th>Result</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="tx : ${r.transactions}">
+                            <td th:text="${tx.when}">23 Oct 16:46</td>
+                            <td><span th:text="${tx.merchantOrTerminal}">ATM-BH-021</span><br>
+                                <small class="mono" th:text="${tx.reference}">TXN-00000000</small></td>
+                            <td th:text="${tx.type}">ATM_WITHDRAWAL</td>
+                            <td th:text="${tx.amount}">200.000</td>
+                            <td><span class="badge" th:text="${tx.status}"
+                                      th:classappend="${tx.status == 'SUCCESSFUL'} ? 'badge-ok' : (${tx.status == 'HOLD'} ? 'badge-warn' : 'badge-locked')">SUCCESSFUL</span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card-box">
+                <h2>Card <span class="mono" th:text="${r.cardMasked}">•••• 1001</span></h2>
+                <div class="detail-row"><span>Product</span><span th:text="${r.cardProduct}">Physical</span></div>
+                <div class="detail-row"><span>Status</span>
+                    <span class="badge" th:text="${r.cardStatus}"
+                          th:classappend="${r.cardStatus == 'ACTIVE'} ? 'badge-ok' : (${r.cardStatus == 'FROZEN'} ? 'badge-warn' : 'badge-locked')">ACTIVE</span>
+                </div>
+                <div class="detail-row"><span>Expiry</span><span th:text="${r.cardExpiry}">11/27</span></div>
+                <div class="detail-row"><span>Last used</span><span th:text="${r.lastUsed}">06 Oct 19:12 · Costa Coffee</span></div>
+
+                <div th:if="${!#lists.isEmpty(r.afterExecution)}">
+                    <h3 class="after-title">After execution</h3>
+                    <ol class="after-list">
+                        <li th:each="step : ${r.afterExecution}" th:text="${step}">Step</li>
+                    </ol>
+                </div>
+
+                <div th:if="${r.newCardMasked != ''}">
+                    <h3 class="after-title">Replacement card</h3>
+                    <div class="detail-row"><span>Number</span><span class="mono" th:text="${r.newCardMasked}">•••• 4821</span></div>
+                    <div class="detail-row"><span>Status</span><span class="badge badge-ok">ACTIVE</span></div>
+                    <div class="detail-row"><span>Expiry</span><span th:text="${r.newCardExpiry}">10/29</span></div>
+                    <div class="detail-row"><span>Fee charged</span><span th:text="${r.feeCharged}">5.500 BHD</span></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

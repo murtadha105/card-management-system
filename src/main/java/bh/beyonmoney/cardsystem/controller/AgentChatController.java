@@ -154,6 +154,7 @@ public class AgentChatController {
                                 @RequestParam String cardRef,
                                 @RequestParam RequestType type,
                                 @RequestParam String reason,
+                                @RequestParam(required = false) String category,
                                 Authentication authentication,
                                 HttpSession session,
                                 RedirectAttributes redirect) {
@@ -163,7 +164,7 @@ public class AgentChatController {
             return "redirect:/agent/chats/" + chatNumber;
         }
         try {
-            var request = requestService.create(chatNumber, authentication.getName(), cardRef, type, reason);
+            var request = requestService.create(chatNumber, authentication.getName(), cardRef, type, reason, category);
             redirect.addFlashAttribute("requestOk",
                     "Request " + request.getRequestNo() + " was sent to " + request.getOwnerTeam());
         } catch (IllegalArgumentException e) {

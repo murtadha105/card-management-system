@@ -1383,3 +1383,55 @@ a.card-item:hover {
     font-size: 13px;
     background: var(--white);
 }
+
+/* ---------- Cards / Fraud request page ---------- */
+.request-grid {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 24px;
+    align-items: start;
+}
+
+.request-grid .card-box {
+    margin-bottom: 24px;
+}
+
+.after-title {
+    margin: 24px 0 8px;
+    font-size: 14px;
+}
+
+.after-list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+    .request-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+a.btn-primary-btn {
+    display: inline-block;
+    text-decoration: none;
+}
+
+.tab-count {
+    display: inline-block;
+    min-width: 18px;
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: var(--border);
+    font-size: 11px;
+    text-align: center;
+}
+
+a.btn-outline-link {
+    display: inline-block;
+    text-decoration: none;
+}
