@@ -25,6 +25,8 @@ public class StaffUserDetailsService implements UserDetailsService {
             throws UsernameNotFoundException {
         StaffAccount staff = repository.findByEmail(email)
                 .orElseThrow(() ->new UsernameNotFoundException("No staff with email "+email));
-   return User.withUsername(staff.getEmail()).password(staff.getPasswordHash()).roles(staff.getRole().name()).disabled(staff.getStatus()==AccountStatus.DISABLED ||staff.getStatus()==AccountStatus.PENDING).accountLocked(staff.getStatus()==AccountStatus.LOCKED).build();
+   return User.withUsername(staff.getEmail()).password(staff.getPasswordHash()).roles(staff.getRole().name())
+           .disabled(staff.getStatus()==AccountStatus.DISABLED ||staff.getStatus()==AccountStatus.PENDING)
+           .accountLocked(staff.getStatus()==AccountStatus.LOCKED).build();
     }
 }

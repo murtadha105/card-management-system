@@ -38,7 +38,7 @@
             </thead>
             <tbody>
             <tr th:each="r : ${rows}">
-                <td class="mono" th:text="${r.requestNo}">REQ-0000000000</td>
+                <td><a class="mono" th:href="@{/agent/requests/{no}(no=${r.requestNo})}" th:text="${r.requestNo}">REQ-0000000000</a></td>
                 <td th:text="${r.type == 'UNBLOCK' ? 'Unblock card' : (r.type == 'CLOSE_REPLACE' ? 'Close and replace' : 'Refund')}">Unblock card</td>
                 <td>
                     <strong th:text="${r.customerName}">Customer name</strong><br>

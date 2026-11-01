@@ -38,6 +38,7 @@ public class RequestService {
     private final CardTransactionRepository transactionRepository;
     private final SettingsService settingsService;
     private final CardNumberGenerator cardNumberGenerator;
+    private final RequestHistoryService history;
     public RequestService(CardRequestRepository requestRepository,
                           ChatSessionRepository chatRepository,
                           CardRepository cardRepository,
@@ -47,8 +48,10 @@ public class RequestService {
                           WalletRepository walletRepository,
                           CardTransactionRepository transactionRepository,
                           SettingsService settingsService,
-                          CardNumberGenerator cardNumberGenerator
+                          CardNumberGenerator cardNumberGenerator,
+                          RequestHistoryService history
                           ) {
+        this.history = history;
         this.cardNumberGenerator = cardNumberGenerator;
         this.requestRepository = requestRepository;
         this.chatRepository = chatRepository;
@@ -103,6 +106,8 @@ public class RequestService {
             throw new IllegalArgumentException("There is already an open request of this type for this card");
         }
 
+        history.record(saved.getId(), null, RequestStatus.PENDING, agent.getId(),
+                "Created from chat " + chatNumber + ", sent to " + (team == RequestTeam.FRAUD_MANAGER ? "Fraud team" : "Cards team"));
         auditService.logAs(agent, AuditAction.REQUEST_CREATED,
                 "Request " + saved.getRequestNo() + " (" + type + ") for card " + card.getCardRef()
                         + " sent to " + team + ", chat " + chatNumber);
@@ -307,8 +312,71 @@ public class RequestService {
                                         : (t.getTerminalId() != null ? t.getTerminalId() : "-"),
                                 t.getOccurredAt().format(format)))
                         .toList(),
+                history.timeline(request),
                 afterExecution(request.getRequestType(), card.getLast4(), fee, request.getStatus()),
                 me.getId().equals(request.getDecidedBy()));
+    }
+
+    /** The request page of the support agent who created it: progress, notes and the result. */
+    @Transactional(readOnly = true)
+    public AgentRequestDetail forAgent(String requestNo, String agentEmail) {
+        StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
+        CardRequest request = requestRepository.findByRequestNo(requestNo).orElse(null);
+        if (request == null || !agent.getId().equals(request.getCreatedBy())) {
+            throw new IllegalArgumentException("Request not found");
+        }
+        Card card = cardRepository.findById(request.getCardId()).orElseThrow();
+        Customer customer = customerRepository.findById(request.getCustomerId()).orElseThrow();
+        Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
+
+        String newCard = "";
+        String newExpiry = "";
+        String feeCharged = "";
+        if (card.getReplacedById() != null) {
+            Card replacement = cardRepository.findById(card.getReplacedById()).orElse(null);
+            if (replacement != null) {
+                newCard = "•••• " + replacement.getLast4();
+                newExpiry = replacement.getExpiryDate().format(DateTimeFormatter.ofPattern("MM/yy"));
+                feeCharged = transactionRepository.findTop10ByCardIdOrderByOccurredAtDesc(replacement.getId()).stream()
+                        .filter(t -> t.getTxType() == TxType.FEE)
+                        .findFirst()
+                        .map(t -> t.getAmount().toPlainString() + " BHD")
+                        .orElse("No fee");
+            }
+        }
+
+        BigDecimal fee = feeFor(request);
+        String team = request.getOwnerTeam() == RequestTeam.FRAUD_MANAGER ? "Fraud team" : "Cards team";
+        String nextStep = switch (request.getStatus()) {
+            case PENDING -> "Waiting for the " + team + " to open the request.";
+            case IN_REVIEW -> "The " + team + " is reviewing the request.";
+            case WAITING_FOR_BALANCE -> "The old card is closed. Tell the customer to top up the wallet to at least "
+                    + fee.toPlainString() + " BHD (now " + wallet.getBalance().toPlainString()
+                    + " BHD); the Cards team then issues the new card.";
+            case EXECUTED -> request.getRequestType() == RequestType.CLOSE_REPLACE
+                    ? "Done. The old card is closed and the new card is issued. Tell the customer."
+                    : "Done. Tell the customer the card is active again.";
+            case REJECTED -> "Rejected by the " + team + ". Explain the reason to the customer.";
+        };
+
+        return new AgentRequestDetail(
+                request.getRequestNo(),
+                request.getRequestType().name(),
+                typeLabel(request.getRequestType()),
+                request.getStatus().name(),
+                team,
+                customer.getFullName(),
+                "•••• " + card.getLast4(),
+                card.getStatus().name(),
+                request.getReason(),
+                request.getReasonCategory() == null ? "" : request.getReasonCategory().getLabel(),
+                request.getDecisionReason() == null ? "" : request.getDecisionReason(),
+                newCard,
+                newExpiry,
+                feeCharged,
+                wallet.getBalance().toPlainString() + " BHD",
+                nextStep,
+                history.timeline(request));
     }
 
     private String typeLabel(RequestType type) {
@@ -351,6 +419,8 @@ public class RequestService {
         if (updated == 0) {
             return false;
         }
+        history.record(request.getId(), RequestStatus.PENDING, RequestStatus.IN_REVIEW, staff.getId(),
+                "Opened for review");
         auditService.logAs(staff, AuditAction.REQUEST_CLAIMED,
                 "Opened request " + requestNo + " (" + request.getRequestType() + ")");
         return true;
@@ -385,6 +455,8 @@ public class RequestService {
         if (cardRepository.changeStatus(card.getId(), from, CardStatus.ACTIVE.name()) == 0) {
             throw new IllegalArgumentException("The card status changed meanwhile. Refresh and try again");
         }
+        history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, staff.getId(),
+                "Card unblocked (it was " + from + ")");
         auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
                 "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " " + from + " to ACTIVE");
         return "Request " + request.getRequestNo() + " was executed. The card is active again.";
@@ -419,6 +491,8 @@ public class RequestService {
         if (!enough) {
             decide(request, staff, RequestStatus.IN_REVIEW, RequestStatus.WAITING_FOR_BALANCE, "Waiting for balance");
             closeCard(card);
+            history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.WAITING_FOR_BALANCE, staff.getId(),
+                    "Card closed. The replacement waits until the wallet has " + fee.toPlainString() + " BHD");
             auditService.logAs(staff, AuditAction.REQUEST_WAITING_BALANCE,
                     "Request " + request.getRequestNo() + ": card " + card.getCardRef()
                             + " closed, replacement waits for the fee " + fee.toPlainString() + " BHD");
@@ -445,6 +519,9 @@ public class RequestService {
                     "Replacement card fee", LocalDateTime.now()));
         }
 
+        history.record(request.getId(), from, RequestStatus.EXECUTED, staff.getId(),
+                "Old card closed and new card issued" + (fee.signum() > 0
+                        ? ", fee " + fee.toPlainString() + " BHD taken from the wallet" : ", no fee"));
         auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
                 "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " replaced by "
                         + replacement.getCardRef() + ", fee " + fee.toPlainString() + " BHD");
@@ -486,6 +563,7 @@ public class RequestService {
         if (decided == 0) {
             throw new IllegalArgumentException("You must open this request first");
         }
+        history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.REJECTED, staff.getId(), cleanReason);
         auditService.logAs(staff, AuditAction.REQUEST_REJECTED, "Rejected " + requestNo);
     }
 

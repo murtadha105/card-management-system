@@ -92,6 +92,20 @@
                 </div>
 
                 <div class="card-box">
+                    <h2>Progress</h2>
+                    <ol class="timeline">
+                        <li th:each="step : ${r.timeline}">
+                            <span class="timeline-dot"></span>
+                            <div>
+                                <strong th:text="${step.status}">PENDING</strong>
+                                <small th:text="${step.when + ' · ' + step.who}">30 Oct 07:38 · Ahmed</small>
+                                <p th:if="${step.note != ''}" th:text="${step.note}">Note</p>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+
+                <div class="card-box">
                     <h2>Customer</h2>
                     <p class="card-sub">Only what is needed to decide. Identity details stay with the support agent.</p>
                     <div class="detail-row"><span>Name</span><span th:text="${r.customerName}">Customer</span></div>

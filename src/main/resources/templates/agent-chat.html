@@ -271,7 +271,7 @@
                             <tbody>
                             <tr th:each="r : ${requests}">
                                 <td>
-                                    <strong class="mono" th:text="${r.requestNo}">REQ-0000000000</strong>
+                                    <a class="mono" th:href="@{/agent/requests/{no}(no=${r.requestNo})}" target="_blank"><strong th:text="${r.requestNo}">REQ-0000000000</strong></a>
                                     <span class="badge badge-ok" th:if="${r.fromThisChat}">this chat</span><br>
                                     <small th:text="${r.type + ' · ' + r.createdAt + ' · by ' + r.createdBy}">UNBLOCK · 28 Oct 14:00 · by Hind</small><br>
                                     <small th:text="${'Reason: ' + r.reason}">Reason</small>

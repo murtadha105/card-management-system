@@ -30,6 +30,7 @@ public record RequestDetail(
         String newCardExpiry,
         String feeCharged,
         List<CustomerView.TxLine> transactions,
+        List<TimelineEntry> timeline,
         List<String> afterExecution,
         boolean mine) {
 }

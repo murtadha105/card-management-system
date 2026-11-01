@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Request')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: agentSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">
+                    Customer support / <a th:href="@{/agent/requests}">My requests</a> / <span th:text="${r.requestNo}">REQ-0000000000</span>
+                </p>
+                <h1 th:text="${r.typeLabel}">Close and replace card</h1>
+                <p class="page-sub">
+                    <span th:text="${r.customerName}">Customer</span> ·
+                    card <span class="mono" th:text="${r.cardMasked}">•••• 1001</span> ·
+                    sent to the <span th:text="${r.team}">Cards team</span>
+                </p>
+            </div>
+            <span class="badge" th:text="${r.status}"
+                  th:classappend="${r.status == 'EXECUTED'} ? 'badge-ok' : (${r.status == 'REJECTED'} ? 'badge-locked' : (${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'))">PENDING</span>
+        </div>
+
+        <p class="msg msg-ok" th:text="${r.nextStep}">Next step</p>
+
+        <div class="request-grid">
+            <div>
+                <div class="card-box">
+                    <h2>Progress</h2>
+                    <ol class="timeline">
+                        <li th:each="step : ${r.timeline}">
+                            <span class="timeline-dot"></span>
+                            <div>
+                                <strong th:text="${step.status}">PENDING</strong>
+                                <small th:text="${step.when + ' · ' + step.who}">30 Oct 07:38 · Ahmed</small>
+                                <p th:if="${step.note != ''}" th:text="${step.note}">Note</p>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+
+            <div>
+                <div class="card-box">
+                    <h2>Request</h2>
+                    <div class="detail-row" th:if="${r.reasonCategory != ''}"><span>Category</span><span th:text="${r.reasonCategory}">Lost</span></div>
+                    <div class="detail-row"><span>Your reason</span><span th:text="${r.reason}">Reason</span></div>
+                    <div class="detail-row" th:if="${r.decisionReason != '' and r.status == 'REJECTED'}"><span>Why it was rejected</span><span th:text="${r.decisionReason}">Reason</span></div>
+                    <div class="detail-row"><span>Card status now</span>
+                        <span class="badge" th:text="${r.cardStatus}"
+                              th:classappend="${r.cardStatus == 'ACTIVE'} ? 'badge-ok' : (${r.cardStatus == 'FROZEN'} ? 'badge-warn' : 'badge-locked')">ACTIVE</span>
+                    </div>
+                    <div class="detail-row"><span>Wallet balance</span><span th:text="${r.walletBalance}">45.250 BHD</span></div>
+                </div>
+
+                <div class="card-box" th:if="${r.newCardMasked != ''}">
+                    <h2>New card</h2>
+                    <div class="detail-row"><span>Number</span><span class="mono" th:text="${r.newCardMasked}">•••• 4821</span></div>
+                    <div class="detail-row"><span>Expiry</span><span th:text="${r.newCardExpiry}">10/29</span></div>
+                    <div class="detail-row"><span>Fee charged</span><span th:text="${r.feeCharged}">5.500 BHD</span></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

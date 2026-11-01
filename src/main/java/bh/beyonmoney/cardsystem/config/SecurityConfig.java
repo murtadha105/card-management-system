@@ -19,7 +19,7 @@ public class SecurityConfig {
     public PasswordEncoder passwordEncoder(){
      return  new BCryptPasswordEncoder();  // tools for hashing
  }
- @Bean
+ @Bean//httpSecurity comes from the spring it is fixed like board to write the rules
  public SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountRepository staffRepository, AuditService auditService)throws Exception {
      http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/js/**","/images/**","/set-password","/forgot-password","/account-locked","/chat/**").permitAll()
              .requestMatchers("/agent","/agent/**").hasRole("SUPPORT_AGENT")
@@ -28,11 +28,11 @@ public class SecurityConfig {
              .requestMatchers("/operations").hasRole("OPERATIONS_MANAGER")
              .requestMatchers("/admin","/admin/**").hasRole("SYSTEM_ADMIN")
 
-             .anyRequest().authenticated());
+             .anyRequest().authenticated());   //rest pages need to login  we don't mention it!
 
 
 
-     http.formLogin(form -> form.loginPage("/login")
+     http.formLogin(form -> form.loginPage("/login")   //login page for us instead of the  spring default page
              .defaultSuccessUrl("/home", true)
              .failureHandler((request, response, exception) -> {
                  String target = "/login?error";
