@@ -1479,3 +1479,18 @@ a.btn-outline-link {
     margin: 4px 0 0;
     font-size: 13px;
 }
+
+/* ---------- Transaction simulator (admin demo) ---------- */
+.sim-title {
+    margin-top: 24px;
+}
+
+.sim-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sim-buttons form {
+    margin: 0;
+}

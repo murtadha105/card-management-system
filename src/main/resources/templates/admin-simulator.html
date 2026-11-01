@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Simulator')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Administration</p>
+                <h1>Transaction simulator</h1>
+                <p class="page-sub">
+                    Plays the role of the ATM for the demo. It only reports whether a PIN attempt was right or wrong;
+                    the PIN itself never reaches the system. Test data only.
+                </p>
+            </div>
+        </div>
+
+        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p class="msg msg-ok" th:if="${result}" th:text="${result}">Done</p>
+        <p class="msg msg-error" th:if="${blockedMessage}" th:text="${blockedMessage}">Blocked</p>
+
+        <div class="two-col">
+            <div class="card-box">
+                <h2>1. Pick a card</h2>
+                <form method="get" th:action="@{/admin/simulator}">
+                    <select name="card" onchange="this.form.submit()">
+                        <option th:each="o : ${options}" th:value="${o.cardRef}" th:selected="${o.cardRef == selected}"
+                                th:text="${o.label + ' · ' + o.status}">Name · •••• 1001</option>
+                    </select>
+                </form>
+
+                <div th:if="${state != null}">
+                    <h2 class="sim-title">2. Report a PIN attempt</h2>
+                    <div class="sim-buttons">
+                        <form th:action="@{/admin/simulator/pin}" method="post">
+                            <input type="hidden" name="cardRef" th:value="${state.cardRef}">
+                            <input type="hidden" name="correct" value="false">
+                            <button type="submit" class="btn-primary-btn">Wrong PIN</button>
+                        </form>
+                        <form th:action="@{/admin/simulator/pin}" method="post">
+                            <input type="hidden" name="cardRef" th:value="${state.cardRef}">
+                            <input type="hidden" name="correct" value="true">
+                            <button type="submit" class="btn-outline">Correct PIN</button>
+                        </form>
+                        <form th:action="@{/admin/simulator/reset}" method="post">
+                            <input type="hidden" name="cardRef" th:value="${state.cardRef}">
+                            <button type="submit" class="btn-light">Reset card for the demo</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-box" th:if="${state != null}">
+                <h2>Card now</h2>
+                <div class="detail-row"><span>Card</span><span th:text="${state.label}">Name · •••• 1001</span></div>
+                <div class="detail-row"><span>Status</span>
+                    <span class="badge" th:text="${state.status}"
+                          th:classappend="${state.status == 'ACTIVE'} ? 'badge-ok' : (${state.status == 'FROZEN'} ? 'badge-warn' : 'badge-locked')">ACTIVE</span>
+                </div>
+                <div class="detail-row"><span>Rule R1</span>
+                    <span th:text="${state.ruleActive} ? 'Active' : 'Switched off by the admin'">Active</span></div>
+                <div class="detail-row"><span>Wrong PIN attempts</span>
+                    <span th:text="${state.wrong + ' of ' + state.limit + ' in ' + state.windowMinutes + ' min'}">0 of 3 in 60 min</span></div>
+
+                <h2 class="sim-title">Automatic blocks of this card</h2>
+                <p class="card-sub" th:if="${#lists.isEmpty(state.blocks)}">None yet.</p>
+                <ul class="after-list" th:unless="${#lists.isEmpty(state.blocks)}">
+                    <li th:each="b : ${state.blocks}" th:text="${b}">Block</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -61,6 +61,13 @@ public class CardTransaction {
         this.occurredAt = occurredAt;
     }
 
+    /** A successful ATM transaction (a withdrawal at an ATM terminal). */
+    public CardTransaction(Long cardId, TxType txType, BigDecimal amount, String merchant,
+                           String terminalId, LocalDateTime occurredAt) {
+        this(cardId, txType, amount, merchant, occurredAt);
+        this.terminalId = terminalId;
+    }
+
     public Long getId() { return id; }
     public Long getCardId() { return cardId; }
     public String getTxReference() { return txReference; }

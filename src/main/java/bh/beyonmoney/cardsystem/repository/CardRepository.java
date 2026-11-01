@@ -13,6 +13,8 @@ public interface CardRepository extends Repository<Card, Long> {
 
     List<Card> findByCustomerId(Long customerId);
 
+    List<Card> findAll();
+
     boolean existsByCardRef(String cardRef);
     Optional<Card> findByCardRef(String cardRef);
     Optional<Card>findById(Long Id);
