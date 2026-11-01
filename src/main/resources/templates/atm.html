@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ATM simulator')}"></head>
+<body>
+<div class="atm-page">
+
+    <div class="atm-top">
+        <div class="atm-brand">
+            <img th:src="@{/images/logo.png}" alt="Beyon Money" height="34">
+            <h1>ATM simulator</h1>
+        </div>
+        <span class="atm-badge">UAT · test data</span>
+    </div>
+
+    <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+    <p class="msg msg-ok" th:if="${result}" th:text="${result}">Done</p>
+    <p class="msg msg-error" th:if="${blockedMessage}" th:text="${blockedMessage}">Blocked</p>
+
+    <div class="atm-grid">
+        <div class="card-box">
+            <h2>1. Insert card</h2>
+            <form method="get" th:action="@{/atm}">
+                <select name="card" onchange="this.form.submit()">
+                    <option th:each="c : ${cards}" th:value="${c.cardRef}" th:selected="${c.cardRef == selected}"
+                            th:text="${c.label + ' · ' + c.status}">Test card •••• 1003</option>
+                </select>
+            </form>
+
+            <h2 class="atm-step">2. Enter the PIN</h2>
+            <p class="card-sub">For the demo you choose the result. The PIN is never typed or sent to the system.</p>
+            <div class="atm-buttons">
+                <form th:action="@{/atm/pin}" method="post">
+                    <input type="hidden" name="cardRef" th:value="${selected}">
+                    <input type="hidden" name="correct" value="true">
+                    <button type="submit" class="btn-primary-btn">Enter correct PIN</button>
+                </form>
+                <form th:action="@{/atm/pin}" method="post">
+                    <input type="hidden" name="cardRef" th:value="${selected}">
+                    <input type="hidden" name="correct" value="false">
+                    <button type="submit" class="btn-outline">Enter wrong PIN</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card-box">
+            <h2>3. Withdraw</h2>
+            <p class="card-sub" th:unless="${unlocked}">Enter the correct PIN first to unlock the amounts.</p>
+            <p class="atm-balance" th:if="${unlocked}">Balance <strong th:text="${balance + ' BHD'}">0.000 BHD</strong></p>
+
+            <form th:action="@{/atm/withdraw}" method="post">
+                <input type="hidden" name="cardRef" th:value="${selected}">
+                <div class="atm-amounts">
+                    <button type="submit" name="amount" value="20" class="btn-light" th:disabled="${!unlocked}">20 BHD</button>
+                    <button type="submit" name="amount" value="50" class="btn-light" th:disabled="${!unlocked}">50 BHD</button>
+                    <button type="submit" name="amount" value="100" class="btn-light" th:disabled="${!unlocked}">100 BHD</button>
+                    <button type="submit" name="amount" value="500" class="btn-light" th:disabled="${!unlocked}">500 BHD</button>
+                    <button type="submit" name="amount" value="1200" class="btn-light" th:disabled="${!unlocked}">1,200 BHD</button>
+                </div>
+            </form>
+            <form th:action="@{/atm/withdraw}" method="post" class="atm-other">
+                <input type="hidden" name="cardRef" th:value="${selected}">
+                <input type="text" name="amount" placeholder="Other amount" inputmode="decimal" th:disabled="${!unlocked}">
+                <button type="submit" class="btn-outline" th:disabled="${!unlocked}">Withdraw</button>
+            </form>
+
+            <form th:action="@{/atm/eject}" method="post" th:if="${unlocked}">
+                <input type="hidden" name="cardRef" th:value="${selected}">
+                <button type="submit" class="btn-light">Eject card</button>
+            </form>
+        </div>
+    </div>
+
+    <p class="atm-foot">Wrong PIN three times, or two large withdrawals close together, block the card.
+        <a th:href="@{/login}">Staff login</a></p>
+</div>
+</body>
+</html>

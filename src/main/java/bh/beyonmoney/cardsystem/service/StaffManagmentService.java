@@ -55,10 +55,6 @@ public class StaffManagmentService {
     public StaffAccount create(String fullName,String email,String phone,Role role)
     {
         String cleanEmail = email.trim().toLowerCase();
-
-
-
-
         String cleanPhone = phone == null ? "" : phone.replaceAll("[\\s-]", "");
         if (cleanPhone.startsWith("+973")) {
             cleanPhone = cleanPhone.substring(4);

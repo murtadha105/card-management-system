@@ -63,17 +63,71 @@
                     </form>
 
                     <p class="card-sub" th:if="${r.status == 'IN_REVIEW' and r.mine}">
-                        Check the customer and the recent transactions below, then choose:
-                        <span th:if="${r.type == 'UNBLOCK'}"><strong>Execute</strong> unblocks the card, or <strong>Reject</strong> with a reason.</span>
-                        <span th:if="${r.type == 'CLOSE_REPLACE'}"><strong>Close card and issue replacement</strong> closes the card and issues a new one, or <strong>Reject</strong> with a reason.</span>
+                        Check the customer and the recent transactions below, then choose what to do with the card.
+                        The agent asked for: <strong th:text="${r.typeLabel}">Unblock card</strong>.
                     </p>
 
                     <div th:if="${r.status == 'IN_REVIEW' and r.mine}" class="team-actions">
-                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
-                              onsubmit="return confirm('Execute this request?');">
-                            <button type="submit" class="btn-primary-btn"
-                                    th:text="${r.type == 'CLOSE_REPLACE'} ? 'Close card and issue replacement' : 'Execute'">Execute</button>
-                        </form>
+                        <button type="button" class="btn-primary-btn" id="open-decision">Execute</button>
+
+                        <dialog id="decision-dialog" class="decision-dialog">
+                            <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
+                                  class="decision-form">
+                                <h3>What do you want to do with the card?</h3>
+                                <p class="card-sub">
+                                    <span class="mono" th:text="${r.cardMasked}">•••• 1001</span> ·
+                                    status <strong th:text="${r.cardStatus}">BLOCKED_PIN</strong> ·
+                                    the agent asked for <strong th:text="${r.typeLabel}">Unblock card</strong>
+                                </p>
+                                <label class="decision-option"
+                                       th:if="${r.cardStatus == 'BLOCKED_PIN' or r.cardStatus == 'BLOCKED_FRAUD' or r.cardStatus == 'FROZEN'}">
+                                    <input type="radio" name="action" value="UNBLOCK" th:checked="${r.type == 'UNBLOCK'}">
+                                    <span><strong>Unblock</strong> the card. It becomes active again.</span>
+                                </label>
+                                <label class="decision-option" th:if="${r.cardStatus != 'CLOSED' and r.cardStatus != 'REPLACED'}">
+                                    <input type="radio" name="action" value="CLOSE_ONLY">
+                                    <span><strong>Close only.</strong> The card is closed for good, no new card.</span>
+                                </label>
+                                <label class="decision-option" th:if="${r.cardStatus != 'CLOSED' and r.cardStatus != 'REPLACED'}">
+                                    <input type="radio" name="action" value="CLOSE_REPLACE" th:checked="${r.type == 'CLOSE_REPLACE'}">
+                                    <span><strong>Close and replace.</strong> The card is closed and a new one is issued once.</span>
+                                </label>
+                                <label class="decision-category" id="category-box">
+                                    Why is the card replaced (decides the fee)
+                                    <select name="category">
+                                        <option value="LOST" th:selected="${r.reasonCategory == 'Lost'}">Lost (fee applies)</option>
+                                        <option value="STOLEN" th:selected="${r.reasonCategory == 'Stolen'}">Stolen (free)</option>
+                                        <option value="DAMAGED" th:selected="${r.reasonCategory == 'Damaged'}">Damaged (fee applies)</option>
+                                        <option value="FRAUD" th:selected="${r.reasonCategory == 'Fraud'}">Fraud (free)</option>
+                                    </select>
+                                </label>
+                                <div class="dialog-actions">
+                                    <button type="button" class="btn-outline" id="cancel-decision">Cancel</button>
+                                    <button type="submit" class="btn-primary-btn">Confirm</button>
+                                </div>
+                            </form>
+                        </dialog>
+                        <script>
+                            (function () {
+                                var dialog = document.getElementById('decision-dialog');
+                                var box = document.getElementById('category-box');
+                                var radios = document.querySelectorAll('#decision-dialog input[name=action]');
+                                function sync() {
+                                    var chosen = document.querySelector('#decision-dialog input[name=action]:checked');
+                                    box.style.display = chosen && chosen.value === 'CLOSE_REPLACE' ? 'block' : 'none';
+                                }
+                                document.getElementById('open-decision').addEventListener('click', function () {
+                                    if (!document.querySelector('#decision-dialog input[name=action]:checked') && radios.length) {
+                                        radios[0].checked = true;
+                                    }
+                                    sync();
+                                    dialog.showModal();
+                                });
+                                document.getElementById('cancel-decision').addEventListener('click', function () { dialog.close(); });
+                                dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
+                                radios.forEach(function (r) { r.addEventListener('change', sync); });
+                            })();
+                        </script>
                         <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/reject'}" method="post" class="team-reject">
                             <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting">
                             <button type="submit" class="btn-outline">Reject</button>
@@ -81,11 +135,31 @@
                     </div>
 
                     <div th:if="${r.status == 'WAITING_FOR_BALANCE' and r.mine}" class="team-actions">
-                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
-                              onsubmit="return confirm('Issue the replacement card and take the fee?');">
-                            <button type="submit" class="btn-primary-btn" th:disabled="${!r.enoughBalance}">Issue replacement</button>
-                        </form>
+                        <button type="button" class="btn-primary-btn" id="open-issue" th:disabled="${!r.enoughBalance}">Issue replacement</button>
                         <p class="card-sub" th:unless="${r.enoughBalance}">The wallet does not cover the fee yet.</p>
+
+                        <dialog id="issue-dialog" class="decision-dialog">
+                            <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
+                                  class="decision-form">
+                                <h3>Issue the replacement card?</h3>
+                                <p class="card-sub">
+                                    A new card is issued once and the fee <strong th:text="${r.fee}">5.500 BHD</strong>
+                                    is taken from the wallet once.
+                                </p>
+                                <div class="dialog-actions">
+                                    <button type="button" class="btn-outline" id="cancel-issue">Cancel</button>
+                                    <button type="submit" class="btn-primary-btn">Confirm</button>
+                                </div>
+                            </form>
+                        </dialog>
+                        <script>
+                            (function () {
+                                var dialog = document.getElementById('issue-dialog');
+                                document.getElementById('open-issue').addEventListener('click', function () { dialog.showModal(); });
+                                document.getElementById('cancel-issue').addEventListener('click', function () { dialog.close(); });
+                                dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
+                            })();
+                        </script>
                     </div>
 
                     <p class="card-sub" th:if="${(r.status == 'IN_REVIEW' or r.status == 'WAITING_FOR_BALANCE') and !r.mine}">This request was opened by a colleague.</p>
@@ -107,7 +181,10 @@
 
                 <div class="card-box">
                     <h2>Customer</h2>
-                    <p class="card-sub">Only what is needed to decide. Identity details stay with the support agent.</p>
+                    <p class="card-sub" th:text="${basePath == '/fraud'}
+                            ? 'Identity and contact details are shown in full for the investigation. Every view is recorded in the audit log.'
+                            : 'Only what is needed to decide. Identity and contact details stay with the support agent and the Fraud team.'">
+                        Only what is needed to decide.</p>
                     <div class="detail-row"><span>Name</span><span th:text="${r.customerName}">Customer</span></div>
                     <div class="detail-row"><span>Customer reference</span><span class="mono" th:text="${r.customerRef}">730184926051</span></div>
                     <div class="detail-row"><span>CPR</span><span class="mono" th:text="${r.customerCpr}">•••••0001</span></div>

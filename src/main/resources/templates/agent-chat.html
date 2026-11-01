@@ -211,8 +211,7 @@
 
                             <form class="freeze-form"
                                   th:if="${chat.status == 'ACTIVE' and card.status == 'ACTIVE'}"
-                                  th:action="@{/agent/chats/{n}/freeze(n=${chat.chatNumber})}" method="post"
-                                  onsubmit="return confirm('Freeze this card now? The customer will not be able to use it.');">
+                                  th:action="@{/agent/chats/{n}/freeze(n=${chat.chatNumber})}" method="post">
                                 <input type="hidden" name="cardRef" th:value="${card.cardRef}">
                                 <select name="reason" required aria-label="Why is the card frozen">
                                     <option value="" disabled selected>Why freeze this card?</option>
@@ -220,7 +219,8 @@
                                     <option value="STOLEN">Stolen card</option>
                                     <option value="SUSPICIOUS">Suspicious activity</option>
                                 </select>
-                                <button type="submit" class="btn-outline">Freeze card</button>
+                                <button type="button" class="btn-outline freeze-open"
+                                        th:attr="data-card=${card.maskedNumber}">Freeze card</button>
                             </form>
 
                             <p class="msg msg-ok" th:if="${#lists.isEmpty(card.transactions)}">No transactions.</p>
@@ -332,6 +332,42 @@
         </div>
     </main>
 </div>
+
+<dialog id="freeze-dialog" class="decision-dialog">
+    <h3>Freeze this card now?</h3>
+    <p class="card-sub">
+        Card <strong id="freeze-card" class="mono">•••• 1001</strong> ·
+        reason <strong id="freeze-reason">Lost card</strong>.
+        The customer will not be able to use it until the Cards team unblocks it.
+    </p>
+    <div class="dialog-actions">
+        <button type="button" class="btn-outline" id="freeze-cancel">Cancel</button>
+        <button type="button" class="btn-primary-btn" id="freeze-confirm">Freeze card</button>
+    </div>
+</dialog>
+
+<script>
+    (function () {
+        var dialog = document.getElementById('freeze-dialog');
+        var pending = null;
+        document.querySelectorAll('.freeze-open').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var form = button.closest('form');
+                if (!form.reportValidity()) { return; }
+                var select = form.querySelector('select[name=reason]');
+                document.getElementById('freeze-card').textContent = button.getAttribute('data-card');
+                document.getElementById('freeze-reason').textContent = select.options[select.selectedIndex].text;
+                pending = form;
+                dialog.showModal();
+            });
+        });
+        document.getElementById('freeze-cancel').addEventListener('click', function () { dialog.close(); });
+        document.getElementById('freeze-confirm').addEventListener('click', function () {
+            if (pending) { pending.submit(); }
+        });
+        dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
+    })();
+</script>
 
 <script th:src="@{/js/chat-client.js}"></script>
 <script>

@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * An ATM withdrawal: checks the card and the balance, takes the money from the wallet once,
@@ -36,6 +38,23 @@ public class AtmService {
         this.walletRepository = walletRepository;
         this.transactionRepository = transactionRepository;
         this.blockRuleService = blockRuleService;
+    }
+
+    /** The cards of the ATM page. No customer names: the page is public and shows test cards only. */
+    @Transactional(readOnly = true)
+    public List<SimulatorState.Option> cards() {
+        return cardRepository.findAll().stream()
+                .sorted(Comparator.comparing(Card::getLast4))
+                .map(c -> new SimulatorState.Option(c.getCardRef(), "Test card •••• " + c.getLast4(), c.getStatus().name()))
+                .toList();
+    }
+
+    /** The wallet balance, shown only after the PIN was accepted. */
+    @Transactional(readOnly = true)
+    public BigDecimal balance(String cardRef) {
+        Card card = cardRepository.findByCardRef(cardRef)
+                .orElseThrow(() -> new IllegalArgumentException("Card not found"));
+        return walletRepository.findById(card.getWalletId()).orElseThrow().getBalance();
     }
 
     @Transactional

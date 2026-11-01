@@ -250,7 +250,7 @@ public class RequestService {
                         + (t.getMerchant() == null ? "" : " · " + t.getMerchant()))
                 .orElse("No transactions");
 
-        BigDecimal fee = feeFor(request);
+        BigDecimal fee = feeFor(request.getReasonCategory());
         boolean showFee = request.getRequestType() == RequestType.CLOSE_REPLACE;
         boolean enough = wallet.getBalance().compareTo(fee) >= 0;
         String feeText = fee.signum() == 0 ? "Free (" + request.getReasonCategory().getLabel().toLowerCase() + " card)"
@@ -274,7 +274,8 @@ public class RequestService {
 
         DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM HH:mm");
         auditService.logAs(me, AuditAction.REQUEST_VIEWED,
-                "Viewed request " + requestNo + " (card " + card.getCardRef() + ")");
+                "Viewed request " + requestNo + " (card " + card.getCardRef() + ")"
+                        + (team == RequestTeam.FRAUD_MANAGER ? ", identity and contact details shown" : ""));
 
         return new RequestDetail(
                 request.getRequestNo(),
@@ -288,8 +289,11 @@ public class RequestService {
                 request.getDecisionReason() == null ? "" : request.getDecisionReason(),
                 customer.getFullName(),
                 customer.getCustomerRef(),
-                "•••••" + customer.getCpr().substring(5),
-                "+973 •••• " + customer.getMobile().substring(Math.max(0, customer.getMobile().length() - 4)),
+                // The Fraud manager investigates and may need to contact the customer, so he sees the CPR and the
+                // mobile in full. The Cards team decides without them, so they stay masked. Every view is audited.
+                team == RequestTeam.FRAUD_MANAGER ? customer.getCpr() : "•••••" + customer.getCpr().substring(5),
+                team == RequestTeam.FRAUD_MANAGER ? "+973 " + customer.getMobile()
+                        : "+973 •••• " + customer.getMobile().substring(Math.max(0, customer.getMobile().length() - 4)),
                 CardNumberMask.forTeam(team, card.getFirst6(), card.getLast4()),
                 card.getCardType() == CardType.PHYSICAL ? "Physical" : "Virtual",
                 card.getStatus().name(),
@@ -345,7 +349,7 @@ public class RequestService {
             }
         }
 
-        BigDecimal fee = feeFor(request);
+        BigDecimal fee = feeFor(request.getReasonCategory());
         String team = request.getOwnerTeam() == RequestTeam.FRAUD_MANAGER ? "Fraud team" : "Cards team";
         String nextStep = switch (request.getStatus()) {
             case PENDING -> "Waiting for the " + team + " to open the request.";
@@ -353,9 +357,11 @@ public class RequestService {
             case WAITING_FOR_BALANCE -> "The old card is closed. Tell the customer to top up the wallet to at least "
                     + fee.toPlainString() + " BHD (now " + wallet.getBalance().toPlainString()
                     + " BHD); the Cards team then issues the new card.";
-            case EXECUTED -> request.getRequestType() == RequestType.CLOSE_REPLACE
+            case EXECUTED -> !newCard.isEmpty()
                     ? "Done. The old card is closed and the new card is issued. Tell the customer."
-                    : "Done. Tell the customer the card is active again.";
+                    : (card.getStatus() == CardStatus.ACTIVE
+                    ? "Done. Tell the customer the card is active again."
+                    : "Done. The card is closed and no new card was issued. Tell the customer.");
             case REJECTED -> "Rejected by the " + team + ". Explain the reason to the customer.";
         };
 
@@ -426,18 +432,72 @@ public class RequestService {
         return true;
     }
 
-    /** Executes the request and returns the message to show to the team member. */
-    @Transactional
+    /** Executes the request as the agent asked for it. */
     public String execute(String requestNo, RequestTeam team, String staffEmail) {
+        return execute(requestNo, team, staffEmail, null, null);
+    }
+
+    /**
+     * Executes the request with the decision of the employee: unblock the card, close it only, or close
+     * and replace it. With no decision the request is executed as the agent asked. For a replacement the
+     * employee may choose why the card is replaced, which decides the fee. Returns the message to show.
+     */
+    @Transactional
+    public String execute(String requestNo, RequestTeam team, String staffEmail, String action, String category) {
         StaffAccount staff = staffRepository.findByEmail(staffEmail).orElseThrow();
         CardRequest request = requestFor(requestNo, team);
         Card card = cardRepository.findById(request.getCardId()).orElseThrow();
 
-        return switch (request.getRequestType()) {
+        return switch (decisionFor(request, action)) {
             case UNBLOCK -> executeUnblock(request, card, staff);
-            case CLOSE_REPLACE -> executeReplace(request, card, staff);
-            case REFUND -> throw new IllegalArgumentException("This request type is handled with held payments");
+            case CLOSE_ONLY -> executeCloseOnly(request, card, staff);
+            case CLOSE_REPLACE -> executeReplace(request, card, staff, parseCategory(category));
         };
+    }
+
+    private RequestDecision decisionFor(CardRequest request, String action) {
+        if (request.getRequestType() == RequestType.REFUND) {
+            throw new IllegalArgumentException("This request type is handled with held payments");
+        }
+        // A request that waits for the wallet can only continue as a replacement.
+        if (request.getStatus() == RequestStatus.WAITING_FOR_BALANCE) {
+            return RequestDecision.CLOSE_REPLACE;
+        }
+        if (action == null || action.isBlank()) {
+            return request.getRequestType() == RequestType.UNBLOCK
+                    ? RequestDecision.UNBLOCK : RequestDecision.CLOSE_REPLACE;
+        }
+        try {
+            return RequestDecision.valueOf(action);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Choose a decision");
+        }
+    }
+
+    private ReplaceReason parseCategory(String category) {
+        if (category == null || category.isBlank()) {
+            return null;
+        }
+        try {
+            return ReplaceReason.valueOf(category);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Choose why the card is replaced");
+        }
+    }
+
+    /** Close only: the card is closed for good and no new card is issued. */
+    private String executeCloseOnly(CardRequest request, Card card, StaffAccount staff) {
+        if (card.getStatus() == CardStatus.CLOSED || card.getStatus() == CardStatus.REPLACED) {
+            throw new IllegalArgumentException("The card is already closed or replaced");
+        }
+        String from = card.getStatus().name();
+        decide(request, staff, RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, "Card closed, no replacement");
+        closeCard(card);
+        history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, staff.getId(),
+                "Card closed for good, no replacement (it was " + from + ")");
+        auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
+                "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " " + from + " to CLOSED, no replacement");
+        return "Request " + request.getRequestNo() + " was executed. The card is closed and no new card was issued.";
     }
 
     private String executeUnblock(CardRequest request, Card card, StaffAccount staff) {
@@ -448,7 +508,7 @@ public class RequestService {
         String from = card.getStatus().name();
 
         int decided = requestRepository.decide(request.getId(), staff.getId(),
-                RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, "Executed", LocalDateTime.now());
+                RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, "Card unblocked", LocalDateTime.now());
         if (decided == 0) {
             throw new IllegalArgumentException("You must open this request first");
         }
@@ -467,8 +527,16 @@ public class RequestService {
      * from the wallet once. If the wallet cannot pay the fee, the card stays closed and the request waits.
      * Everything is one transaction, and each step is guarded in the database, so a second click does nothing.
      */
-    private String executeReplace(CardRequest request, Card card, StaffAccount staff) {
+    private String executeReplace(CardRequest request, Card card, StaffAccount staff, ReplaceReason chosen) {
         RequestStatus from = request.getStatus();
+        // The reason of the replacement decides the fee. The employee may choose it, otherwise the agent's is used.
+        ReplaceReason reason = chosen != null ? chosen : request.getReasonCategory();
+        if (reason == null) {
+            throw new IllegalArgumentException("Choose why the card is replaced");
+        }
+        if (chosen != null && chosen != request.getReasonCategory()) {
+            requestRepository.setCategory(request.getId(), chosen);
+        }
         if (from != RequestStatus.IN_REVIEW && from != RequestStatus.WAITING_FOR_BALANCE) {
             throw new IllegalArgumentException("You must open this request first");
         }
@@ -481,7 +549,7 @@ public class RequestService {
         }
 
         Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
-        BigDecimal fee = feeFor(request);
+        BigDecimal fee = feeFor(reason);
         boolean enough = wallet.getBalance().compareTo(fee) >= 0;
 
         if (!enough && from == RequestStatus.WAITING_FOR_BALANCE) {
@@ -541,9 +609,9 @@ public class RequestService {
         }
     }
 
-    /** The fee for this request: zero for a stolen or fraud card, the admin setting otherwise. */
-    private BigDecimal feeFor(CardRequest request) {
-        if (request.getReasonCategory() != null && request.getReasonCategory().isFeeFree()) {
+    /** The fee of a replacement: zero for a stolen or fraud card, the admin setting otherwise. */
+    private BigDecimal feeFor(ReplaceReason reason) {
+        if (reason != null && reason.isFeeFree()) {
             return BigDecimal.ZERO;
         }
         return settingsService.decimalValue("replacement_fee_bhd", new BigDecimal("5.500"));

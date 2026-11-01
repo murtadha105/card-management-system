@@ -1,6 +1,7 @@
 package bh.beyonmoney.cardsystem.repository;
 
 import bh.beyonmoney.cardsystem.staff.CardRequest;
+import bh.beyonmoney.cardsystem.staff.ReplaceReason;
 import bh.beyonmoney.cardsystem.staff.RequestStatus;
 import bh.beyonmoney.cardsystem.staff.RequestTeam;
 import org.springframework.data.repository.Repository;
@@ -35,6 +36,11 @@ public interface CardRequestRepository extends Repository<CardRequest, Long> {
               @Param("team") RequestTeam team,
               @Param("from") RequestStatus from,
               @Param("to") RequestStatus to);
+
+    /** The employee who decides may choose why the card is replaced (it decides the fee). */
+    @Modifying
+    @Query("update CardRequest r set r.reasonCategory = :category where r.id = :id")
+    int setCategory(@Param("id") Long id, @Param("category") ReplaceReason category);
 
     @Modifying
     @Query("update CardRequest r set r.status = :to, r.decisionReason = :reason, r.decidedAt = :now "

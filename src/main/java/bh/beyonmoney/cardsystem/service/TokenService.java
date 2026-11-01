@@ -52,10 +52,11 @@ public class TokenService {
     public String createToken(Long staffId, TokenType type, Long createdBy) {
             String token = generateToken();
 
-        LocalDateTime expiresAt = type == TokenType.INVITE
+        LocalDateTime expiresAt = type == TokenType.INVITE  //is this type will invite or no
                 ? LocalDateTime.now().plusHours(inviteValidityHours())
                 : LocalDateTime.now().plusMinutes(resetValidityMinutes());
 
+        repository.closeOpenLinks(staffId, type, LocalDateTime.now());
         repository.save(new EmailToken(staffId, type, hash(token), expiresAt, createdBy));
 
         return token;
@@ -65,7 +66,7 @@ public class TokenService {
         EmailToken token = repository.findByTokenHash(hash(tokenFromLink))
                 .orElseThrow(() -> new IllegalArgumentException("This link is not valid."));
         if (token.getUsedAt() != null) {
-            throw new IllegalArgumentException("This link was already used.");
+            throw new IllegalArgumentException("This link was already used or replaced by a newer one.");
         }
         if (token.getExpiresAt().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("This link has expired.");

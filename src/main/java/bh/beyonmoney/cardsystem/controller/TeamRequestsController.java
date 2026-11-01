@@ -72,12 +72,14 @@ public class TeamRequestsController {
 
     @PostMapping({"/cards/requests/{requestNo}/execute", "/fraud/requests/{requestNo}/execute"})
     public String execute(@PathVariable String requestNo,
+                          @RequestParam(required = false) String action,
+                          @RequestParam(required = false) String category,
                           Authentication authentication,
                           RedirectAttributes redirect) {
         RequestTeam team = teamOf(authentication);
         try {
             redirect.addFlashAttribute("ok",
-                    requestService.execute(requestNo, team, authentication.getName()));
+                    requestService.execute(requestNo, team, authentication.getName(), action, category));
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }

@@ -50,8 +50,12 @@ public class PageController {
         this.accessRequestService = accessRequestService;
     }
 
+    @Value("${app.simulator.enabled:false}")
+    private boolean simulatorEnabled;
+
     @GetMapping("/login")
-    public String login() {
+    public String login(Model model) {
+        model.addAttribute("simulatorEnabled", simulatorEnabled);
         return "login";
     }
 
@@ -91,7 +95,8 @@ public class PageController {
     public String newStaff(Model model)
     {
         model.addAttribute("roles", Role.values());
-        model.addAttribute("activePage", "staff");
+      //  model.addAttribute("activePage", "staff");
+        model.addAttribute("activePage","staff");
         return "staff-new";
     }
 
@@ -140,10 +145,10 @@ public class PageController {
         }
         return "redirect:/admin";
     }
-private boolean sendInvite(StaffAccount staff, Long adminId)
-{
-    String token = tokenService.createToken(staff.getId(),TokenType.INVITE,adminId);
-    String link = baseUrl + "/set-password?token="+token;
+        private boolean sendInvite(StaffAccount staff, Long adminId)
+        {
+         String token = tokenService.createToken(staff.getId(),TokenType.INVITE,adminId);
+         String link = baseUrl + "/set-password?token="+token;
     try {
         mailService.send(staff.getEmail(), "Your Card Management account",
                 "Hello " + staff.getFullName() + ",\n\nAn account was created for you.\n"
@@ -218,6 +223,7 @@ private boolean sendInvite(StaffAccount staff, Long adminId)
             model.addAttribute("token", token);
             model.addAttribute("formError", e.getMessage());
             return "set-password";
+
         }
     }
 

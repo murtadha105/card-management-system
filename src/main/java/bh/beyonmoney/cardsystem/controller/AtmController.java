@@ -1,0 +1,116 @@
+package bh.beyonmoney.cardsystem.controller;
+
+import bh.beyonmoney.cardsystem.service.AtmResult;
+import bh.beyonmoney.cardsystem.service.AtmService;
+import bh.beyonmoney.cardsystem.service.BlockRuleService;
+import bh.beyonmoney.cardsystem.service.PinCheckResult;
+import bh.beyonmoney.cardsystem.service.SimulatorState;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * The public ATM simulator for the demo. It plays the role of the ATM: it reports whether a PIN attempt
+ * was right or wrong (no PIN is typed or sent) and asks for withdrawals. It exists only when
+ * app.simulator.enabled is true, so it can be switched off completely outside the demo.
+ */
+@Controller
+@ConditionalOnProperty(name = "app.simulator.enabled", havingValue = "true")
+public class AtmController {
+
+    private static final String UNLOCKED_CARD = "atm.unlockedCard";
+
+    private final AtmService atmService;
+    private final BlockRuleService blockRuleService;
+
+    public AtmController(AtmService atmService, BlockRuleService blockRuleService) {
+        this.atmService = atmService;
+        this.blockRuleService = blockRuleService;
+    }
+
+    @GetMapping("/atm")
+    public String page(@RequestParam(required = false) String card, HttpSession session, Model model) {
+        List<SimulatorState.Option> cards = atmService.cards();
+        String selected = card;
+        if ((selected == null || selected.isBlank()) && !cards.isEmpty()) {
+            selected = cards.get(0).cardRef();
+        }
+        final String chosen = selected;
+        boolean unlocked = chosen != null && chosen.equals(session.getAttribute(UNLOCKED_CARD));
+        model.addAttribute("cards", cards);
+        model.addAttribute("selected", chosen);
+        model.addAttribute("selectedStatus", cards.stream()
+                .filter(c -> c.cardRef().equals(chosen))
+                .map(SimulatorState.Option::status)
+                .findFirst().orElse(""));
+        model.addAttribute("unlocked", unlocked);
+        if (unlocked) {
+            model.addAttribute("balance", atmService.balance(selected).toPlainString());
+        }
+        return "atm";
+    }
+
+    @PostMapping("/atm/pin")
+    public String pin(@RequestParam String cardRef,
+                      @RequestParam boolean correct,
+                      HttpSession session,
+                      RedirectAttributes redirect) {
+        try {
+            PinCheckResult result = blockRuleService.recordPinAttempt(cardRef, correct);
+            if (correct && result.counted()) {
+                session.setAttribute(UNLOCKED_CARD, cardRef);
+            } else {
+                session.removeAttribute(UNLOCKED_CARD);
+            }
+            redirect.addFlashAttribute(result.blocked() ? "blockedMessage" : "result", result.message());
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        redirect.addAttribute("card", cardRef);
+        return "redirect:/atm";
+    }
+
+    @PostMapping("/atm/withdraw")
+    public String withdraw(@RequestParam String cardRef,
+                           @RequestParam String amount,
+                           HttpSession session,
+                           RedirectAttributes redirect) {
+        redirect.addAttribute("card", cardRef);
+        if (!cardRef.equals(session.getAttribute(UNLOCKED_CARD))) {
+            redirect.addFlashAttribute("error", "Enter the PIN first.");
+            return "redirect:/atm";
+        }
+        try {
+            AtmResult result = atmService.withdraw(cardRef, new BigDecimal(amount.trim()));
+            if (result.blocked()) {
+                session.removeAttribute(UNLOCKED_CARD);
+                redirect.addFlashAttribute("blockedMessage", result.message());
+            } else if (result.approved()) {
+                redirect.addFlashAttribute("result", result.message());
+            } else {
+                redirect.addFlashAttribute("error", result.message());
+            }
+        } catch (NumberFormatException e) {
+            redirect.addFlashAttribute("error", "Enter a valid amount.");
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/atm";
+    }
+
+    @PostMapping("/atm/eject")
+    public String eject(@RequestParam String cardRef, HttpSession session, RedirectAttributes redirect) {
+        session.removeAttribute(UNLOCKED_CARD);
+        redirect.addAttribute("card", cardRef);
+        redirect.addFlashAttribute("result", "Card ejected. Take your card.");
+        return "redirect:/atm";
+    }
+}

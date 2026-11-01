@@ -21,7 +21,7 @@ public class SecurityConfig {
  }
  @Bean//httpSecurity comes from the spring it is fixed like board to write the rules
  public SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountRepository staffRepository, AuditService auditService)throws Exception {
-     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/js/**","/images/**","/set-password","/forgot-password","/account-locked","/chat/**").permitAll()
+     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/js/**","/images/**","/set-password","/forgot-password","/account-locked","/chat/**","/atm","/atm/**").permitAll()
              .requestMatchers("/agent","/agent/**").hasRole("SUPPORT_AGENT")
              .requestMatchers("/cards", "/cards/**").hasRole("CARDS_TEAM")
              .requestMatchers("/fraud", "/fraud/**").hasRole("FRAUD_MANAGER")
@@ -38,6 +38,7 @@ public class SecurityConfig {
                  String target = "/login?error";
                  if (exception instanceof LockedException) {
                      target = "/account-locked";
+                     //
                  } else if (exception instanceof DisabledException) {
                      String email = request.getParameter("username");
                      String reason = staffRepository.findByEmail(email)
