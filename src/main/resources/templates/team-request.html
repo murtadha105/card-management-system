@@ -32,6 +32,7 @@
                 <div class="card-box">
                     <h2>Request</h2>
                     <div class="detail-row" th:if="${r.reasonCategory != ''}"><span>Category</span><span th:text="${r.reasonCategory}">Lost</span></div>
+                    <div class="detail-row" th:if="${r.heldPayment != ''}"><span>Payment to refund</span><span th:text="${r.heldPayment}">TXN-00000000 · 85.750 BHD · Noon Online</span></div>
                     <div class="detail-row"><span>Reason</span><span th:text="${r.reason}">Lost card</span></div>
                     <div class="detail-row"><span>Customer verification</span><span>Passed before the request was created</span></div>
                     <div class="detail-row" th:if="${r.showFee}"><span>Replacement fee</span><span th:text="${r.fee}">5.500 BHD</span></div>
@@ -62,12 +63,47 @@
                         <button type="submit" class="btn-primary-btn">Open request</button>
                     </form>
 
-                    <p class="card-sub" th:if="${r.status == 'IN_REVIEW' and r.mine}">
+                    <p class="card-sub" th:if="${r.status == 'IN_REVIEW' and r.mine and r.type != 'REFUND'}">
                         Check the customer and the recent transactions below, then choose what to do with the card.
                         The agent asked for: <strong th:text="${r.typeLabel}">Unblock card</strong>.
                     </p>
 
-                    <div th:if="${r.status == 'IN_REVIEW' and r.mine}" class="team-actions">
+                    <div th:if="${r.status == 'IN_REVIEW' and r.mine and r.type == 'REFUND'}" class="team-actions">
+                        <p class="card-sub">
+                            The processor did not return this payment. Check the transactions below, then refund it.
+                            The money goes back to the wallet once; a second click does nothing.
+                        </p>
+                        <button type="button" class="btn-primary-btn" id="open-refund">Execute refund</button>
+
+                        <dialog id="refund-dialog" class="decision-dialog">
+                            <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
+                                  class="decision-form">
+                                <h3>Refund this payment?</h3>
+                                <p class="card-sub">
+                                    <strong th:text="${r.heldPayment}">TXN-00000000 · 85.750 BHD</strong>
+                                    returns to the wallet of <strong th:text="${r.customerName}">Customer</strong> once.
+                                </p>
+                                <div class="dialog-actions">
+                                    <button type="button" class="btn-outline" id="cancel-refund">Cancel</button>
+                                    <button type="submit" class="btn-primary-btn">Confirm refund</button>
+                                </div>
+                            </form>
+                        </dialog>
+                        <script>
+                            (function () {
+                                var dialog = document.getElementById('refund-dialog');
+                                document.getElementById('open-refund').addEventListener('click', function () { dialog.showModal(); });
+                                document.getElementById('cancel-refund').addEventListener('click', function () { dialog.close(); });
+                                dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
+                            })();
+                        </script>
+                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/reject'}" method="post" class="team-reject">
+                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting">
+                            <button type="submit" class="btn-outline">Reject</button>
+                        </form>
+                    </div>
+
+                    <div th:if="${r.status == 'IN_REVIEW' and r.mine and r.type != 'REFUND'}" class="team-actions">
                         <button type="button" class="btn-primary-btn" id="open-decision">Execute</button>
 
                         <dialog id="decision-dialog" class="decision-dialog">
@@ -207,7 +243,7 @@
                             <td th:text="${tx.type}">ATM_WITHDRAWAL</td>
                             <td th:text="${tx.amount}">200.000</td>
                             <td><span class="badge" th:text="${tx.status}"
-                                      th:classappend="${tx.status == 'SUCCESSFUL'} ? 'badge-ok' : (${tx.status == 'HOLD'} ? 'badge-warn' : 'badge-locked')">SUCCESSFUL</span></td>
+                                      th:classappend="${tx.status == 'SUCCESSFUL' or tx.status == 'RELEASED'} ? 'badge-ok' : (${tx.status == 'HOLD' or tx.status == 'NEEDS_REVIEW'} ? 'badge-warn' : (${tx.status == 'REFUNDED'} ? 'badge-info' : 'badge-locked'))">SUCCESSFUL</span></td>
                         </tr>
                         </tbody>
                     </table>

@@ -4,5 +4,7 @@ public enum TxStatus {
     HOLD,
     SUCCESSFUL,
     DECLINED,
-    REFUNDED
+    REFUNDED,
+    RELEASED,
+    NEEDS_REVIEW
 }

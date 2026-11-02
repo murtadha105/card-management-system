@@ -239,7 +239,12 @@
                                     <td class="mono" th:text="${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 3, 'POINT')}">0.000</td>
                                     <td>
                                         <span class="badge" th:text="${tx.status}"
-                                              th:classappend="${tx.status == 'SUCCESSFUL'} ? 'badge-ok' : (${tx.status == 'HOLD'} ? 'badge-warn' : 'badge-locked')">SUCCESSFUL</span>
+                                              th:classappend="${tx.status == 'SUCCESSFUL' or tx.status == 'RELEASED'} ? 'badge-ok' : (${tx.status == 'HOLD' or tx.status == 'NEEDS_REVIEW'} ? 'badge-warn' : (${tx.status == 'REFUNDED'} ? 'badge-info' : 'badge-locked'))">SUCCESSFUL</span>
+                                        <br th:if="${tx.note != ''}"><small th:if="${tx.note != ''}" th:text="${tx.note}">Note</small>
+                                        <br th:if="${tx.refundable and chat.status == 'ACTIVE'}">
+                                        <button type="button" class="btn-outline refund-open"
+                                                th:if="${tx.refundable and chat.status == 'ACTIVE'}"
+                                                th:attr="data-ref=${tx.reference},data-amount=${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 3, 'POINT')}">Request refund</button>
                                     </td>
                                 </tr>
                                 </tbody>
@@ -345,6 +350,42 @@
         <button type="button" class="btn-primary-btn" id="freeze-confirm">Freeze card</button>
     </div>
 </dialog>
+
+<dialog id="refund-dialog" class="decision-dialog">
+    <form id="refund-form" th:action="@{/agent/chats/{n}/refund(n=${chat.chatNumber})}" method="post">
+        <h3>Request a refund</h3>
+        <p class="card-sub">
+            Payment <strong id="refund-ref" class="mono">TXN-00000000</strong> ·
+            <strong id="refund-amount">0.000</strong> BHD.
+            The processor did not return it. The Cards team refunds it once.
+        </p>
+        <input type="hidden" name="txReference" id="refund-tx">
+        <label for="refund-reason">Reason (5 to 500 characters)
+            <textarea id="refund-reason" name="reason" rows="3" minlength="5" maxlength="500" required
+                      placeholder="What did the customer say?"></textarea>
+        </label>
+        <div class="dialog-actions">
+            <button type="button" class="btn-outline" id="refund-cancel">Cancel</button>
+            <button type="submit" class="btn-primary-btn">Send request</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    (function () {
+        var dialog = document.getElementById('refund-dialog');
+        document.querySelectorAll('.refund-open').forEach(function (button) {
+            button.addEventListener('click', function () {
+                document.getElementById('refund-ref').textContent = button.getAttribute('data-ref');
+                document.getElementById('refund-amount').textContent = button.getAttribute('data-amount');
+                document.getElementById('refund-tx').value = button.getAttribute('data-ref');
+                dialog.showModal();
+            });
+        });
+        document.getElementById('refund-cancel').addEventListener('click', function () { dialog.close(); });
+        dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
+    })();
+</script>
 
 <script>
     (function () {

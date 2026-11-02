@@ -75,7 +75,7 @@
                             <td class="mono" th:text="${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 3, 'POINT')}">0.000</td>
                             <td>
                                 <span class="badge" th:text="${tx.status}"
-                                      th:classappend="${tx.status == 'SUCCESSFUL'} ? 'badge-ok' : (${tx.status == 'HOLD'} ? 'badge-warn' : 'badge-locked')">SUCCESSFUL</span>
+                                      th:classappend="${tx.status == 'SUCCESSFUL' or tx.status == 'RELEASED'} ? 'badge-ok' : (${tx.status == 'HOLD' or tx.status == 'NEEDS_REVIEW'} ? 'badge-warn' : (${tx.status == 'REFUNDED'} ? 'badge-info' : 'badge-locked'))">SUCCESSFUL</span>
                             </td>
                         </tr>
                         </tbody>

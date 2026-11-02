@@ -3,10 +3,14 @@ package bh.beyonmoney.cardsystem.repository;
 import bh.beyonmoney.cardsystem.staff.CardTransaction;
 import bh.beyonmoney.cardsystem.staff.TxStatus;
 import bh.beyonmoney.cardsystem.staff.TxType;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface CardTransactionRepository extends Repository<CardTransaction, Long> {
 
@@ -15,6 +19,15 @@ public interface CardTransactionRepository extends Repository<CardTransaction, L
     boolean existsByTxReference(String txReference);
 
     CardTransaction save(CardTransaction transaction);
+
+    Optional<CardTransaction> findById(Long id);
+
+    Optional<CardTransaction> findByTxReference(String txReference);
+
+    /** Changes the status only when it is still the expected one. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE card_transaction SET status = :to WHERE id = :id AND status = :from", nativeQuery = true)
+    int changeStatus(@Param("id") Long id, @Param("from") String from, @Param("to") String to);
 
     /** Transactions of one type and result after a given time (the window of a rule). */
     List<CardTransaction> findByCardIdAndTxTypeAndStatusAndOccurredAtAfter(

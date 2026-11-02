@@ -18,6 +18,9 @@ public interface CardRequestRepository extends Repository<CardRequest, Long> {
 
     Optional<CardRequest> findByRequestNo(String requestNo);
 
+    /** True while a refund request for this held payment is still open. */
+    boolean existsByHeldPaymentIdAndStatusIn(Long heldPaymentId, java.util.Collection<RequestStatus> statuses);
+
     List<CardRequest> findByChatIdOrderByCreatedAtDesc(Long chatId);
 
     List<CardRequest> findByOwnerTeamAndStatusOrderByCreatedAtAsc(RequestTeam ownerTeam, RequestStatus status);

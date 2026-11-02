@@ -65,7 +65,8 @@ public class TokenService {
     public EmailToken validate(String tokenFromLink) {
         EmailToken token = repository.findByTokenHash(hash(tokenFromLink))
                 .orElseThrow(() -> new IllegalArgumentException("This link is not valid."));
-        if (token.getUsedAt() != null) {
+        if (
+                token.getUsedAt() != null) {
             throw new IllegalArgumentException("This link was already used or replaced by a newer one.");
         }
         if (token.getExpiresAt().isBefore(LocalDateTime.now())) {

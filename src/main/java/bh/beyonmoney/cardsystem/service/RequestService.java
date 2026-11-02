@@ -3,6 +3,7 @@ package bh.beyonmoney.cardsystem.service;
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
+import bh.beyonmoney.cardsystem.repository.HeldPaymentRepository;
 import bh.beyonmoney.cardsystem.repository.WalletRepository;
 import bh.beyonmoney.cardsystem.repository.ChatSessionRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
@@ -39,6 +40,8 @@ public class RequestService {
     private final SettingsService settingsService;
     private final CardNumberGenerator cardNumberGenerator;
     private final RequestHistoryService history;
+    private final HeldPaymentRepository heldPaymentRepository;
+    private final HeldPaymentService heldPaymentService;
     public RequestService(CardRequestRepository requestRepository,
                           ChatSessionRepository chatRepository,
                           CardRepository cardRepository,
@@ -49,8 +52,12 @@ public class RequestService {
                           CardTransactionRepository transactionRepository,
                           SettingsService settingsService,
                           CardNumberGenerator cardNumberGenerator,
-                          RequestHistoryService history
+                          RequestHistoryService history,
+                          HeldPaymentRepository heldPaymentRepository,
+                          HeldPaymentService heldPaymentService
                           ) {
+        this.heldPaymentRepository = heldPaymentRepository;
+        this.heldPaymentService = heldPaymentService;
         this.history = history;
         this.cardNumberGenerator = cardNumberGenerator;
         this.requestRepository = requestRepository;
@@ -114,6 +121,53 @@ public class RequestService {
         return saved;
     }
 
+    /**
+     * The agent asks the Cards team to refund a held payment. It is possible only when the processor did
+     * not return the money after the waiting time (the payment is NEEDS_REVIEW), so it can never overlap
+     * with the automatic return.
+     */
+    @Transactional
+    public CardRequest createRefund(String chatNumber, String agentEmail, String txReference, String reason) {
+        String cleanReason = reason == null ? "" : reason.trim();
+        if (cleanReason.length() < 5 || cleanReason.length() > 500) {
+            throw new IllegalArgumentException("Please write the reason (5 to 500 characters)");
+        }
+
+        StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
+        ChatSession chat = chatRepository.findByChatNumber(chatNumber).orElse(null);
+        if (chat == null || chat.getStatus() != ChatStatus.ACTIVE || !chat.isRecordFound()
+                || !agent.getId().equals(chat.getAgentId())) {
+            throw new IllegalArgumentException("This chat is not available for requests");
+        }
+
+        CardTransaction payment = transactionRepository.findByTxReference(txReference == null ? "" : txReference.trim())
+                .orElse(null);
+        Card card = payment == null ? null : cardRepository.findById(payment.getCardId()).orElse(null);
+        if (card == null || !card.getCustomerId().equals(chat.getCustomerId())) {
+            throw new IllegalArgumentException("Payment not found for this customer");
+        }
+        HeldPayment held = heldPaymentRepository.findByTransactionId(payment.getId())
+                .orElseThrow(() -> new IllegalArgumentException("This payment is not a held payment"));
+        if (held.getStatus() != HeldPaymentStatus.NEEDS_REVIEW) {
+            throw new IllegalArgumentException(
+                    "A refund can be requested only after the waiting time, when the payment was not returned");
+        }
+
+        CardRequest saved;
+        try {
+            saved = requestRepository.saveAndFlush(CardRequest.forRefund(
+                    card.getId(), chat.getCustomerId(), chat.getId(), cleanReason, agent.getId(), held.getId()));
+        } catch (DataIntegrityViolationException e) {
+            throw new IllegalArgumentException("There is already an open refund request for this card");
+        }
+
+        history.record(saved.getId(), null, RequestStatus.PENDING, agent.getId(),
+                "Created from chat " + chatNumber + ", sent to Cards team");
+        auditService.logAs(agent, AuditAction.REQUEST_CREATED,
+                "Request " + saved.getRequestNo() + " (REFUND) for payment " + payment.getTxReference()
+                        + " sent to " + RequestTeam.CARDS_TEAM + ", chat " + chatNumber);
+        return saved;
+    }
 
     @Transactional(readOnly = true)
     public List<RequestView> forCustomer(String chatNumber) {
@@ -306,6 +360,7 @@ public class RequestService {
                 newCardMasked,
                 newCardExpiry,
                 feeCharged,
+                heldPaymentText(request),
                 transactionRepository.findTop10ByCardIdOrderByOccurredAtDesc(card.getId()).stream()
                         .map(t -> new CustomerView.TxLine(
                                 t.getTxReference(),
@@ -314,11 +369,23 @@ public class RequestService {
                                 t.getStatus().name(),
                                 t.getMerchant() != null ? t.getMerchant()
                                         : (t.getTerminalId() != null ? t.getTerminalId() : "-"),
-                                t.getOccurredAt().format(format)))
+                                t.getOccurredAt().format(format), "", false))
                         .toList(),
                 history.timeline(request),
                 afterExecution(request.getRequestType(), card.getLast4(), fee, request.getStatus()),
                 me.getId().equals(request.getDecidedBy()));
+    }
+
+    /** The payment a refund request is about, for the Cards team page. Empty for other request types. */
+    private String heldPaymentText(CardRequest request) {
+        if (request.getHeldPaymentId() == null) {
+            return "";
+        }
+        return heldPaymentRepository.findById(request.getHeldPaymentId())
+                .flatMap(held -> transactionRepository.findById(held.getTransactionId()))
+                .map(t -> t.getTxReference() + " · " + t.getAmount().toPlainString() + " BHD"
+                        + (t.getMerchant() == null ? "" : " · " + t.getMerchant()))
+                .orElse("");
     }
 
     /** The request page of the support agent who created it: progress, notes and the result. */
@@ -351,7 +418,9 @@ public class RequestService {
 
         BigDecimal fee = feeFor(request.getReasonCategory());
         String team = request.getOwnerTeam() == RequestTeam.FRAUD_MANAGER ? "Fraud team" : "Cards team";
-        String nextStep = switch (request.getStatus()) {
+        String nextStep = request.getRequestType() == RequestType.REFUND
+                ? refundNextStep(request.getStatus(), team)
+                : switch (request.getStatus()) {
             case PENDING -> "Waiting for the " + team + " to open the request.";
             case IN_REVIEW -> "The " + team + " is reviewing the request.";
             case WAITING_FOR_BALANCE -> "The old card is closed. Tell the customer to top up the wallet to at least "
@@ -383,6 +452,16 @@ public class RequestService {
                 wallet.getBalance().toPlainString() + " BHD",
                 nextStep,
                 history.timeline(request));
+    }
+
+    private String refundNextStep(RequestStatus status, String team) {
+        return switch (status) {
+            case PENDING -> "Waiting for the " + team + " to open the request.";
+            case IN_REVIEW -> "The " + team + " is reviewing the request.";
+            case WAITING_FOR_BALANCE -> "The request is waiting for the " + team + ".";
+            case EXECUTED -> "Done. The amount is back in the customer's wallet. Tell the customer.";
+            case REJECTED -> "Rejected by the " + team + ". Explain the reason to the customer.";
+        };
     }
 
     private String typeLabel(RequestType type) {
@@ -448,11 +527,33 @@ public class RequestService {
         CardRequest request = requestFor(requestNo, team);
         Card card = cardRepository.findById(request.getCardId()).orElseThrow();
 
+        if (request.getRequestType() == RequestType.REFUND) {
+            return executeRefund(request, staff);
+        }
         return switch (decisionFor(request, action)) {
             case UNBLOCK -> executeUnblock(request, card, staff);
             case CLOSE_ONLY -> executeCloseOnly(request, card, staff);
             case CLOSE_REPLACE -> executeReplace(request, card, staff, parseCategory(category));
         };
+    }
+
+    /**
+     * Refund of a held payment: the request is closed first, then the money goes back to the wallet once.
+     * Both steps are one transaction, so if the refund is refused the request is not marked as executed.
+     */
+    private String executeRefund(CardRequest request, StaffAccount staff) {
+        if (request.getHeldPaymentId() == null) {
+            throw new IllegalArgumentException("This refund request has no payment");
+        }
+        decide(request, staff, RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, "Refund executed");
+        BigDecimal amount = heldPaymentService.refund(request.getHeldPaymentId());
+
+        history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, staff.getId(),
+                amount.toPlainString() + " BHD returned to the wallet");
+        auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
+                "Executed " + request.getRequestNo() + ": " + amount.toPlainString() + " BHD refunded to the wallet");
+        return "Request " + request.getRequestNo() + " was executed. " + amount.toPlainString()
+                + " BHD was returned to the customer's wallet.";
     }
 
     private RequestDecision decisionFor(CardRequest request, String action) {

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import bh.beyonmoney.cardsystem.service.MailService;
+import bh.beyonmoney.cardsystem.service.PasswordResetService;
 import bh.beyonmoney.cardsystem.service.TokenService;
 import org.springframework.beans.factory.annotation.Value;
 @Controller
@@ -30,6 +31,7 @@ public class PageController {
     private final LoginAttemptService loginAttemptService;
     private final StaffManagmentService staffManagmentService;
     private final AuditService auditService;
+    private final PasswordResetService passwordResetService;
     private static final Logger log = LoggerFactory.getLogger(PageController.class);
 
     public PageController(StaffAccountRepository staffRepository,
@@ -39,8 +41,10 @@ public class PageController {
                           MailService mailService,
                           @Value("${app.base-url}") String baseUrl,
                           AccessRequestService accessRequestService,
-                          AuditService auditService) {
+                          AuditService auditService,
+                          PasswordResetService passwordResetService) {
         this.auditService = auditService;
+        this.passwordResetService = passwordResetService;
         this.staffRepository = staffRepository;
         this.loginAttemptService = loginAttemptService;
         this.staffManagmentService = staffManagmentService;
@@ -98,6 +102,20 @@ public class PageController {
       //  model.addAttribute("activePage", "staff");
         model.addAttribute("activePage","staff");
         return "staff-new";
+    }
+
+    @PostMapping("/admin/staff/{id}")
+    public String updateStaff(@PathVariable Long id,
+                              @RequestParam String fullName,
+                              @RequestParam String phone,
+                              RedirectAttributes redirect) {
+        try {
+            staffManagmentService.update(id, fullName, phone);
+            redirect.addFlashAttribute("success", "Details updated");
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin";
     }
 
     @PostMapping("/admin/staff/{id}/unlock")
@@ -230,12 +248,11 @@ public class PageController {
 
 
     @PostMapping("/forgot-password")
-    public String forgotSubmit(@RequestParam String email,
-                               @RequestParam(required = false) String note,
-                               RedirectAttributes redirect) {
-        accessRequestService.submit(email, AccessRequestType.FORGOT_PASSWORD, note);
+    public String forgotSubmit(@RequestParam String email, RedirectAttributes redirect) {
+        passwordResetService.request(email);
         redirect.addFlashAttribute("success",
-                "If the account exists, your request has been sent to the System Admin.");
+                "If this email belongs to an active account, a reset link has been sent to it. "
+                        + "If it does not arrive, wait 2 minutes before trying again.");
         return "redirect:/login";
     }
     @GetMapping("/account-locked")

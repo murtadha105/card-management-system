@@ -39,7 +39,7 @@
                           th:classappend="${s.status.name() == 'ACTIVE'} ? 'badge-active' : (${s.status.name() == 'LOCKED'} ? 'badge-locked' : 'badge-disabled')"
                           th:text="${s.status}">Status</span>
                 </td>
-                <td>
+                <td><div class="row-actions">
                     <form th:if="${s.status.name() == 'LOCKED'}"
                           th:action="@{/admin/staff/{id}/unlock(id=${s.id})}" method="post">
                         <button type="submit" class="btn-light">Unlock</button>
@@ -58,10 +58,72 @@
                           th:action="@{/admin/staff/{id}/resend-invite(id=${s.id})}" method="post">
                         <button type="submit" class="btn-light">Resend invite</button>
                     </form>
-                </td>
+                    <button type="button" class="btn-outline open-details"
+                            th:data-action="@{/admin/staff/{id}(id=${s.id})}"
+                            th:data-name="${s.fullName}"
+                            th:data-phone="${s.phone}"
+                            th:data-email="${s.email}"
+                            th:data-role="${s.role.label}"
+                            th:data-status="${s.status}"
+                            th:data-created="${s.createdAt != null} ? ${#temporals.format(s.createdAt, 'dd MMM yyyy HH:mm')} : '-'"
+                            th:data-failed="${s.failedAttempts}">Details</button>
+                </div></td>
             </tr>
             </tbody>
         </table>
+
+        <dialog id="staff-dialog" class="decision-dialog staff-dialog">
+            <form id="staff-form" th:action="@{/admin/staff}" method="post">
+                <h3>Staff details</h3>
+                <p class="card-sub">You can change the name and the mobile number. The rest is shown for reference.</p>
+
+                <label>Full name
+                    <input type="text" name="fullName" required minlength="2" maxlength="100"
+                           pattern=".*\S.*" title="Enter the full name (2 to 100 characters).">
+                </label>
+                <label>Mobile number
+                    <input type="tel" name="phone" required maxlength="20"
+                           pattern="(\+973)?[\s\-]*[0-9]{4}[\s\-]*[0-9]{4}"
+                           placeholder="33123456 or +97333123456"
+                           title="Bahrain mobile: 8 digits, with or without +973.">
+                </label>
+
+                <div class="detail-row"><span>Email</span><span id="sd-email">-</span></div>
+                <div class="detail-row"><span>Role</span><span id="sd-role">-</span></div>
+                <div class="detail-row"><span>Status</span><span id="sd-status">-</span></div>
+                <div class="detail-row"><span>Created</span><span id="sd-created">-</span></div>
+                <div class="detail-row" id="sd-failed-row"><span>Failed sign-ins</span><span id="sd-failed">0</span></div>
+
+                <div class="dialog-actions">
+                    <button type="button" class="btn-outline" id="cancel-details">Cancel</button>
+                    <button type="submit" class="btn-primary-btn">Save changes</button>
+                </div>
+            </form>
+        </dialog>
+
+        <script>
+            (function () {
+                var dialog = document.getElementById('staff-dialog');
+                var form = document.getElementById('staff-form');
+                document.querySelectorAll('.open-details').forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        var d = button.dataset;
+                        form.action = d.action;
+                        form.elements['fullName'].value = d.name || '';
+                        form.elements['phone'].value = d.phone || '';
+                        document.getElementById('sd-email').textContent = d.email || '-';
+                        document.getElementById('sd-role').textContent = d.role || '-';
+                        document.getElementById('sd-status').textContent = d.status || '-';
+                        document.getElementById('sd-created').textContent = d.created || '-';
+                        document.getElementById('sd-failed').textContent = d.failed || '0';
+                        document.getElementById('sd-failed-row').hidden = !d.failed || d.failed === '0';
+                        dialog.showModal();
+                    });
+                });
+                document.getElementById('cancel-details').addEventListener('click', function () { dialog.close(); });
+                dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
+            })();
+        </script>
     </main>
 
 </div>

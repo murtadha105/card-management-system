@@ -2,8 +2,10 @@ package bh.beyonmoney.cardsystem.staff;
 
 public enum AuditAction {
     STAFF_CREATED,
+    STAFF_UPDATED,
     INVITE_SENT,
     PASSWORD_SET,
+    PASSWORD_RESET_REQUESTED,
     STAFF_DISABLED,
     STAFF_ENABLED,
     ACCOUNT_UNLOCKED,
@@ -31,6 +33,8 @@ public enum AuditAction {
     REQUEST_WAITING_BALANCE,
     CARD_REPLACED,
     CARD_BLOCKED_AUTO,
+    HELD_RELEASED,
+    HELD_NEEDS_REVIEW,
     SIMULATOR_RESET
 }
 

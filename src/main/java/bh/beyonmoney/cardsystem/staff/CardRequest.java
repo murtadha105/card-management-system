@@ -47,6 +47,10 @@ public class CardRequest {
     @Column(name = "reason_category")
     private ReplaceReason reasonCategory;
 
+    /** Only a refund request points at a held payment. */
+    @Column(name = "held_payment_id")
+    private Long heldPaymentId;
+
     @Column(name = "created_by", nullable = false)
     private Long createdBy;
 
@@ -76,7 +80,17 @@ public class CardRequest {
         this.createdBy = createdBy;
     }
 
+    /** A request to refund a held payment that the processor did not return. It always goes to the Cards team. */
+    public static CardRequest forRefund(Long cardId, Long customerId, Long chatId, String reason,
+                                        Long createdBy, Long heldPaymentId) {
+        CardRequest request = new CardRequest(RequestType.REFUND, cardId, customerId, chatId,
+                RequestTeam.CARDS_TEAM, reason, null, createdBy);
+        request.heldPaymentId = heldPaymentId;
+        return request;
+    }
+
     public Long getId() { return id; }
+    public Long getHeldPaymentId() { return heldPaymentId; }
     public String getRequestNo() { return requestNo; }
     public RequestType getRequestType() { return requestType; }
     public Long getCardId() { return cardId; }

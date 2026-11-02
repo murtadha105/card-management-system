@@ -2,8 +2,14 @@ package bh.beyonmoney.cardsystem.service;
 
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
+import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
 import bh.beyonmoney.cardsystem.repository.CustomerRepository;
+import bh.beyonmoney.cardsystem.repository.HeldPaymentRepository;
 import bh.beyonmoney.cardsystem.repository.WalletRepository;
+import bh.beyonmoney.cardsystem.staff.HeldPayment;
+import bh.beyonmoney.cardsystem.staff.HeldPaymentStatus;
+import bh.beyonmoney.cardsystem.staff.RequestStatus;
+import bh.beyonmoney.cardsystem.staff.TxStatus;
 import bh.beyonmoney.cardsystem.staff.AuditAction;
 import bh.beyonmoney.cardsystem.staff.Customer;
 import org.springframework.stereotype.Service;
@@ -24,15 +30,24 @@ public class CustomerService {
     private final CardRepository cardRepository;
     private final CardTransactionRepository transactionRepository;
     private final AuditService auditService;
+    private final HeldPaymentRepository heldPaymentRepository;
+    private final CardRequestRepository requestRepository;
 
 
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    private static final List<RequestStatus> OPEN_REQUESTS =
+            List.of(RequestStatus.PENDING, RequestStatus.IN_REVIEW, RequestStatus.WAITING_FOR_BALANCE);
 
     public CustomerService(CustomerRepository customerRepository,
                            WalletRepository walletRepository,
                            CardRepository cardRepository,
                            CardTransactionRepository transactionRepository,
-                           AuditService auditService) {
+                           AuditService auditService,
+                           HeldPaymentRepository heldPaymentRepository,
+                           CardRequestRepository requestRepository) {
+        this.heldPaymentRepository = heldPaymentRepository;
+        this.requestRepository = requestRepository;
         this.customerRepository = customerRepository;
         this.walletRepository = walletRepository;
         this.cardRepository = cardRepository;
@@ -55,13 +70,27 @@ public class CustomerService {
 
     private CustomerView.TxLine toTxLine(CardTransaction t) {
         String where = t.getMerchant() != null ? t.getMerchant() : t.getTerminalId();
+        String note = "";
+        boolean refundable = false;
+        HeldPayment held = t.getStatus() == TxStatus.HOLD || t.getStatus() == TxStatus.NEEDS_REVIEW
+                ? heldPaymentRepository.findByTransactionId(t.getId()).orElse(null)
+                : null;
+        if (held != null && held.getStatus() == HeldPaymentStatus.HOLD) {
+            note = "Expected back by " + held.getReleaseDueAt().format(TIME) + ". A refund is locked until then.";
+        } else if (held != null && held.getStatus() == HeldPaymentStatus.NEEDS_REVIEW) {
+            boolean open = requestRepository.existsByHeldPaymentIdAndStatusIn(held.getId(), OPEN_REQUESTS);
+            note = open ? "A refund request is open." : "Not returned after the waiting time.";
+            refundable = !open;
+        }
         return new CustomerView.TxLine(
                 t.getTxReference(),
                 t.getTxType().name(),
                 t.getAmount(),
                 t.getStatus().name(),
                 where,
-                t.getOccurredAt().format(WHEN));
+                t.getOccurredAt().format(WHEN),
+                note,
+                refundable);
     }
     private CustomerView.CardLine toCardLine(Card card, Wallet wallet) {
         List<CustomerView.TxLine> txs = transactionRepository

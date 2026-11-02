@@ -1659,3 +1659,36 @@ a.btn-outline-link {
     gap: 8px;
     margin-top: 6px;
 }
+
+/* ---------- Staff accounts: buttons in a row and the details pop-up ---------- */
+.row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.row-actions form {
+    margin: 0;
+}
+
+.staff-dialog label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 14px 0;
+}
+
+.staff-dialog input[type="text"],
+.staff-dialog input[type="tel"] {
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.staff-dialog [hidden] {
+    display: none;
+}

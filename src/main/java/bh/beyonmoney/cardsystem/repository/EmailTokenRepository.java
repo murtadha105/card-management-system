@@ -14,6 +14,9 @@ public interface EmailTokenRepository extends JpaRepository<EmailToken, Long> {
 
     Optional<EmailToken> findByTokenHash(String tokenHash);
 
+    boolean existsByStaffIdAndTokenTypeAndUsedAtIsNullAndExpiresAtAfter(Long staffId, TokenType type,
+                                                                        LocalDateTime time);
+
     /** Closes every link of this kind that was sent earlier and not used yet. */
     @Modifying
     @Query("update EmailToken t set t.usedAt = :now "

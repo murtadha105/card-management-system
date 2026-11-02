@@ -22,4 +22,9 @@ public interface WalletRepository extends Repository<Wallet, Long>
     @Query(value = "UPDATE wallet SET balance = balance - :amount WHERE id = :id AND balance >= :amount",
             nativeQuery = true)
     int charge(@Param("id") Long id, @Param("amount") BigDecimal amount);
+
+    /** Puts money back, for a payment that did not reach the merchant. */
+    @Modifying
+    @Query(value = "UPDATE wallet SET balance = balance + :amount WHERE id = :id", nativeQuery = true)
+    int credit(@Param("id") Long id, @Param("amount") BigDecimal amount);
 }

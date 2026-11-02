@@ -68,6 +68,22 @@ public class CardTransaction {
         this.terminalId = terminalId;
     }
 
+    /** A purchase that left the wallet but has not reached the merchant (see HeldPayment). */
+    public static CardTransaction heldPurchase(Long cardId, BigDecimal amount, String merchant,
+                                               LocalDateTime occurredAt) {
+        CardTransaction held = new CardTransaction(cardId, TxType.PURCHASE, amount, merchant, occurredAt);
+        held.status = TxStatus.HOLD;
+        return held;
+    }
+
+    /** The money coming back to the wallet for an earlier transaction. */
+    public static CardTransaction refundOf(CardTransaction original, LocalDateTime occurredAt) {
+        CardTransaction refund = new CardTransaction(original.cardId, TxType.REFUND, original.amount,
+                original.merchant, occurredAt);
+        refund.relatedTxId = original.id;
+        return refund;
+    }
+
     public Long getId() { return id; }
     public Long getCardId() { return cardId; }
     public String getTxReference() { return txReference; }

@@ -173,6 +173,29 @@ public class AgentChatController {
         return "redirect:/agent/chats/" + chatNumber;
     }
 
+    @PostMapping("/agent/chats/{chatNumber}/refund")
+    public String requestRefund(@PathVariable String chatNumber,
+                                @RequestParam String txReference,
+                                @RequestParam String reason,
+                                Authentication authentication,
+                                HttpSession session,
+                                RedirectAttributes redirect) {
+        redirect.addFlashAttribute("tab", "customer");
+        if (!verifiedCustomers.isVerified(session, "chat:" + chatNumber)) {
+            redirect.addFlashAttribute("cardError", "Verify the customer before requesting a refund");
+            return "redirect:/agent/chats/" + chatNumber;
+        }
+        try {
+            var request = requestService.createRefund(chatNumber, authentication.getName(), txReference, reason);
+            redirect.addFlashAttribute("cardOk", "Refund request " + request.getRequestNo() + " was sent to the Cards team");
+            announce(chatNumber, "We asked our Cards team to refund your payment. "
+                    + "Your request number is " + request.getRequestNo() + ".", "ACTIVE");
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("cardError", e.getMessage());
+        }
+        return "redirect:/agent/chats/" + chatNumber;
+    }
+
     private void announce(String chatNumber, String text, String status) {
         messageService.post(chatNumber, MessageSender.SYSTEM, null, text)
                 .ifPresent(message -> hub.broadcastMessage(chatNumber, message));

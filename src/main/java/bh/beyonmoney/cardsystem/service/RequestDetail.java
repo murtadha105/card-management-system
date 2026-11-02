@@ -29,6 +29,7 @@ public record RequestDetail(
         String newCardMasked,
         String newCardExpiry,
         String feeCharged,
+        String heldPayment,
         List<CustomerView.TxLine> transactions,
         List<TimelineEntry> timeline,
         List<String> afterExecution,

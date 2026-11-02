@@ -5,6 +5,8 @@ import bh.beyonmoney.cardsystem.staff.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -55,13 +57,7 @@ public class StaffManagmentService {
     public StaffAccount create(String fullName,String email,String phone,Role role)
     {
         String cleanEmail = email.trim().toLowerCase();
-        String cleanPhone = phone == null ? "" : phone.replaceAll("[\\s-]", "");
-        if (cleanPhone.startsWith("+973")) {
-            cleanPhone = cleanPhone.substring(4);
-        }
-        if (!cleanPhone.matches("[0-9]{8}")) {
-            throw new IllegalArgumentException("Enter a valid mobile number, for example 33123456 or +97333123456");
-        }
+        String cleanPhone = normalizePhone(phone);
         if (repository.findByPhone(cleanPhone).isPresent()) {
             throw new IllegalArgumentException("An account with this mobile number already exists");
         }
@@ -88,6 +84,51 @@ public class StaffManagmentService {
                 "Created " + saved.getEmail() + " as " + saved.getRole().getLabel());
         return saved;
     }
+    /** The admin changes the contact details only. Email and role stay as they were created. */
+    @Transactional
+    public void update(Long id, String fullName, String phone)
+    {
+        StaffAccount staff = repository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Staff account not found"));
+        String cleanName = fullName == null ? "" : fullName.trim();
+        if (cleanName.length() < 2 || cleanName.length() > 100) {
+            throw new IllegalArgumentException("Enter the full name (2 to 100 characters)");
+        }
+        String cleanPhone = normalizePhone(phone);
+        repository.findByPhone(cleanPhone).ifPresent(other -> {
+            if (!other.getId().equals(staff.getId())) {
+                throw new IllegalArgumentException("An account with this mobile number already exists");
+            }
+        });
+
+        List<String> changed = new ArrayList<>();
+        if (!cleanName.equals(staff.getFullName())) {
+            staff.setFullName(cleanName);
+            changed.add("full name");
+        }
+        if (!cleanPhone.equals(staff.getPhone())) {
+            staff.setPhone(cleanPhone);
+            changed.add("mobile number");
+        }
+        if (changed.isEmpty()) {
+            throw new IllegalArgumentException("Nothing was changed");
+        }
+        repository.save(staff);
+        auditService.logCurrentUser(AuditAction.STAFF_UPDATED,
+                "Updated " + staff.getEmail() + ": " + String.join(", ", changed));
+    }
+
+    private String normalizePhone(String phone) {
+        String cleanPhone = phone == null ? "" : phone.replaceAll("[\\s-]", "");
+        if (cleanPhone.startsWith("+973")) {
+            cleanPhone = cleanPhone.substring(4);
+        }
+        if (!cleanPhone.matches("[0-9]{8}")) {
+            throw new IllegalArgumentException("Enter a valid mobile number, for example 33123456 or +97333123456");
+        }
+        return cleanPhone;
+    }
+
     @Transactional
     public void setPassword(String rawToken, String password, String confirm) {
         if (!password.equals(confirm)) {
