@@ -108,8 +108,14 @@ public class HeldPaymentService {
 
         auditService.log(null, ActorRole.SYSTEM, AuditAction.HELD_RELEASED,
                 "Returned " + original.getAmount().toPlainString() + " BHD to the wallet for "
-                        + original.getTxReference());
+                        + original.getTxReference(), about(original));
         return true;
+    }
+
+    /** The customer and card of a payment, for the audit log. */
+    private AuditContext about(CardTransaction payment) {
+        Long customerId = cardRepository.findById(payment.getCardId()).map(Card::getCustomerId).orElse(null);
+        return AuditContext.of(customerId, payment.getCardId(), null, null);
     }
 
     /**
@@ -149,7 +155,7 @@ public class HeldPaymentService {
         transactions.changeStatus(original.getId(), "HOLD", "NEEDS_REVIEW");
 
         auditService.log(null, ActorRole.SYSTEM, AuditAction.HELD_NEEDS_REVIEW,
-                "Payment " + original.getTxReference() + " was not returned and needs a refund");
+                "Payment " + original.getTxReference() + " was not returned and needs a refund", about(original));
         return true;
     }
 }

@@ -209,6 +209,11 @@
                                 · balance <strong th:text="${#numbers.formatDecimal(card.walletBalance, 1, 'COMMA', 3, 'POINT')} + ' BHD'">0.000 BHD</strong>
                             </p>
 
+                            <p th:if="${card.status == 'BLOCKED_PIN' or card.status == 'BLOCKED_FRAUD'}">
+                                <a class="btn-outline"
+                                   th:href="@{/agent/chats/{n}/cards/{c}/blocked(n=${chat.chatNumber}, c=${card.cardRef})}">Why was it blocked?</a>
+                            </p>
+
                             <form class="freeze-form"
                                   th:if="${chat.status == 'ACTIVE' and card.status == 'ACTIVE'}"
                                   th:action="@{/agent/chats/{n}/freeze(n=${chat.chatNumber})}" method="post">
@@ -351,37 +356,84 @@
     </div>
 </dialog>
 
-<dialog id="refund-dialog" class="decision-dialog">
+<dialog id="refund-dialog" class="refund-dialog" th:attr="data-chat=${chat.chatNumber}">
     <form id="refund-form" th:action="@{/agent/chats/{n}/refund(n=${chat.chatNumber})}" method="post">
-        <h3>Request a refund</h3>
-        <p class="card-sub">
-            Payment <strong id="refund-ref" class="mono">TXN-00000000</strong> ·
-            <strong id="refund-amount">0.000</strong> BHD.
-            The processor did not return it. The Cards team refunds it once.
-        </p>
-        <input type="hidden" name="txReference" id="refund-tx">
-        <label for="refund-reason">Reason (5 to 500 characters)
-            <textarea id="refund-reason" name="reason" rows="3" minlength="5" maxlength="500" required
-                      placeholder="What did the customer say?"></textarea>
-        </label>
-        <div class="dialog-actions">
-            <button type="button" class="btn-outline" id="refund-cancel">Cancel</button>
-            <button type="submit" class="btn-primary-btn">Send request</button>
+        <header class="rd-head">
+            <h3>Request a refund</h3>
+            <p class="card-sub">The processor did not return this payment. The Cards team refunds it once.</p>
+        </header>
+
+        <div class="rd-summary">
+            <div><span>Payment</span><strong class="mono" id="refund-ref">TXN-00000000</strong></div>
+            <div><span>Amount</span><strong><span id="refund-amount">0.000</span> BHD</strong></div>
         </div>
+
+        <input type="hidden" name="txReference" id="refund-tx">
+
+        <div class="rd-field">
+            <label for="refund-reason">Reason</label>
+            <textarea id="refund-reason" name="reason" rows="5" minlength="5" maxlength="500" required
+                      placeholder="What did the customer say? For example: the merchant never received the payment."></textarea>
+            <div class="rd-meta"><span>5 to 500 characters</span><span id="refund-count">0 / 500</span></div>
+        </div>
+
+        <footer class="rd-actions">
+            <div class="rd-left">
+                <button type="button" class="btn-outline" id="refund-draft">Save draft</button>
+                <span id="refund-draft-status" aria-live="polite"></span>
+            </div>
+            <div class="rd-right">
+                <button type="button" class="btn-outline" id="refund-cancel">Cancel</button>
+                <button type="submit" class="btn-primary-btn">Send request</button>
+            </div>
+        </footer>
     </form>
 </dialog>
 
 <script>
     (function () {
         var dialog = document.getElementById('refund-dialog');
+        var reason = document.getElementById('refund-reason');
+        var count = document.getElementById('refund-count');
+        var status = document.getElementById('refund-draft-status');
+        var currentKey = null;
+
+        // A draft lives in this browser only, one per chat and payment. The page works without it.
+        function readDraft() {
+            try { return localStorage.getItem(currentKey) || ''; } catch (e) { return ''; }
+        }
+        function writeDraft(text) {
+            try {
+                if (text) { localStorage.setItem(currentKey, text); } else { localStorage.removeItem(currentKey); }
+                return true;
+            } catch (e) { return false; }
+        }
+        function updateCount() { count.textContent = reason.value.length + ' / 500'; }
+
         document.querySelectorAll('.refund-open').forEach(function (button) {
             button.addEventListener('click', function () {
-                document.getElementById('refund-ref').textContent = button.getAttribute('data-ref');
+                var ref = button.getAttribute('data-ref');
+                document.getElementById('refund-ref').textContent = ref;
                 document.getElementById('refund-amount').textContent = button.getAttribute('data-amount');
-                document.getElementById('refund-tx').value = button.getAttribute('data-ref');
+                document.getElementById('refund-tx').value = ref;
+                currentKey = 'refund-draft:' + dialog.getAttribute('data-chat') + ':' + ref;
+                reason.value = readDraft();
+                status.textContent = reason.value ? 'Draft restored' : '';
+                updateCount();
                 dialog.showModal();
+                reason.focus();
             });
         });
+
+        reason.addEventListener('input', function () { updateCount(); status.textContent = ''; });
+
+        document.getElementById('refund-draft').addEventListener('click', function () {
+            var text = reason.value.trim();
+            if (!text) { status.textContent = 'Nothing to save yet'; return; }
+            status.textContent = writeDraft(text) ? 'Draft saved' : 'Could not save the draft here';
+        });
+
+        document.getElementById('refund-form').addEventListener('submit', function () { writeDraft(''); });
         document.getElementById('refund-cancel').addEventListener('click', function () { dialog.close(); });
         dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
     })();

@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +24,10 @@ public interface CardTransactionRepository extends Repository<CardTransaction, L
     Optional<CardTransaction> findById(Long id);
 
     Optional<CardTransaction> findByTxReference(String txReference);
+
+    /** True when the same card paid the same merchant the same amount after the given time. */
+    boolean existsByCardIdAndTxTypeAndMerchantAndAmountAndOccurredAtAfter(
+            Long cardId, TxType txType, String merchant, BigDecimal amount, LocalDateTime since);
 
     /** Changes the status only when it is still the expected one. */
     @Modifying(flushAutomatically = true)

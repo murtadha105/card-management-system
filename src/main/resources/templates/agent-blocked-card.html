@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Blocked card')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: agentSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">
+                    <a th:href="@{/agent/chats}">Customer chats</a> /
+                    <a th:href="@{/agent/chats/{n}(n=${b.chatNumber}, tab='customer')}" th:text="${b.chatNumber}">CHT-0000000000</a> /
+                    Card <span th:text="${b.cardMasked}">•••• 4821</span>
+                </p>
+                <h1>Card <span th:text="${b.cardMasked}">•••• 4821</span></h1>
+                <p class="page-sub" th:text="${b.cardLine + ' · customer verified'}">Physical card · Customer</p>
+            </div>
+            <span class="badge" th:classappend="${b.fraudBlock} ? 'badge-pending' : 'badge-warn'" th:text="${b.statusLabel}">Blocked · Fraud</span>
+        </div>
+
+        <div class="request-grid">
+            <div class="card-box">
+                <h2>Why the card was blocked</h2>
+                <div class="detail-row"><span>Reason</span><strong th:text="${b.reason}">Unusual withdrawal pattern</strong></div>
+                <div class="detail-row"><span>Limit</span><span th:text="${b.limit}">Not shown to Customer Support</span></div>
+                <div class="detail-row"><span>What happened</span><span th:text="${b.whatHappened}">3 ATM withdrawals in 3 minutes</span></div>
+                <div class="detail-row" th:if="${b.total != ''}"><span>Total</span><span th:text="${b.total}">600.000 BHD</span></div>
+                <div class="detail-row"><span>Blocked at</span><span th:text="${b.blockedAt}">Tue 6 Oct 2026 · 21:47:12</span></div>
+                <div class="detail-row"><span>Routed to</span><span th:text="${b.routedTo}">Fraud Team Manager (suspected fraud)</span></div>
+            </div>
+
+            <div class="card-box">
+                <h2>What you can do</h2>
+                <p class="card-sub" th:text="${b.fraudBlock} ? 'Fraud blocks can only be lifted by the Fraud Team Manager.' : 'A PIN block is handled by the Cards team.'">Who decides</p>
+
+                <div class="block-option">
+                    <h3>Request unblock</h3>
+                    <p class="card-sub" th:text="${b.fraudBlock} ? 'Customer says the activity was genuine. The Fraud Team Manager decides.' : 'Customer knows the PIN again. The Cards team unblocks the card.'">Text</p>
+                    <a class="btn-primary-btn" th:href="@{/agent/chats/{n}(n=${b.chatNumber}, tab='requests')}">Create unblock request</a>
+                </div>
+
+                <div class="block-option">
+                    <h3>Close &amp; replace</h3>
+                    <p class="card-sub">The card is lost, stolen, or the customer did not make these transactions. The Cards team closes it and issues a new one.</p>
+                    <a class="btn-outline" th:href="@{/agent/chats/{n}(n=${b.chatNumber}, tab='requests')}">Create close request</a>
+                </div>
+
+                <div class="block-option">
+                    <h3>Freeze card</h3>
+                    <p class="card-sub">Already blocked, no action needed. Use Freeze for lost cards outside working hours.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+</div>
+</body>
+</html>

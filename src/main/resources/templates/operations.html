@@ -1,10 +1,145 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Operations Manager</title>
-</head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Operations dashboard')}"></head>
 <body>
+<div class="app">
 
+    <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Operations</p>
+                <h1>Operations dashboard</h1>
+                <p class="page-sub">
+                    <span th:text="${d.periodLabel}">Last 7 days</span> · aggregated figures only,
+                    no customer names or card numbers
+                </p>
+            </div>
+        </div>
+
+        <div class="ws-tabs">
+            <a class="ws-tab" th:each="p : ${periods}" th:text="${p.label}"
+               th:classappend="${p.code == d.periodCode} ? 'ws-tab-active'"
+               th:href="@{/operations(period=${p.code})}">Last 7 days</a>
+        </div>
+
+        <div class="ops-stats">
+            <div class="ops-stat">
+                <span class="ops-stat-label">Cases opened</span>
+                <strong th:text="${d.opened}">0</strong>
+                <small th:text="${d.openedChange != '' ? d.openedChange : 'Cases created in this period'}">+12% vs previous period</small>
+            </div>
+            <div class="ops-stat">
+                <span class="ops-stat-label">Resolved</span>
+                <strong class="ops-good" th:text="${d.resolved}">0</strong>
+                <small th:text="${d.resolutionRate}">90% resolution rate</small>
+            </div>
+            <div class="ops-stat">
+                <span class="ops-stat-label">Avg. response · Cards</span>
+                <strong th:classappend="${d.responseOnTarget} ? 'ops-blue' : 'ops-bad'" th:text="${d.avgResponseCards}">2 h 10 m</strong>
+                <small th:text="${'Target: under ' + d.responseTargetHours + ' h'}">Target: under 4 h</small>
+            </div>
+            <div class="ops-stat">
+                <span class="ops-stat-label" th:text="${'Overdue (> ' + d.overdueHours + ' h)'}">Overdue (> 12 h)</span>
+                <strong th:classappend="${d.overdue > 0} ? 'ops-bad' : 'ops-good'" th:text="${d.overdue}">0</strong>
+                <small th:text="${d.overdueSplit}">2 Cards · 2 Fraud</small>
+            </div>
+        </div>
+
+        <div class="ops-grid">
+            <div class="card-box ops-chart-card">
+                <h2>Cases per day</h2>
+                <p class="card-sub" th:text="${'By problem type · ' + d.chartLabel}">By problem type · Last 7 days</p>
+                <div class="ops-legend">
+                    <span><i class="dot dot-auto"></i> Auto-blocked <b th:text="${d.totalAuto}">0</b></span>
+                    <span><i class="dot dot-held"></i> Held payment <b th:text="${d.totalHeld}">0</b></span>
+                    <span><i class="dot dot-lost"></i> Lost / stolen <b th:text="${d.totalLost}">0</b></span>
+                </div>
+                <div class="ops-plot" th:classappend="${d.compactChart} ? 'ops-compact'">
+                    <div class="ops-axis">
+                        <span th:text="${d.axisMax}">4</span>
+                        <span th:text="${d.axisMax / 2}">2</span>
+                        <span>0</span>
+                    </div>
+                    <div class="ops-area">
+                        <div class="ops-lines"><i></i><i></i><i></i></div>
+                        <div class="ops-cols">
+                            <div class="ops-col" th:each="b : ${d.days}" th:classappend="${b.today} ? 'ops-today'"
+                                 th:title="${b.date + ': ' + b.total + (b.total == 1 ? ' case' : ' cases') + ' (Auto-blocked ' + b.autoBlocked + ', Held payment ' + b.heldPayment + ', Lost / stolen ' + b.lostStolen + ')'}">
+                                <div class="ops-bar">
+                                    <div class="seg seg-lost" th:if="${b.lostStolen > 0}" th:style="'height:' + (${b.lostStolen} * 100.0 / ${d.axisMax}) + '%'"></div>
+                                    <div class="seg seg-held" th:if="${b.heldPayment > 0}" th:style="'height:' + (${b.heldPayment} * 100.0 / ${d.axisMax}) + '%'"></div>
+                                    <div class="seg seg-auto" th:if="${b.autoBlocked > 0}" th:style="'height:' + (${b.autoBlocked} * 100.0 / ${d.axisMax}) + '%'"></div>
+                                </div>
+                                <span class="ops-total" th:text="${b.total}">0</span>
+                                <span class="ops-day" th:text="${b.day}">18</span>
+                                <span class="ops-weekday" th:text="${b.weekday}">Thu</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-box">
+                <h2>Cards blocked by rule</h2>
+                <p class="card-sub" th:text="${d.periodLabel}">Last 7 days</p>
+                <div class="detail-row" th:each="r : ${d.blockedByRule}">
+                    <span th:text="${r.label}">Wrong PIN (3 in 60 min)</span>
+                    <strong th:text="${r.count}">0</strong>
+                </div>
+                <p class="ops-refunds-label">Refunds executed</p>
+                <p class="ops-refunds"><span th:text="${d.refundsExecuted}">0</span> · <span th:text="${d.refundsTotal}">0.000 BHD</span></p>
+                <p class="ops-good-note">Each refund is executed once only.</p>
+            </div>
+        </div>
+
+        <table class="table ops-table">
+            <thead>
+            <tr>
+                <th>Department</th><th>Open</th><th>Resolved</th><th>Rejected</th>
+                <th>Avg. response</th><th>Avg. resolution</th><th>Overdue</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${d.teams}">
+                <td th:text="${r.name}">Cards team</td>
+                <td th:text="${r.open}">0</td>
+                <td th:text="${r.resolved}">0</td>
+                <td th:text="${r.rejected}">0</td>
+                <td class="mono" th:text="${r.avgResponse}">—</td>
+                <td class="mono" th:text="${r.avgResolution}">—</td>
+                <td th:text="${r.overdue}" th:classappend="${r.overdueAny} ? 'ops-bad' : 'ops-good'">0</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <table class="table ops-table">
+            <thead>
+            <tr>
+                <th>Problem type</th><th>Open</th><th>Resolved</th><th>Rejected</th>
+                <th>Avg. response</th><th>Avg. resolution</th><th>Overdue</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${d.types}">
+                <td th:text="${r.name}">Auto-blocked card</td>
+                <td th:text="${r.open}">0</td>
+                <td th:text="${r.resolved}">0</td>
+                <td th:text="${r.rejected}">0</td>
+                <td class="mono" th:text="${r.avgResponse}">—</td>
+                <td class="mono" th:text="${r.avgResolution}">—</td>
+                <td th:text="${r.overdue}" th:classappend="${r.overdueAny} ? 'ops-bad' : 'ops-good'">0</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <p class="card-sub">
+            Open means open now. Resolved, rejected and the averages count the cases created in the chosen period.
+            Overdue is a case still waiting for the team after the limit set in Rules and limits.
+        </p>
+    </main>
+
+</div>
 </body>
 </html>

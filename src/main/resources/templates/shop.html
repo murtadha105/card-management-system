@@ -55,5 +55,18 @@
 
     <p class="atm-foot"><a th:href="@{/atm}">ATM simulator</a> · <a th:href="@{/login}">Staff login</a></p>
 </div>
+
+<script>
+    (function () {
+        var form = document.querySelector('form[action$="/shop/pay"]');
+        if (!form) { return; }
+        var buttons = form.querySelectorAll('button[type=submit]');
+        form.addEventListener('submit', function () {
+            // Disabled after the browser has read the form, so the chosen button still counts.
+            setTimeout(function () { buttons.forEach(function (b) { b.disabled = true; }); }, 0);
+        });
+        window.addEventListener('pageshow', function () { buttons.forEach(function (b) { b.disabled = false; }); });
+    })();
+</script>
 </body>
 </html>

@@ -64,7 +64,8 @@ public class ChatService {
 
         auditService.log(null, ActorRole.SYSTEM, AuditAction.CHAT_STARTED,
                 "Chat " + chat.getChatNumber() + " started, record "
-                        + (chat.isRecordFound() ? "found" : "not found"));
+                        + (chat.isRecordFound() ? "found" : "not found"),
+                AuditContext.of(chat.getCustomerId(), null, null, chat.getId()));
         return chat.getChatNumber();
     }
 
@@ -129,7 +130,8 @@ public class ChatService {
         if (updated == 0) {
             return false;
         }
-        auditService.logAs(agent, AuditAction.CHAT_ACCEPTED, "Accepted chat " + chatNumber);
+        auditService.logAs(agent, AuditAction.CHAT_ACCEPTED, "Accepted chat " + chatNumber,
+                AuditContext.of(chat.getCustomerId(), null, null, chat.getId()));
         return true;
     }
 
@@ -145,7 +147,8 @@ public class ChatService {
         if (updated == 0) {
             return false;
         }
-        auditService.logAs(agent, AuditAction.CHAT_REJECTED, "Rejected chat " + chatNumber + " (no record)");
+        auditService.logAs(agent, AuditAction.CHAT_REJECTED, "Rejected chat " + chatNumber + " (no record)",
+                AuditContext.of(chat.getCustomerId(), null, null, chat.getId()));
         return true;
 
     }
@@ -184,7 +187,8 @@ public class ChatService {
         if (updated == 0) {
             return false;
         }
-        auditService.logAs(agent, AuditAction.CHAT_ENDED, "Ended chat " + chatNumber + " (" + reason + ")");
+        auditService.logAs(agent, AuditAction.CHAT_ENDED, "Ended chat " + chatNumber + " (" + reason + ")",
+                AuditContext.of(chat.getCustomerId(), null, null, chat.getId()));
         return true;
     }
 

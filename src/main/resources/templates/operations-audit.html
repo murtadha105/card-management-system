@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Audit log')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Operations / Audit log</p>
+                <h1>Audit log</h1>
+                <p class="page-sub">
+                    Read-only oversight. The person who reviews actions is not the person who runs the system.
+                </p>
+            </div>
+        </div>
+
+        <form class="audit-filters" method="get" th:action="@{/operations/audit}">
+            <label>From
+                <input type="date" name="from" th:value="${fromDate}" required>
+            </label>
+            <label>To
+                <input type="date" name="to" th:value="${toDate}" required>
+            </label>
+            <label>Staff member
+                <select name="staff">
+                    <option value="">All</option>
+                    <option th:each="s : ${staffOptions}" th:value="${s.id}" th:text="${s.name}"
+                            th:selected="${staffId != null and staffId == s.id}">Name</option>
+                </select>
+            </label>
+            <label>Action
+                <select name="action">
+                    <option value="">All</option>
+                    <option th:each="a : ${actions}" th:value="${a.name()}" th:text="${a.name()}"
+                            th:selected="${a.name() == action}">ACTION</option>
+                </select>
+            </label>
+            <label>Customer / card
+                <input type="text" name="who" maxlength="20" th:value="${who}" placeholder="Customer ref or CRD-…">
+            </label>
+            <button type="submit" class="btn-primary-btn">Apply</button>
+        </form>
+
+        <p class="msg msg-error" th:if="${result.notice != ''}" th:text="${result.notice}">Notice</p>
+        <p class="msg msg-ok" th:if="${result.notice == '' and #lists.isEmpty(result.rows)}">No actions match these filters.</p>
+        <p class="msg msg-ok" th:if="${result.cut}" th:text="${'Showing the latest ' + limit + ' actions. Narrow the dates to see fewer.'}">Cut</p>
+
+        <table class="table audit-table" th:unless="${#lists.isEmpty(result.rows)}">
+            <thead>
+            <tr>
+                <th>Time</th>
+                <th>Staff · role</th>
+                <th>Action</th>
+                <th>Customer · card</th>
+                <th>Details</th>
+                <th>Device · IP</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="e : ${result.rows}">
+                <td><span class="mono" th:text="${e.time}">22:14:03</span><br><small th:text="${e.date}">Tue 6 Oct</small></td>
+                <td><strong th:text="${e.actor}">Hussain Ali</strong><br><small th:text="${e.role}">Support agent</small></td>
+                <td class="mono" th:text="${e.action}">CUSTOMER_LOOKUP</td>
+                <td><span th:text="${e.customer}">730184926051</span><br><small class="mono" th:text="${e.card}">•••• 4821</small></td>
+                <td th:text="${e.details}">Details</td>
+                <td><span th:text="${e.device}">Device</span><br><small th:text="${e.ip}">10.0.4.27</small></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <p class="card-sub audit-foot">
+            Append-only: protected by a database rule. No secrets, passwords or full card numbers are ever logged.
+        </p>
+    </main>
+
+</div>
+</body>
+</html>

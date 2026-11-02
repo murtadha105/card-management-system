@@ -60,6 +60,16 @@ public class AuditLog {
         this.ipAddress = ipAddress;
     }
 
+    /** The same line, with the ids of what it is about. */
+    public AuditLog(Long staffId, ActorRole staffRole, AuditAction action, String details, String device,
+                    String ipAddress, Long customerId, Long cardId, Long requestId, Long chatId) {
+        this(staffId, staffRole, action, details, device, ipAddress);
+        this.customerId = customerId;
+        this.cardId = cardId;
+        this.requestId = requestId;
+        this.chatId = chatId;
+    }
+
     public Long getId() { return id; }
     public Long getStaffId() { return staffId; }
     public ActorRole getStaffRole() { return staffRole; }

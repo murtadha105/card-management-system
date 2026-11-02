@@ -29,6 +29,12 @@ public interface ChatSessionRepository extends Repository<ChatSession, Long> {
 
     long countByStatus(ChatStatus status);
 
+    /** The ratings pages: the chats behind some ratings, and the chats that ended in a period. */
+    List<ChatSession> findByIdIn(java.util.Collection<Long> ids);
+
+    List<ChatSession> findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(
+            ChatStatus status, LocalDateTime from, LocalDateTime to);
+
     @Modifying
     @Query("update ChatSession c set c.status = :to, c.agentId = :agentId, c.acceptedAt = :now "
          + "where c.id = :id and c.status = :from")

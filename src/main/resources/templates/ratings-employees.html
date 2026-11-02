@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Employee ratings')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Operations / Employee ratings</p>
+                <h1>Employee ratings</h1>
+                <p class="page-sub">Compare customer feedback across employees and identify coaching opportunities with confidence.</p>
+            </div>
+            <a class="btn-outline" th:href="@{/operations/ratings/employees.csv(from=${fromDate}, to=${toDate}, employee=${employee}, rating=${rating})}">Export report</a>
+        </div>
+
+        <form class="audit-filters" method="get" th:action="@{/operations/ratings/employees}">
+            <label>From <input type="date" name="from" th:value="${fromDate}" required></label>
+            <label>To <input type="date" name="to" th:value="${toDate}" required></label>
+            <label>Employee
+                <select name="employee">
+                    <option value="">All employees</option>
+                    <option th:each="e : ${employeeOptions}" th:value="${e.id}" th:text="${e.fullName}"
+                            th:selected="${employee != null and employee == e.id}">Name</option>
+                </select>
+            </label>
+            <label>Rating
+                <select name="rating">
+                    <option value="">All ratings</option>
+                    <option th:each="n : ${ {5, 4, 3, 2, 1} }" th:value="${n}" th:text="${n + (n == 1 ? ' star' : ' stars')}" th:selected="${n.toString() == rating}">5 stars</option>
+                </select>
+            </label>
+            <button type="submit" class="btn-primary-btn">Apply</button>
+        </form>
+
+        <p class="msg msg-error" th:if="${notice}" th:text="${notice}">Notice</p>
+        <p class="card-sub" th:text="${r.rangeLabel}">Thu 1 Oct to Wed 7 Oct 2026</p>
+
+        <div th:replace="~{fragments/ratings :: kpis(${r})}"></div>
+        <div th:replace="~{fragments/ratings :: charts(${r})}"></div>
+
+        <div class="card-box rt-table-box">
+            <h2>Employee performance</h2>
+            <p class="card-sub">Customer feedback on closed chats · compare scores alongside the sample size. Highest average first.</p>
+            <p class="msg msg-ok" th:if="${#lists.isEmpty(r.rows)}">No ratings match these filters.</p>
+            <table class="table" th:unless="${#lists.isEmpty(r.rows)}">
+                <thead>
+                <tr><th>Employee · role</th><th>Avg. rating</th><th>Ratings</th><th>Chats</th><th>CSAT</th><th>1–2 stars</th><th>Vs prev.</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${r.rows}">
+                    <td><strong th:text="${row.name}">Zainab Jaffar</strong><br><small th:text="${row.detail}">Support Agent</small></td>
+                    <td><strong class="ops-blue" th:text="${row.average + ' / 5'}">4.8 / 5</strong></td>
+                    <td th:text="${row.responses}">15</td>
+                    <td th:text="${row.chats}">19</td>
+                    <td th:text="${row.csat}">100%</td>
+                    <td th:text="${row.low}" th:classappend="${row.low > 0} ? 'rt-amber'">0</td>
+                    <td th:text="${row.change}" th:classappend="${row.changeTone == 'up'} ? 'ops-good' : (${row.changeTone == 'down'} ? 'ops-bad')">+0.2</td>
+                    <td>
+                        <span class="badge" th:classappend="${row.needsReview} ? 'badge-locked' : 'badge-ok'" th:text="${row.status}">Successful</span>
+                        <small class="rt-sample" th:if="${row.lowSample}">Low sample</small>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p class="card-sub">CSAT = share of 4–5 star ratings · low sample = fewer than 10 ratings</p>
+        </div>
+
+        <div th:replace="~{fragments/ratings :: focus(${r})}"></div>
+
+        <p class="card-sub rt-foot">Read-only · Ratings are visible to the Operations Manager only, never to the Support Agent. No customer names or card numbers.</p>
+    </main>
+
+</div>
+</body>
+</html>

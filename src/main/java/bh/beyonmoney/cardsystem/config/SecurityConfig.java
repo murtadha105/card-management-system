@@ -25,7 +25,7 @@ public class SecurityConfig {
              .requestMatchers("/agent","/agent/**").hasRole("SUPPORT_AGENT")
              .requestMatchers("/cards", "/cards/**").hasRole("CARDS_TEAM")
              .requestMatchers("/fraud", "/fraud/**").hasRole("FRAUD_MANAGER")
-             .requestMatchers("/operations").hasRole("OPERATIONS_MANAGER")
+             .requestMatchers("/operations", "/operations/**").hasRole("OPERATIONS_MANAGER")
              .requestMatchers("/admin","/admin/**").hasRole("SYSTEM_ADMIN")
 
              .anyRequest().authenticated());   //rest pages need to login  we don't mention it!

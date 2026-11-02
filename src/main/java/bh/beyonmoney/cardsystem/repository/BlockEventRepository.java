@@ -10,4 +10,6 @@ public interface BlockEventRepository extends Repository<BlockEvent, Long> {
     BlockEvent save(BlockEvent event);
 
     List<BlockEvent> findByCardIdOrderByBlockedAtDesc(Long cardId);
+
+    List<BlockEvent> findByBlockedAtGreaterThanEqual(java.time.LocalDateTime since);
 }

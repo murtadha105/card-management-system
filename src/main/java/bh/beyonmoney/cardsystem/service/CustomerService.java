@@ -124,7 +124,8 @@ public class CustomerService {
                     .toList();
 
             auditService.logCurrentUser(AuditAction.CUSTOMER_LOOKUP,
-                    "Viewed customer " + customer.getCustomerRef());
+                    "Viewed customer " + customer.getCustomerRef(),
+                    AuditContext.of(customer.getId(), null, null, null));
 
             return new CustomerView(
                     customer.getCustomerRef(),

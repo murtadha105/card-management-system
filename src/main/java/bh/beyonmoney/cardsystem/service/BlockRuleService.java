@@ -181,7 +181,8 @@ public class BlockRuleService {
                 triggerTxId, count, totalAmount, windowMinutes));
         auditService.log(null, ActorRole.SYSTEM, AuditAction.CARD_BLOCKED_AUTO,
                 "Rule " + rule + ": card " + card.getCardRef() + " blocked after " + what + " within "
-                        + windowMinutes + " minutes, routed to " + team);
+                        + windowMinutes + " minutes, routed to " + team,
+                AuditContext.of(card.getCustomerId(), card.getId(), null, null));
         return true;
     }
 }

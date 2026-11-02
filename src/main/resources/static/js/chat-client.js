@@ -57,6 +57,12 @@
             ended = true;
             if (input) { input.disabled = true; input.placeholder = 'This chat has ended'; }
             if (sendButton) { sendButton.disabled = true; }
+            // The chat ended while the customer's page was open: load it once more so the page can offer the
+            // optional rating. A page that was already loaded as ended never reloads, so there is no loop.
+            var chatWindow = document.querySelector('.chat-window');
+            if (role === 'CUSTOMER' && chatWindow && chatWindow.getAttribute('data-ended-at-load') === 'false') {
+                setTimeout(function () { location.reload(); }, 1500);
+            }
         }
     }
 

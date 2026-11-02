@@ -1,6 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
 import bh.beyonmoney.cardsystem.chat.ChatHub;
+import bh.beyonmoney.cardsystem.service.BlockedCardService;
 import bh.beyonmoney.cardsystem.service.ChatMessageService;
 import bh.beyonmoney.cardsystem.service.ChatQueueRow;
 import bh.beyonmoney.cardsystem.service.ChatService;
@@ -34,13 +35,16 @@ public class AgentChatController {
     private final ChatMessageService messageService;
     private final ChatHub hub;
     private final RequestService requestService;
+    private final BlockedCardService blockedCardService;
 
     public AgentChatController(ChatService chatService,
                                CustomerService customerService,
                                VerifiedCustomers verifiedCustomers,
                                ChatMessageService messageService,
                                ChatHub hub,
-                               RequestService requestService) {
+                               RequestService requestService,
+                               BlockedCardService blockedCardService) {
+        this.blockedCardService = blockedCardService;
         this.chatService = chatService;
         this.customerService = customerService;
         this.verifiedCustomers = verifiedCustomers;
@@ -91,9 +95,15 @@ public class AgentChatController {
 
     @GetMapping("/agent/chats/{chatNumber}")
     public String workspace(@PathVariable String chatNumber,
+                            @RequestParam(required = false) String tab,
                             Authentication authentication,
                             HttpSession session,
                             Model model) {
+        // A link may open a given tab (for example the requests tab), unless a redirect already chose one.
+        if (tab != null && List.of("details", "verify", "customer", "requests").contains(tab)
+                && !model.containsAttribute("tab")) {
+            model.addAttribute("tab", tab);
+        }
         ChatWorkspace chat = chatService.workspace(chatNumber, authentication.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         boolean verified = verifiedCustomers.isVerified(session, "chat:" + chatNumber);
@@ -113,6 +123,29 @@ public class AgentChatController {
         model.addAttribute("requests", verified ? requestService.forCustomer(chatNumber) : List.of());
         model.addAttribute("activePage", "chats");
         return "agent-chat";
+    }
+
+    /** Why an automatically blocked card was blocked: the facts, never the rule limits. */
+    @GetMapping("/agent/chats/{chatNumber}/cards/{cardRef}/blocked")
+    public String blockedCard(@PathVariable String chatNumber,
+                              @PathVariable String cardRef,
+                              Authentication authentication,
+                              HttpSession session,
+                              Model model,
+                              RedirectAttributes redirect) {
+        redirect.addFlashAttribute("tab", "customer");
+        if (!verifiedCustomers.isVerified(session, "chat:" + chatNumber)) {
+            redirect.addFlashAttribute("cardError", "Verify the customer before viewing a card");
+            return "redirect:/agent/chats/" + chatNumber;
+        }
+        try {
+            model.addAttribute("b", blockedCardService.view(chatNumber, authentication.getName(), cardRef));
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("cardError", e.getMessage());
+            return "redirect:/agent/chats/" + chatNumber;
+        }
+        model.addAttribute("activePage", "chats");
+        return "agent-blocked-card";
     }
 
     @PostMapping("/agent/chats/{chatNumber}/end")

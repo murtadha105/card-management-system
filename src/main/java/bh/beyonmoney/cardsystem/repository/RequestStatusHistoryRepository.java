@@ -10,4 +10,8 @@ public interface RequestStatusHistoryRepository extends Repository<RequestStatus
     RequestStatusHistory save(RequestStatusHistory entry);
 
     List<RequestStatusHistory> findByRequestIdOrderByChangedAtAscIdAsc(Long requestId);
+
+    /** The moments the given requests entered a status, for the response time on the Operations dashboard. */
+    List<RequestStatusHistory> findByRequestIdInAndNewStatus(java.util.Collection<Long> requestIds,
+                                                             bh.beyonmoney.cardsystem.staff.RequestStatus newStatus);
 }

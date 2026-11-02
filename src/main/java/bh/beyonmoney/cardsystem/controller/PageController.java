@@ -84,11 +84,6 @@ public class PageController {
 
     
 
-    @GetMapping("/operations")
-    public String operations() {
-        return "operations";
-    }
-
     @GetMapping("/admin")
     public String admin(Model model) {
         model.addAttribute("staff", staffRepository.findAll());

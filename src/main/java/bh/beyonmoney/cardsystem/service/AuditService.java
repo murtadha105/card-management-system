@@ -37,6 +37,10 @@ public class AuditService {
     }
 
     public void log(Long staffId, ActorRole role, AuditAction action, String details) {
+        log(staffId, role, action, details, AuditContext.NONE);
+    }
+
+    public void log(Long staffId, ActorRole role, AuditAction action, String details, AuditContext context) {
         String ip = null;
         String device = null;
 
@@ -53,20 +57,29 @@ public class AuditService {
             details = details.substring(0, 500);
         }
 
-        auditLogRepository.save(new AuditLog(staffId, role, action, details, device, ip));
+        auditLogRepository.save(new AuditLog(staffId, role, action, details, device, ip,
+                context.customerId(), context.cardId(), context.requestId(), context.chatId()));
     }
 
     public void logAs(StaffAccount actor, AuditAction action, String details) {
-        log(actor.getId(), ActorRole.valueOf(actor.getRole().name()), action, details);
+        logAs(actor, action, details, AuditContext.NONE);
+    }
+
+    public void logAs(StaffAccount actor, AuditAction action, String details, AuditContext context) {
+        log(actor.getId(), ActorRole.valueOf(actor.getRole().name()), action, details, context);
     }
 
     public void logCurrentUser(AuditAction action, String details) {
+        logCurrentUser(action, details, AuditContext.NONE);
+    }
+
+    public void logCurrentUser(AuditAction action, String details, AuditContext context) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
             throw new IllegalStateException("No signed-in user to record this action");
         }
         StaffAccount staff = staffRepository.findByEmail(authentication.getName()).orElseThrow();
-        logAs(staff, action, details);
+        logAs(staff, action, details, context);
     }
     @Transactional(readOnly = true)
     public List<AuditLogView> recent() {

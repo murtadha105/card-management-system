@@ -18,6 +18,14 @@ public interface CardRequestRepository extends Repository<CardRequest, Long> {
 
     Optional<CardRequest> findByRequestNo(String requestNo);
 
+    /** The requests created in some chats (the ratings pages find the service of a rated chat). */
+    List<CardRequest> findByChatIdIn(java.util.Collection<Long> chatIds);
+
+    /** The Operations dashboard: requests created since a moment, and requests in some statuses (the open ones). */
+    List<CardRequest> findByCreatedAtGreaterThanEqual(java.time.LocalDateTime since);
+
+    List<CardRequest> findByStatusIn(java.util.Collection<RequestStatus> statuses);
+
     /** True while a refund request for this held payment is still open. */
     boolean existsByHeldPaymentIdAndStatusIn(Long heldPaymentId, java.util.Collection<RequestStatus> statuses);
 

@@ -117,7 +117,8 @@ public class RequestService {
                 "Created from chat " + chatNumber + ", sent to " + (team == RequestTeam.FRAUD_MANAGER ? "Fraud team" : "Cards team"));
         auditService.logAs(agent, AuditAction.REQUEST_CREATED,
                 "Request " + saved.getRequestNo() + " (" + type + ") for card " + card.getCardRef()
-                        + " sent to " + team + ", chat " + chatNumber);
+                        + " sent to " + team + ", chat " + chatNumber,
+                AuditContext.of(chat.getCustomerId(), card.getId(), saved.getId(), chat.getId()));
         return saved;
     }
 
@@ -165,7 +166,8 @@ public class RequestService {
                 "Created from chat " + chatNumber + ", sent to Cards team");
         auditService.logAs(agent, AuditAction.REQUEST_CREATED,
                 "Request " + saved.getRequestNo() + " (REFUND) for payment " + payment.getTxReference()
-                        + " sent to " + RequestTeam.CARDS_TEAM + ", chat " + chatNumber);
+                        + " sent to " + RequestTeam.CARDS_TEAM + ", chat " + chatNumber,
+                AuditContext.of(chat.getCustomerId(), card.getId(), saved.getId(), chat.getId()));
         return saved;
     }
 
@@ -329,7 +331,8 @@ public class RequestService {
         DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM HH:mm");
         auditService.logAs(me, AuditAction.REQUEST_VIEWED,
                 "Viewed request " + requestNo + " (card " + card.getCardRef() + ")"
-                        + (team == RequestTeam.FRAUD_MANAGER ? ", identity and contact details shown" : ""));
+                        + (team == RequestTeam.FRAUD_MANAGER ? ", identity and contact details shown" : ""),
+                about(request));
 
         return new RequestDetail(
                 request.getRequestNo(),
@@ -507,7 +510,7 @@ public class RequestService {
         history.record(request.getId(), RequestStatus.PENDING, RequestStatus.IN_REVIEW, staff.getId(),
                 "Opened for review");
         auditService.logAs(staff, AuditAction.REQUEST_CLAIMED,
-                "Opened request " + requestNo + " (" + request.getRequestType() + ")");
+                "Opened request " + requestNo + " (" + request.getRequestType() + ")", about(request));
         return true;
     }
 
@@ -551,7 +554,8 @@ public class RequestService {
         history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, staff.getId(),
                 amount.toPlainString() + " BHD returned to the wallet");
         auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
-                "Executed " + request.getRequestNo() + ": " + amount.toPlainString() + " BHD refunded to the wallet");
+                "Executed " + request.getRequestNo() + ": " + amount.toPlainString() + " BHD refunded to the wallet",
+                about(request));
         return "Request " + request.getRequestNo() + " was executed. " + amount.toPlainString()
                 + " BHD was returned to the customer's wallet.";
     }
@@ -597,7 +601,8 @@ public class RequestService {
         history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, staff.getId(),
                 "Card closed for good, no replacement (it was " + from + ")");
         auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
-                "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " " + from + " to CLOSED, no replacement");
+                "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " " + from + " to CLOSED, no replacement",
+                about(request));
         return "Request " + request.getRequestNo() + " was executed. The card is closed and no new card was issued.";
     }
 
@@ -619,7 +624,8 @@ public class RequestService {
         history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, staff.getId(),
                 "Card unblocked (it was " + from + ")");
         auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
-                "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " " + from + " to ACTIVE");
+                "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " " + from + " to ACTIVE",
+                about(request));
         return "Request " + request.getRequestNo() + " was executed. The card is active again.";
     }
 
@@ -664,7 +670,8 @@ public class RequestService {
                     "Card closed. The replacement waits until the wallet has " + fee.toPlainString() + " BHD");
             auditService.logAs(staff, AuditAction.REQUEST_WAITING_BALANCE,
                     "Request " + request.getRequestNo() + ": card " + card.getCardRef()
-                            + " closed, replacement waits for the fee " + fee.toPlainString() + " BHD");
+                            + " closed, replacement waits for the fee " + fee.toPlainString() + " BHD",
+                    about(request));
             return "Card closed. The replacement waits until the wallet has " + fee.toPlainString() + " BHD.";
         }
 
@@ -693,7 +700,8 @@ public class RequestService {
                         ? ", fee " + fee.toPlainString() + " BHD taken from the wallet" : ", no fee"));
         auditService.logAs(staff, AuditAction.REQUEST_EXECUTED,
                 "Executed " + request.getRequestNo() + ": card " + card.getCardRef() + " replaced by "
-                        + replacement.getCardRef() + ", fee " + fee.toPlainString() + " BHD");
+                        + replacement.getCardRef() + ", fee " + fee.toPlainString() + " BHD",
+                about(request));
         return "Request " + request.getRequestNo() + " was executed. The old card is closed and a new card was issued.";
     }
 
@@ -733,7 +741,12 @@ public class RequestService {
             throw new IllegalArgumentException("You must open this request first");
         }
         history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.REJECTED, staff.getId(), cleanReason);
-        auditService.logAs(staff, AuditAction.REQUEST_REJECTED, "Rejected " + requestNo);
+        auditService.logAs(staff, AuditAction.REQUEST_REJECTED, "Rejected " + requestNo, about(request));
+    }
+
+    /** The customer, card, request and chat a request is about, for the audit log. */
+    private AuditContext about(CardRequest request) {
+        return AuditContext.of(request.getCustomerId(), request.getCardId(), request.getId(), request.getChatId());
     }
 
     private CardRequest requestFor(String requestNo, RequestTeam team) {
@@ -770,7 +783,8 @@ public class RequestService {
             throw new IllegalArgumentException("The card status changed meanwhile. Refresh and try again");
         }
         auditService.logAs(agent, AuditAction.CARD_FROZEN,
-                "Froze card " + card.getCardRef() + " (" + reasonCode + "), chat " + chatNumber);
+                "Froze card " + card.getCardRef() + " (" + reasonCode + "), chat " + chatNumber,
+                AuditContext.of(chat.getCustomerId(), card.getId(), null, chat.getId()));
     }
 
 

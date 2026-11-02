@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Service ratings')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Operations / Service ratings</p>
+                <h1>Service ratings</h1>
+                <p class="page-sub">Monitor customer satisfaction by service, identify low ratings and prioritize improvements.</p>
+            </div>
+            <a class="btn-outline" th:href="@{/operations/ratings/services.csv(from=${fromDate}, to=${toDate}, department=${department}, service=${service}, rating=${rating})}">Export report</a>
+        </div>
+
+        <form class="audit-filters" method="get" th:action="@{/operations/ratings/services}">
+            <label>From <input type="date" name="from" th:value="${fromDate}" required></label>
+            <label>To <input type="date" name="to" th:value="${toDate}" required></label>
+            <label>Department
+                <select name="department">
+                    <option value="">All departments</option>
+                    <option th:each="d : ${ {'Cards team', 'Fraud team', 'Support'} }" th:value="${d}" th:text="${d}" th:selected="${d == department}">Cards team</option>
+                </select>
+            </label>
+            <label>Service
+                <select name="service">
+                    <option value="">All services</option>
+                    <option th:each="s : ${serviceNames}" th:value="${s}" th:text="${s}" th:selected="${s == service}">Service</option>
+                </select>
+            </label>
+            <label>Rating
+                <select name="rating">
+                    <option value="">All ratings</option>
+                    <option th:each="n : ${ {5, 4, 3, 2, 1} }" th:value="${n}" th:text="${n + (n == 1 ? ' star' : ' stars')}" th:selected="${n.toString() == rating}">5 stars</option>
+                </select>
+            </label>
+            <button type="submit" class="btn-primary-btn">Apply</button>
+        </form>
+
+        <p class="msg msg-error" th:if="${notice}" th:text="${notice}">Notice</p>
+        <p class="card-sub" th:text="${r.rangeLabel}">Thu 1 Oct to Wed 7 Oct 2026</p>
+
+        <div th:replace="~{fragments/ratings :: kpis(${r})}"></div>
+        <div th:replace="~{fragments/ratings :: charts(${r})}"></div>
+
+        <div class="card-box rt-table-box">
+            <h2>Service performance</h2>
+            <p class="card-sub">Compare ratings and response volume · target ≥ 4.5 / 5. Lowest ratings first.</p>
+            <p class="msg msg-ok" th:if="${#lists.isEmpty(r.rows)}">No ratings match these filters.</p>
+            <table class="table" th:unless="${#lists.isEmpty(r.rows)}">
+                <thead>
+                <tr><th>Service</th><th>Department</th><th>Avg. rating</th><th>Responses</th><th>CSAT</th><th>1–2 stars</th><th>Vs prev.</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${r.rows}">
+                    <td><strong th:text="${row.name}">Refund held payment</strong></td>
+                    <td th:text="${row.detail}">Cards team</td>
+                    <td><strong class="ops-blue" th:text="${row.average + ' / 5'}">4.2 / 5</strong></td>
+                    <td th:text="${row.responses}">25</td>
+                    <td th:text="${row.csat}">80%</td>
+                    <td th:text="${row.low}" th:classappend="${row.low > 0} ? 'rt-amber'">3</td>
+                    <td th:text="${row.change}" th:classappend="${row.changeTone == 'up'} ? 'ops-good' : (${row.changeTone == 'down'} ? 'ops-bad')">−0.1</td>
+                    <td><span class="badge" th:classappend="${row.needsReview} ? 'badge-locked' : 'badge-ok'" th:text="${row.status}">Needs review</span></td>
+                </tr>
+                </tbody>
+            </table>
+            <p class="card-sub">CSAT = share of 4–5 star ratings · Vs prev. = change since the previous period</p>
+        </div>
+
+        <div th:replace="~{fragments/ratings :: focus(${r})}"></div>
+
+        <p class="card-sub rt-foot">Read-only · Ratings are visible to the Operations Manager only, never to the Support Agent. No customer names or card numbers.</p>
+    </main>
+
+</div>
+</body>
+</html>

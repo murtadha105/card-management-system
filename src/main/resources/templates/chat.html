@@ -9,7 +9,8 @@
 </header>
 
 <main class="public-main">
-    <section class="chat-window" th:attr="data-chat-number=${chat.chatNumber}">
+    <section class="chat-window"
+             th:attr="data-chat-number=${chat.chatNumber}, data-ended-at-load=${chat.status.name() == 'ENDED'}">
 
         <div class="chat-head">
             <h1>Support chat</h1>
@@ -36,6 +37,28 @@
             <input type="text" id="chat-input" maxlength="1000" placeholder="Type your message"
                    th:disabled="${chat.status.name() == 'ENDED'}">
             <button type="submit" class="chat-send" th:disabled="${chat.status.name() == 'ENDED'}">Send</button>
+        </form>
+
+        <p class="chat-thanks" th:if="${thanks}" th:text="${thanks}">Thank you for your feedback.</p>
+        <p class="chat-rating-error" th:if="${ratingError}" th:text="${ratingError}">Error</p>
+
+        <form class="chat-rating" id="rating-box" th:if="${canRate}"
+              th:action="@{/chat/{n}/rating(n=${chat.chatNumber})}" method="post">
+            <h2>The chat has ended</h2>
+            <p>How was your chat? This is optional.</p>
+            <div class="star-input" role="radiogroup" aria-label="Rating from 1 to 5 stars">
+                <input type="radio" name="stars" id="star5" value="5" required><label for="star5" title="5 stars">★</label>
+                <input type="radio" name="stars" id="star4" value="4"><label for="star4" title="4 stars">★</label>
+                <input type="radio" name="stars" id="star3" value="3"><label for="star3" title="3 stars">★</label>
+                <input type="radio" name="stars" id="star2" value="2"><label for="star2" title="2 stars">★</label>
+                <input type="radio" name="stars" id="star1" value="1"><label for="star1" title="1 star">★</label>
+            </div>
+            <textarea name="comment" rows="3" maxlength="500" placeholder="Add a comment (optional)"></textarea>
+            <div class="chat-rating-actions">
+                <button type="submit" class="chat-send">Submit rating</button>
+                <button type="button" class="chat-skip" onclick="document.getElementById('rating-box').hidden = true">Skip</button>
+            </div>
+            <small>Your rating is seen by the operations manager only, not by the agent.</small>
         </form>
     </section>
 </main>

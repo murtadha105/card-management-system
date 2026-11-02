@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- The four numbers at the top of a ratings page -->
+<div th:fragment="kpis(r)" class="ops-stats">
+    <div class="ops-stat" th:each="k : ${r.kpis}">
+        <span class="ops-stat-label" th:text="${k.label}">Average rating</span>
+        <strong th:classappend="${k.tone == 'green'} ? 'ops-good' : (${k.tone == 'amber'} ? 'rt-amber' : (${k.tone == 'red'} ? 'ops-bad' : 'ops-blue'))"
+                th:text="${k.value}">4.4 / 5</strong>
+        <small th:text="${k.note}">+0.2 vs previous 7 days</small>
+    </div>
+</div>
+
+<!-- The trend line and the star distribution -->
+<div th:fragment="charts(r)" class="rt-grid">
+    <div class="card-box">
+        <h2>Average rating trend</h2>
+        <p class="card-sub" th:text="${'Daily average · compared with the previous ' + r.days + (r.days == 1 ? ' day' : ' days')}">Daily average</p>
+        <div class="ops-legend">
+            <span><i class="dot rt-dot-now"></i> This period</span>
+            <span><i class="dot rt-dot-before"></i> Previous period</span>
+            <span th:if="${r.trend.showTarget}">Target ≥ 4.5 / 5</span>
+        </div>
+        <p class="msg msg-ok" th:if="${r.responses == 0}">No ratings in this period.</p>
+        <svg class="rt-trend" th:unless="${r.responses == 0}" viewBox="0 0 640 190" preserveAspectRatio="xMidYMid meet"
+             role="img" aria-label="Average rating per day">
+            <g>
+                <th:block th:each="t : ${r.trend.yTicks}">
+                    <line x1="36" x2="626" class="rt-grid-line" th:attr="y1=${t.position}, y2=${t.position}"></line>
+                    <text x="28" text-anchor="end" class="rt-axis" th:attr="y=${t.position + 4}" th:text="${t.label}">4.0</text>
+                </th:block>
+            </g>
+            <line th:if="${r.trend.showTarget}" x1="36" x2="626" class="rt-target" th:attr="y1=${r.trend.targetY}, y2=${r.trend.targetY}"></line>
+            <polyline th:if="${r.trend.previousLine != ''}" class="rt-line-before" th:attr="points=${r.trend.previousLine}" fill="none"></polyline>
+            <polyline th:if="${r.trend.currentLine != ''}" class="rt-line-now" th:attr="points=${r.trend.currentLine}" fill="none"></polyline>
+            <circle th:each="d : ${r.trend.dots}" r="4" class="rt-point" th:attr="cx=${d.x}, cy=${d.y}"><title th:text="${d.title}">1 Oct: 4.1 / 5</title></circle>
+            <text th:each="t : ${r.trend.xTicks}" text-anchor="middle" class="rt-axis"
+                  th:attr="x=${t.position}, y=${r.trend.viewHeight - 6}" th:text="${t.label}">1 Oct</text>
+        </svg>
+    </div>
+
+    <div class="card-box">
+        <h2>Rating distribution</h2>
+        <p class="card-sub" th:text="${r.responses + ' responses · 1 = poor, 5 = excellent'}">100 responses</p>
+        <div class="rt-bar-row" th:each="b : ${r.distribution}">
+            <span class="rt-stars" th:text="${b.stars + ' ★'}">5 ★</span>
+            <div class="rt-bar-track"><div class="rt-bar-fill" th:classappend="${b.stars <= 2} ? 'rt-bar-low'" th:style="'width:' + ${b.percent} + '%'"></div></div>
+            <span class="rt-bar-count" th:text="${b.count + ' · ' + b.percent + '%'}">60 · 60%</span>
+        </div>
+        <p class="card-sub">Chats that were not rated are not counted.</p>
+    </div>
+</div>
+
+<!-- The note under the table -->
+<div th:fragment="focus(r)" th:if="${r.focusTitle != ''}" class="rt-focus">
+    <strong th:text="${r.focusTitle}">Focus area</strong>
+    <span th:text="${r.focusText}">Text</span>
+</div>
+
+</body>
+</html>
