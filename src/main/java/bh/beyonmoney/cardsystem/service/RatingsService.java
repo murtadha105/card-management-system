@@ -45,10 +45,6 @@ public class RatingsService {
     /** Fewer ratings than this make an average only a direction, not a verdict. */
     public static final int LOW_SAMPLE = 10;
 
-    private static final String CARDS = "Cards team";
-    private static final String FRAUD = "Fraud team";
-    private static final String SUPPORT = "Support";
-
     private final ChatRatingRepository ratings;
     private final ChatSessionRepository chats;
     private final CardRequestRepository requests;
@@ -68,7 +64,7 @@ public class RatingsService {
     }
 
     /** A rating with what the chat tells about it. */
-    private record Rated(int stars, LocalDate day, Long agentId, String service, String department) { }
+    private record Rated(int stars, LocalDate day, Long agentId, String service) { }
 
     // ------------------------------------------------------------------ options for the filters
 
@@ -88,10 +84,8 @@ public class RatingsService {
     // ------------------------------------------------------------------ the two pages
 
     @Transactional(readOnly = true)
-    public RatingsReport services(LocalDate from, LocalDate to, String department, String service, String rating) {
-        Predicate<Rated> filter = r -> matches(rating, r)
-                && (blank(department) || department.equals(r.department()))
-                && (blank(service) || service.equals(r.service()));
+    public RatingsReport services(LocalDate from, LocalDate to, String service, String rating) {
+        Predicate<Rated> filter = r -> matches(rating, r) && (blank(service) || service.equals(r.service()));
         Window w = new Window(from, to);
         List<Rated> current = load(w.from(), w.to()).stream().filter(filter).toList();
         List<Rated> previous = load(w.previousFrom(), w.from()).stream().filter(filter).toList();
@@ -101,7 +95,7 @@ public class RatingsService {
                 .collect(Collectors.groupingBy(Rated::service, LinkedHashMap::new, Collectors.toList()));
         for (Map.Entry<String, List<Rated>> e : byService.entrySet()) {
             List<Rated> before = previous.stream().filter(r -> r.service().equals(e.getKey())).toList();
-            rows.add(row(e.getKey(), e.getValue().get(0).department(), e.getValue(), before, 0));
+            rows.add(row(e.getKey(), "", e.getValue(), before, 0));
         }
         rows.sort(Comparator.comparingDouble((RatingsReport.Row r) -> Double.parseDouble(r.average()))
                 .thenComparing(RatingsReport.Row::name));
@@ -110,22 +104,22 @@ public class RatingsService {
         int lowTotal = (int) current.stream().filter(r -> r.stars() <= 2).count();
         long servicesWithLow = rows.stream().filter(r -> r.low() > 0).count();
         List<RatingsReport.Kpi> kpis = List.of(
-                new RatingsReport.Kpi("Average service rating", outOf5(average(current)), change(current, previous, w.days()), "blue"),
+                new RatingsReport.Kpi("Average rating", outOf5(average(current)), change(current, previous, w.days()), "blue"),
                 satisfiedKpi(current, previous),
                 new RatingsReport.Kpi("Ratings received", String.valueOf(current.size()), share(current.size(), ended, "ended chats"), "blue"),
                 new RatingsReport.Kpi("Low ratings · 1–2 stars", String.valueOf(lowTotal),
-                        percent(lowTotal, current.size()) + "% of responses · " + servicesWithLow + " services", "amber"));
+                        percent(lowTotal, current.size()) + "% of responses · " + servicesWithLow + " topics", "amber"));
 
         String focusTitle = "";
         String focusText = "";
         RatingsReport.Row worst = rows.stream().filter(RatingsReport.Row::needsReview).findFirst().orElse(null);
         if (worst != null) {
             focusTitle = "Focus area · " + worst.name();
-            focusText = (lowTotal > 0 ? worst.low() + " of " + lowTotal + " low ratings came from this service. " : "")
-                    + "Average rating " + movement(worst) + "; review how this service is handled.";
+            focusText = (lowTotal > 0 ? worst.low() + " of " + lowTotal + " low ratings came from this topic. " : "")
+                    + "Average rating " + movement(worst) + "; review how these chats are handled.";
         } else if (!rows.isEmpty()) {
             focusTitle = "On target";
-            focusText = "Every service is at or above the " + TARGET + " target.";
+            focusText = "Every topic is at or above the " + TARGET + " target.";
         }
         return report(w, current, previous, kpis, rows, focusTitle, focusText);
     }
@@ -213,7 +207,7 @@ public class RatingsService {
         Set<Long> chatIds = found.stream().map(ChatRating::getChatId).collect(Collectors.toSet());
         Map<Long, ChatSession> chatById = chats.findByIdIn(chatIds).stream()
                 .collect(Collectors.toMap(ChatSession::getId, c -> c));
-        Map<Long, String[]> serviceByChat = serviceByChat(chatIds);
+        Map<Long, String> serviceByChat = serviceByChat(chatIds);
 
         List<Rated> rated = new ArrayList<>();
         for (ChatRating r : found) {
@@ -221,17 +215,17 @@ public class RatingsService {
             if (chat == null || r.getRatedAt() == null) {
                 continue;
             }
-            String[] service = serviceByChat.get(r.getChatId());
-            rated.add(new Rated(r.getStars(), r.getRatedAt().toLocalDate(), chat.getAgentId(), service[0], service[1]));
+            rated.add(new Rated(r.getStars(), r.getRatedAt().toLocalDate(), chat.getAgentId(), serviceByChat.get(r.getChatId())));
         }
         return rated;
     }
 
     /**
-     * The service of each chat: the type of the request made in it, an emergency freeze when the agent only
-     * froze a card, and a general inquiry otherwise. Returns [service, department] for every chat id.
+     * The topic of each chat: the type of the request made in it, an emergency freeze when the agent only
+     * froze a card, and a general inquiry otherwise. The customer rates the chat with the agent, so the topic
+     * says what the chat was about, not which department worked behind the scenes.
      */
-    private Map<Long, String[]> serviceByChat(Set<Long> chatIds) {
+    private Map<Long, String> serviceByChat(Set<Long> chatIds) {
         Map<Long, CardRequest> latest = new HashMap<>();
         for (CardRequest r : requests.findByChatIdIn(chatIds)) {
             latest.merge(r.getChatId(), r, (a, b) -> b.getCreatedAt() != null && a.getCreatedAt() != null
@@ -240,21 +234,19 @@ public class RatingsService {
         Set<Long> frozen = new HashSet<>();
         auditLog.findByActionAndChatIdIn(AuditAction.CARD_FROZEN.name(), chatIds).forEach(a -> frozen.add(a.getChatId()));
 
-        Map<Long, String[]> result = new HashMap<>();
+        Map<Long, String> result = new HashMap<>();
         for (Long id : chatIds) {
             CardRequest request = latest.get(id);
             if (request != null) {
                 result.put(id, switch (request.getRequestType()) {
-                    case REFUND -> new String[]{"Refund held payment", CARDS};
-                    case CLOSE_REPLACE -> new String[]{"Close and replace",
-                            request.getOwnerTeam() == RequestTeam.FRAUD_MANAGER ? FRAUD : CARDS};
-                    case UNBLOCK -> request.getOwnerTeam() == RequestTeam.FRAUD_MANAGER
-                            ? new String[]{"Unblock card", FRAUD} : new String[]{"Unblock PIN", CARDS};
+                    case REFUND -> "Refund held payment";
+                    case CLOSE_REPLACE -> "Close and replace";
+                    case UNBLOCK -> request.getOwnerTeam() == RequestTeam.FRAUD_MANAGER ? "Unblock card" : "Unblock PIN";
                 });
             } else if (frozen.contains(id)) {
-                result.put(id, new String[]{"Emergency freeze", SUPPORT});
+                result.put(id, "Emergency freeze");
             } else {
-                result.put(id, new String[]{"General inquiry", SUPPORT});
+                result.put(id, "General inquiry");
             }
         }
         return result;

@@ -17,7 +17,6 @@
         <a th:href="@{/admin}" th:classappend="${activePage == 'staff'} ? 'active'">Staff accounts</a>
         <a th:href="@{/admin/settings}" th:classappend="${activePage == 'settings'} ? 'active'">Rules &amp; limits</a>
         <a th:href="@{/admin/audit}" th:classappend="${activePage == 'audit'} ? 'active'">Audit log</a>
-        <a th:href="@{/admin/simulator}" th:classappend="${activePage == 'simulator'} ? 'active'">Simulator</a>
         <a th:href="@{/admin/requests}" th:classappend="${activePage == 'requests'} ? 'active'">Access requests
             <span class="nav-count" th:if="${pendingRequests != null and pendingRequests > 0}"
                   th:text="${pendingRequests}">2</span>
@@ -60,7 +59,7 @@
     <nav>
         <a th:href="@{/operations}" th:classappend="${activePage == 'dashboard'} ? 'active'">Dashboard</a>
         <a th:href="@{/operations/audit}" th:classappend="${activePage == 'audit'} ? 'active'">Audit log</a>
-        <a th:href="@{/operations/ratings/services}" th:classappend="${activePage == 'service-ratings'} ? 'active'">Service ratings</a>
+        <a th:href="@{/operations/ratings/services}" th:classappend="${activePage == 'service-ratings'} ? 'active'">Ratings by topic</a>
         <a th:href="@{/operations/ratings/employees}" th:classappend="${activePage == 'employee-ratings'} ? 'active'">Employee ratings</a>
     </nav>
     <div class="sidebar-user">

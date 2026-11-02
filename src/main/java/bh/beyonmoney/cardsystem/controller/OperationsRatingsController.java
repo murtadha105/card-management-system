@@ -27,15 +27,13 @@ public class OperationsRatingsController {
     @GetMapping("/operations/ratings/services")
     public String services(@RequestParam(required = false) String from,
                            @RequestParam(required = false) String to,
-                           @RequestParam(required = false) String department,
                            @RequestParam(required = false) String service,
                            @RequestParam(required = false) String rating,
                            Model model) {
         LocalDate[] range = range(from, to, model);
-        model.addAttribute("r", ratingsService.services(range[0], range[1], department, service, rating));
+        model.addAttribute("r", ratingsService.services(range[0], range[1], service, rating));
         model.addAttribute("fromDate", range[0]);
         model.addAttribute("toDate", range[1]);
-        model.addAttribute("department", department == null ? "" : department);
         model.addAttribute("service", service == null ? "" : service);
         model.addAttribute("rating", rating == null ? "" : rating);
         model.addAttribute("serviceNames", ratingsService.serviceNames());
@@ -63,11 +61,10 @@ public class OperationsRatingsController {
     @GetMapping("/operations/ratings/services.csv")
     public ResponseEntity<byte[]> servicesCsv(@RequestParam(required = false) String from,
                                               @RequestParam(required = false) String to,
-                                              @RequestParam(required = false) String department,
                                               @RequestParam(required = false) String service,
                                               @RequestParam(required = false) String rating) {
         LocalDate[] range = range(from, to, null);
-        return csv("service-ratings", ratingsService.csv(ratingsService.services(range[0], range[1], department, service, rating)));
+        return csv("service-ratings", ratingsService.csv(ratingsService.services(range[0], range[1], service, rating)));
     }
 
     @GetMapping("/operations/ratings/employees.csv")

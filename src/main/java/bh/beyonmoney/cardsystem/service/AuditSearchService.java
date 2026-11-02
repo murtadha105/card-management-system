@@ -34,6 +34,8 @@ import java.util.regex.Pattern;
 public class AuditSearchService {
 
     public static final int LIMIT = 200;
+    /** The staff filter value that means "the system": the actions nobody did by hand. */
+    public static final long SYSTEM = -1L;
     private static final Pattern CARD_REF = Pattern.compile("(?i)CRD-\\d+");
     private static final Pattern CUSTOMER_REF = Pattern.compile("\\d{12}");
 
@@ -54,10 +56,12 @@ public class AuditSearchService {
 
     @Transactional(readOnly = true)
     public List<AuditSearchResult.StaffOption> staffOptions() {
-        return staff.findAll().stream()
+        List<AuditSearchResult.StaffOption> options = new ArrayList<>(staff.findAll().stream()
                 .sorted(Comparator.comparing(StaffAccount::getFullName, String.CASE_INSENSITIVE_ORDER))
                 .map(s -> new AuditSearchResult.StaffOption(s.getId(), s.getFullName()))
-                .toList();
+                .toList());
+        options.add(new AuditSearchResult.StaffOption(SYSTEM, "System (automatic actions)"));
+        return options;
     }
 
     /**
@@ -95,12 +99,17 @@ public class AuditSearchService {
             }
         }
 
+        // The staff filter is a member of staff, nobody (all), or the system itself (the automatic actions).
+        boolean systemOnly = staffId != null && staffId == SYSTEM;
+        boolean allStaff = staffId == null || systemOnly;
+
         // One more row than the limit is read, to know whether the list was cut.
         List<AuditLog> found = auditLog.search(from.atStartOfDay(), to.plusDays(1).atStartOfDay(),
-                staffId == null, staffId == null ? 0L : staffId,
+                allStaff, allStaff ? 0L : staffId,
                 allActions, allActions ? "" : action,
                 customerId == null, customerId == null ? 0L : customerId,
                 cardId == null, cardId == null ? 0L : cardId,
+                systemOnly,
                 PageRequest.of(0, LIMIT + 1));
         boolean cut = found.size() > LIMIT;
         return new AuditSearchResult(rows(cut ? found.subList(0, LIMIT) : found), "", cut);
@@ -129,10 +138,31 @@ public class AuditSearchService {
                     e.getCreatedAt() == null ? "" : e.getCreatedAt().format(date),
                     actor, roleLabel(e.getStaffRole()), e.getAction(), customer, card,
                     e.getDetails() == null ? "" : e.getDetails(),
-                    e.getDevice() == null ? "—" : e.getDevice(),
+                    deviceLabel(e.getDevice()),
                     e.getIpAddress() == null ? "—" : e.getIpAddress()));
         }
         return rows;
+    }
+
+    /**
+     * A short name for the browser text saved with the line, such as "Chrome on Windows". The full text is long
+     * and unreadable. When the browser cannot be recognised (the saved text is cut at 100 characters) the
+     * first characters are shown.
+     */
+    static String deviceLabel(String text) {
+        if (text == null || text.isBlank()) {
+            return "—";
+        }
+        String browser = text.contains("Edg/") ? "Edge" : text.contains("OPR/") ? "Opera"
+                : text.contains("Chrome/") ? "Chrome" : text.contains("Firefox/") ? "Firefox"
+                : text.contains("Safari/") ? "Safari" : null;
+        String system = text.contains("Windows") ? "Windows" : text.contains("Android") ? "Android"
+                : text.contains("iPhone") || text.contains("iPad") ? "iOS" : text.contains("Mac OS") ? "macOS"
+                : text.contains("Linux") ? "Linux" : null;
+        if (browser == null && system == null) {
+            return text.length() > 28 ? text.substring(0, 28) + "…" : text;
+        }
+        return (browser == null ? "Browser" : browser) + (system == null ? "" : " on " + system);
     }
 
     /** SUPPORT_AGENT becomes "Support agent". */

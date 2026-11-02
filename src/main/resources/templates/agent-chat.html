@@ -50,6 +50,19 @@
 
                 <p class="msg msg-error" th:if="${chat.status != 'ACTIVE'}">This chat has ended. You can read it, but you cannot reply or change anything.</p>
 
+                <div class="quick-replies" id="quick-replies" th:if="${chat.status == 'ACTIVE'}"
+                     th:attr="data-customer=${chat.typedName}, data-agent=${agentFirstName}">
+                    <div class="qr-head">
+                        <strong>Quick replies</strong>
+                        <small>Click one to fill the box. You can edit it before sending.</small>
+                        <button type="button" class="qr-toggle" id="qr-toggle" aria-expanded="true">Hide</button>
+                    </div>
+                    <div id="qr-body">
+                        <div class="qr-groups" id="qr-groups"></div>
+                        <div class="qr-list" id="qr-list"></div>
+                    </div>
+                </div>
+
                 <form class="chat-bar" id="chat-form" autocomplete="off" th:if="${chat.status == 'ACTIVE'}">
                     <button type="button" class="chat-attach" disabled>Attach</button>
                     <input type="text" id="chat-input" maxlength="1000" placeholder="Type a message to the customer...">
@@ -463,6 +476,7 @@
 </script>
 
 <script th:src="@{/js/chat-client.js}"></script>
+<script th:src="@{/js/quick-replies.js}"></script>
 <script>
     (function () {
         var workspace = document.querySelector('.workspace');

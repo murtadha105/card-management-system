@@ -22,6 +22,7 @@ public interface AuditLogRepository extends Repository<AuditLog, Long> {
             + "and (:allActions = true or a.action = :action) "
             + "and (:allCustomers = true or a.customerId = :customerId) "
             + "and (:allCards = true or a.cardId = :cardId) "
+            + "and (:onlySystem = false or a.staffId is null) "
             + "order by a.id desc")
     List<AuditLog> search(@org.springframework.data.repository.query.Param("from") java.time.LocalDateTime from,
                           @org.springframework.data.repository.query.Param("to") java.time.LocalDateTime to,
@@ -33,6 +34,7 @@ public interface AuditLogRepository extends Repository<AuditLog, Long> {
                           @org.springframework.data.repository.query.Param("customerId") Long customerId,
                           @org.springframework.data.repository.query.Param("allCards") boolean allCards,
                           @org.springframework.data.repository.query.Param("cardId") Long cardId,
+                          @org.springframework.data.repository.query.Param("onlySystem") boolean onlySystem,
                           org.springframework.data.domain.Pageable page);
 
     /** The lines of one action that belong to some chats (the ratings pages find the emergency freezes). */

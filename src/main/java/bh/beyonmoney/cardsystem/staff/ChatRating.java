@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.staff;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -16,6 +18,8 @@ public class ChatRating {
     @Column(name = "chat_id", nullable = false)
     private Long chatId;
 
+    /** The column is TINYINT (1 to 5), so Hibernate must read it as one, even though the field is an int. */
+    @JdbcTypeCode(SqlTypes.TINYINT)
     @Column(name = "stars", nullable = false)
     private int stars;
 

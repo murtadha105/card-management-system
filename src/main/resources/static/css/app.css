@@ -1918,3 +1918,38 @@ a.btn-outline-link {
 .rt-focus { display: flex; flex-direction: column; gap: 4px; background: #fdf4dd; border: 1px solid #f3dfa6; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; font-size: 14px; }
 .rt-foot { margin-top: 8px; }
 @media (max-width: 900px) { .rt-grid { grid-template-columns: 1fr; } }
+
+/* Quick replies of the support agent */
+.quick-replies {
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    background: #fafbfd;
+}
+.qr-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.qr-head strong { font-size: 13px; }
+.qr-head small { color: var(--subtle); font-size: 12px; flex: 1; }
+.qr-toggle { background: none; border: none; color: var(--primary); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+.qr-groups { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.qr-tab {
+    border: 1px solid var(--border); background: var(--white); border-radius: 99px;
+    padding: 4px 12px; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer;
+}
+.qr-tab-active { background: #e8f0fe; border-color: #c4d6fb; color: var(--primary); }
+.qr-list { display: flex; flex-direction: column; gap: 6px; max-height: 118px; overflow-y: auto; }
+.qr-item {
+    text-align: left; border: 1px solid var(--border); background: var(--white); border-radius: 8px;
+    padding: 7px 10px; font: inherit; font-size: 12.5px; line-height: 1.35; cursor: pointer; color: var(--ink);
+}
+.qr-item:hover { border-color: var(--primary); background: #f5f8ff; }
+[hidden] { display: none !important; }
+
+/* Audit log of the Operations Manager: accounts under their departments, and a table that never gets cut */
+.audit-section { margin-bottom: 26px; }
+.audit-scroll { overflow-x: auto; }
+.audit-table { min-width: 880px; }
+.audit-table td { word-break: break-word; }
+.audit-table td:nth-child(5) { min-width: 220px; }
+.audit-section .table { table-layout: fixed; }
+.audit-section .table th:nth-child(1) { width: 34%; }
+.audit-section .table th:nth-child(2) { width: 46%; }
+.audit-section .table th:nth-child(3) { width: 20%; }

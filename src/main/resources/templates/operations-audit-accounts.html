@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Audit log')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Operations / Audit log</p>
+                <h1>Audit log</h1>
+                <p class="page-sub">
+                    Read-only oversight. Choose an account to see everything it did, or search all activity.
+                    Entries cannot be edited or deleted.
+                </p>
+            </div>
+            <a class="btn-primary" th:href="@{/operations/audit/search}">Search all activity</a>
+        </div>
+
+        <div th:each="s : ${sections}" class="audit-section">
+            <h2 class="section-title" th:text="${s.title + ' (' + #lists.size(s.rows) + ')'}">Support Agent (3)</h2>
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Account</th>
+                    <th>Last activity</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${s.rows}">
+                    <td><strong th:text="${row.fullName}">Name</strong></td>
+                    <td th:text="${row.lastActivity}">No activity yet</td>
+                    <td><a class="btn-light"
+                           th:href="@{/operations/audit/search(from=${wideFrom}, to=${today}, staff=${row.staffId})}">View audit logs</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="audit-section">
+            <h2 class="section-title">System</h2>
+            <table class="table">
+                <thead>
+                <tr><th>Account</th><th>Last activity</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td><strong>System</strong><br><small>Automatic actions</small></td>
+                    <td>Account locks, card blocks, payment returns and other automatic actions</td>
+                    <td><a class="btn-light"
+                           th:href="@{/operations/audit/search(from=${wideFrom}, to=${today}, staff=${systemFilter})}">View audit logs</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+</div>
+</body>
+</html>

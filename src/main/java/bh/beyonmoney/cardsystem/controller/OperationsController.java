@@ -1,6 +1,9 @@
 package bh.beyonmoney.cardsystem.controller;
 
 import bh.beyonmoney.cardsystem.service.AuditSearchService;
+import bh.beyonmoney.cardsystem.service.AuditService;
+import bh.beyonmoney.cardsystem.service.StaffAuditRow;
+import bh.beyonmoney.cardsystem.staff.Role;
 import bh.beyonmoney.cardsystem.service.OperationsPeriod;
 import bh.beyonmoney.cardsystem.service.OperationsService;
 import bh.beyonmoney.cardsystem.staff.AuditAction;
@@ -11,6 +14,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** The Operations Manager's pages. They only read: there is no button that changes a request. */
 @Controller
@@ -18,10 +25,14 @@ public class OperationsController {
 
     private final OperationsService operationsService;
     private final AuditSearchService auditSearchService;
+    private final AuditService auditService;
 
-    public OperationsController(OperationsService operationsService, AuditSearchService auditSearchService) {
+    public OperationsController(OperationsService operationsService,
+                                AuditSearchService auditSearchService,
+                                AuditService auditService) {
         this.operationsService = operationsService;
         this.auditSearchService = auditSearchService;
+        this.auditService = auditService;
     }
 
     @GetMapping("/operations")
@@ -33,8 +44,37 @@ public class OperationsController {
         return "operations";
     }
 
-    /** The audit log for oversight: read-only, filtered by date, staff member, action and customer or card. */
+    /** One department of the audit landing page: its name and the employees in it, one line each. */
+    public record Section(String title, List<StaffAuditRow> rows) { }
+
+    /** The audit log landing page, like the System Admin's: every account on its own line, under its department. */
     @GetMapping("/operations/audit")
+    public String auditAccounts(Model model) {
+        Map<String, List<StaffAuditRow>> byRole = new LinkedHashMap<>();
+        for (Role role : List.of(Role.SUPPORT_AGENT, Role.CARDS_TEAM, Role.FRAUD_MANAGER,
+                Role.OPERATIONS_MANAGER, Role.SYSTEM_ADMIN)) {
+            byRole.put(role.name(), new ArrayList<>());
+        }
+        for (StaffAuditRow row : auditService.staffOverview()) {
+            byRole.computeIfAbsent(row.role(), key -> new ArrayList<>()).add(row);
+        }
+        List<Section> sections = new ArrayList<>();
+        byRole.forEach((role, rows) -> {
+            if (!rows.isEmpty()) {
+                sections.add(new Section(Role.valueOf(role).getLabel(), rows));
+            }
+        });
+        model.addAttribute("sections", sections);
+        // The links of this page look back a year, so an account's whole history is there.
+        model.addAttribute("wideFrom", LocalDate.now().minusDays(365));
+        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("systemFilter", AuditSearchService.SYSTEM);
+        model.addAttribute("activePage", "audit");
+        return "operations-audit-accounts";
+    }
+
+    /** The audit log for oversight: read-only, filtered by date, staff member, action and customer or card. */
+    @GetMapping("/operations/audit/search")
     public String audit(@RequestParam(required = false) String from,
                         @RequestParam(required = false) String to,
                         @RequestParam(required = false) Long staff,

@@ -9,15 +9,16 @@
     <main class="content">
         <div class="page-head">
             <div>
-                <p class="breadcrumb">Operations / Audit log</p>
-                <h1>Audit log</h1>
+                <p class="breadcrumb"><a th:href="@{/operations/audit}">Audit log</a> / Search</p>
+                <h1>Audit log search</h1>
                 <p class="page-sub">
                     Read-only oversight. The person who reviews actions is not the person who runs the system.
                 </p>
             </div>
+            <a class="btn-light" th:href="@{/operations/audit}">Back to accounts</a>
         </div>
 
-        <form class="audit-filters" method="get" th:action="@{/operations/audit}">
+        <form class="audit-filters" method="get" th:action="@{/operations/audit/search}">
             <label>From
                 <input type="date" name="from" th:value="${fromDate}" required>
             </label>
@@ -48,7 +49,8 @@
         <p class="msg msg-ok" th:if="${result.notice == '' and #lists.isEmpty(result.rows)}">No actions match these filters.</p>
         <p class="msg msg-ok" th:if="${result.cut}" th:text="${'Showing the latest ' + limit + ' actions. Narrow the dates to see fewer.'}">Cut</p>
 
-        <table class="table audit-table" th:unless="${#lists.isEmpty(result.rows)}">
+        <div class="audit-scroll" th:unless="${#lists.isEmpty(result.rows)}">
+        <table class="table audit-table">
             <thead>
             <tr>
                 <th>Time</th>
@@ -70,6 +72,7 @@
             </tr>
             </tbody>
         </table>
+        </div>
 
         <p class="card-sub audit-foot">
             Append-only: protected by a database rule. No secrets, passwords or full card numbers are ever logged.
