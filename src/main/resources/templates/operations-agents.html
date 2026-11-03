@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Agent activity')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Operations / Agent activity</p>
+                <h1>Agent activity</h1>
+                <p class="page-sub">Read-only. Every chat you open is written to the audit log. Identity documents and full card numbers are not shown.</p>
+            </div>
+        </div>
+
+        <form class="audit-filters" method="get" th:action="@{/operations/agents}">
+            <label>From <input type="date" name="from" th:value="${fromDate}" required></label>
+            <label>To <input type="date" name="to" th:value="${toDate}" required></label>
+            <button type="submit" class="btn-primary-btn">Apply</button>
+        </form>
+
+        <p class="msg msg-error" th:if="${notice}" th:text="${notice}">Notice</p>
+        <p class="card-sub" th:text="${o.rangeLabel}">Thu 1 Oct to Wed 7 Oct 2026</p>
+
+        <div class="ag-grid">
+            <div class="card-box">
+                <h2>Support agents</h2>
+                <p class="msg msg-ok" th:if="${#lists.isEmpty(o.agents)}">There are no support agents yet.</p>
+                <a class="ag-item" th:each="a : ${o.agents}"
+                   th:classappend="${a.id == o.selectedId} ? 'ag-item-active'"
+                   th:href="@{/operations/agents(from=${fromDate}, to=${toDate}, agent=${a.id})}">
+                    <strong th:text="${a.name}">Hussain Ali</strong>
+                    <small th:text="${a.chats + (a.chats == 1 ? ' chat' : ' chats') + ' · ' + a.requests + (a.requests == 1 ? ' request' : ' requests') + ' · ' + a.rating}">14 chats · 5 requests · rating 4.6</small>
+                </a>
+            </div>
+
+            <div class="card-box" th:if="${o.selectedName != null}">
+                <h2><span th:text="${o.selectedName}">Hussain Ali</span> · finished chats (read-only)</h2>
+                <p class="msg msg-ok" th:if="${#lists.isEmpty(o.chats)}">No finished chats in these dates.</p>
+                <div class="ag-item ag-chat" th:each="c : ${o.chats}">
+                    <div>
+                        <strong th:text="${c.chatNumber + ' · ' + c.customer}">CH-0000000000 · Jassim Al-Mahmood</strong>
+                        <small th:text="${c.topic + ' · ' + c.requestNos + ' · ' + c.rating + ' · ' + c.endedAt}">Unblock card · REQ-2041 · rating 5 / 5</small>
+                    </div>
+                    <a th:href="@{/operations/agents/chat/{n}(n=${c.chatNumber})}">Open chat</a>
+                </div>
+                <p class="card-sub" th:if="${#lists.size(o.chats) >= 50}">Only the newest 50 chats are listed.</p>
+                <p class="card-sub">Ratings are visible to the Operations Manager only, never to the Support Agent.</p>
+            </div>
+        </div>
+    </main>
+
+</div>
+</body>
+</html>

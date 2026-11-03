@@ -26,7 +26,6 @@ public class SettingsService {
             "login_lock_minutes", new int[]{1, 1440},
             "invite_link_hours", new int[]{1, 168},
             "reset_link_minutes", new int[]{1, 1440},
-            "max_upload_mb", new int[]{1, 50},
             "duplicate_payment_seconds", new int[]{5, 300});
 
     private final RuleSettingRepository rules;

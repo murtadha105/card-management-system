@@ -56,29 +56,6 @@ public class BlockRuleService {
         this.auditService = auditService;
     }
 
-    /** Wrong PIN attempts of this card inside the R1 window (shown by the simulator). */
-    @Transactional(readOnly = true)
-    public int wrongPinsInWindow(String cardRef) {
-        Card card = cardRepository.findByCardRef(cardRef)
-                .orElseThrow(() -> new IllegalArgumentException("Card not found"));
-        RuleSetting rule = ruleSettingRepository.findByRuleCode(RuleCode.R1).orElseThrow();
-        LocalDateTime windowStart = LocalDateTime.now().minusMinutes(rule.getWindowMinutes());
-        return (int) pinAttemptRepository.countByCardIdAndCorrectFalseAndAttemptedAtAfter(card.getId(), windowStart);
-    }
-
-    /** Demo only: unblock the card and forget its PIN attempts so the demo can start again. */
-    @Transactional
-    public void resetForDemo(String cardRef) {
-        Card card = cardRepository.findByCardRef(cardRef)
-                .orElseThrow(() -> new IllegalArgumentException("Card not found"));
-        if (card.getStatus() == CardStatus.BLOCKED_PIN || card.getStatus() == CardStatus.BLOCKED_FRAUD) {
-            cardRepository.changeStatus(card.getId(), card.getStatus().name(), CardStatus.ACTIVE.name());
-        }
-        pinAttemptRepository.deleteByCardId(card.getId());
-        auditService.logCurrentUser(AuditAction.SIMULATOR_RESET,
-                "Reset card " + card.getCardRef() + " for the demo");
-    }
-
     /** R1: called when the ATM (or the simulator) reports the result of a PIN attempt. */
     @Transactional
     public PinCheckResult recordPinAttempt(String cardRef, boolean correct) {

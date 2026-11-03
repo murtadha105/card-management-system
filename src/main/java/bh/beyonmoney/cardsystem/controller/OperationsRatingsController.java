@@ -1,6 +1,5 @@
 package bh.beyonmoney.cardsystem.controller;
 
-import bh.beyonmoney.cardsystem.service.RatingsReport;
 import bh.beyonmoney.cardsystem.service.RatingsService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

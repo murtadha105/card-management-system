@@ -1,4 +1,5 @@
 package bh.beyonmoney.cardsystem.config;
+
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
 import bh.beyonmoney.cardsystem.staff.AuditAction;
 import org.springframework.security.authentication.DisabledException;
@@ -11,7 +12,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import bh.beyonmoney.cardsystem.staff.AccountStatus;
 import bh.beyonmoney.cardsystem.service.AuditService;
-import bh.beyonmoney.cardsystem.staff.AuditAction;
 
 @Configuration
 public class SecurityConfig {
@@ -21,7 +21,7 @@ public class SecurityConfig {
  }
  @Bean//httpSecurity comes from the spring it is fixed like board to write the rules
  public SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountRepository staffRepository, AuditService auditService)throws Exception {
-     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/js/**","/images/**","/set-password","/forgot-password","/account-locked","/chat/**","/atm","/atm/**","/shop","/shop/**").permitAll()
+     http.authorizeHttpRequests(auth ->auth.requestMatchers("/login","/css/**","/js/**","/images/**","/set-password","/forgot-password","/account-locked","/chat/**","/atm","/atm/**","/shop","/shop/**","/request-status","/request-status/**","/error").permitAll()
              .requestMatchers("/agent","/agent/**").hasRole("SUPPORT_AGENT")
              .requestMatchers("/cards", "/cards/**").hasRole("CARDS_TEAM")
              .requestMatchers("/fraud", "/fraud/**").hasRole("FRAUD_MANAGER")

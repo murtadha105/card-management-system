@@ -46,6 +46,10 @@ public class ChatSession {
     @Column(name = "started_at", insertable = false, updatable = false)
     private LocalDateTime startedAt;
 
+    /** The fingerprint (SHA-256) of the secret key given to the customer's browser. The key itself is never stored. */
+    @Column(name = "access_key_hash", length = 64)
+    private String accessKeyHash;
+
     @Column(name = "accepted_at")
     private LocalDateTime acceptedAt;
 
@@ -62,6 +66,9 @@ public class ChatSession {
         this.topic = topic;
         this.recordFound = customerId != null;
     }
+
+    public String getAccessKeyHash() { return accessKeyHash; }
+    public void setAccessKeyHash(String accessKeyHash) { this.accessKeyHash = accessKeyHash; }
 
     public Long getId() { return id; }
     public String getChatNumber() { return chatNumber; }

@@ -10,14 +10,14 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-public class StaffManagmentService {
+public class StaffManagementService {
 
     private final StaffAccountRepository repository;
     private final PasswordEncoder encoder;
     private final TokenService tokenService;
     private final AuditService auditService;
 
-    public StaffManagmentService(StaffAccountRepository repository, PasswordEncoder encoder, TokenService tokenService, AuditService auditService)
+    public StaffManagementService(StaffAccountRepository repository, PasswordEncoder encoder, TokenService tokenService, AuditService auditService)
     {
         this.repository = repository;
         this.encoder = encoder;

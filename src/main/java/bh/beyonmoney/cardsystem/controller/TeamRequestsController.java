@@ -1,5 +1,6 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import bh.beyonmoney.cardsystem.service.RequestNoticeService;
 import bh.beyonmoney.cardsystem.service.RequestService;
 import bh.beyonmoney.cardsystem.staff.RequestTeam;
 import org.springframework.http.HttpStatus;
@@ -21,8 +22,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class TeamRequestsController {
 
     private final RequestService requestService;
+    private final RequestNoticeService noticeService;
 
-    public TeamRequestsController(RequestService requestService) {
+    public TeamRequestsController(RequestService requestService, RequestNoticeService noticeService) {
+        this.noticeService = noticeService;
         this.requestService = requestService;
     }
 
@@ -80,6 +83,7 @@ public class TeamRequestsController {
         try {
             redirect.addFlashAttribute("ok",
                     requestService.execute(requestNo, team, authentication.getName(), action, category));
+            noticeService.tellCustomer(requestNo);
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -95,6 +99,7 @@ public class TeamRequestsController {
         try {
             requestService.reject(requestNo, team, authentication.getName(), reason);
             redirect.addFlashAttribute("ok", "Request " + requestNo + " was rejected");
+            noticeService.tellCustomer(requestNo);
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
             return "redirect:" + basePath(team) + "/requests/" + requestNo;

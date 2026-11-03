@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Start a chat')}"></head>
+<head th:replace="~{fragments/layout :: head('Card Support')}"></head>
 <body class="public-body">
 
 <header class="public-header">
@@ -9,47 +9,75 @@
 </header>
 
 <main class="public-main">
-    <form class="start-card" th:action="@{/chat/start}" method="post">
-        <h1>Before we start: your details</h1>
-        <p class="start-intro">
-            Please fill in this form to start the chat. An agent will confirm your identity before talking about your cards.
-        </p>
+    <div class="start-card start-wide">
 
-        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <!-- Before any chat: the customer chooses to start a chat, or to follow a request already made -->
+        <div class="cs-switch cs-switch-flat" id="cs-switch" role="tablist" aria-label="Start a chat or check a request"
+             th:attr="data-active=${startTab}">
+            <span class="cs-indicator" aria-hidden="true"></span>
+            <button type="button" class="cs-tab" role="tab" id="tab-start" data-tab="start" aria-controls="pane-start"
+                    th:attr="aria-selected=${startTab == 'start'}">Start a chat</button>
+            <button type="button" class="cs-tab" role="tab" id="tab-status" data-tab="status" aria-controls="pane-status"
+                    th:attr="aria-selected=${startTab == 'status'}">Request status
+                <span class="cs-count" th:if="${statusRequests != null and !#lists.isEmpty(statusRequests)}"
+                      th:text="${#lists.size(statusRequests)}">2</span></button>
+        </div>
 
-        <label for="name">Full name (required)
-            <input id="name" name="name" type="text" maxlength="100" autocomplete="off" required>
-        </label>
+        <div class="cs-panes cs-free">
+            <!-- Tab 1: details first, then the chat -->
+            <div class="cs-pane" id="pane-start" data-pane="start" role="tabpanel" aria-labelledby="tab-start"
+                 th:classappend="${startTab == 'start'} ? 'cs-active'">
+                <form th:action="@{/chat/start}" method="post">
+                    <h1>Before we start: your details</h1>
+                    <p class="start-intro">
+                        Please fill in this form to start the chat. An agent will confirm your identity before talking about your cards.
+                    </p>
 
-        <label for="cpr">CPR number (required)
-            <input id="cpr" name="cpr" type="text" inputmode="numeric" maxlength="9"
-                   placeholder="9 digits" autocomplete="off" required>
-        </label>
+                    <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
 
-        <label for="phone">Mobile phone (required)
-            <input id="phone" name="phone" type="tel" maxlength="16"
-                   placeholder="8 digits" autocomplete="off" required>
-        </label>
+                    <label for="name">Full name (required)
+                        <input id="name" name="name" type="text" maxlength="100" autocomplete="off" required>
+                    </label>
 
-        <label for="topic">What do you need help with? (optional)
-            <select id="topic" name="topic">
-                <option value="">Choose a topic</option>
-                <option>My card is blocked</option>
-                <option>Lost or stolen card</option>
-                <option>Payment was taken but not received</option>
-                <option>PIN or ATM problem</option>
-                <option>Other question</option>
-            </select>
-        </label>
+                    <label for="cpr">CPR number (required)
+                        <input id="cpr" name="cpr" type="text" inputmode="numeric" maxlength="9"
+                               placeholder="9 digits" autocomplete="off" required>
+                    </label>
 
-        <button type="submit" class="start-button">Start chat</button>
+                    <label for="phone">Mobile phone (required)
+                        <input id="phone" name="phone" type="tel" maxlength="16"
+                               placeholder="8 digits" autocomplete="off" required>
+                    </label>
 
-        <p class="start-note">
-            All fields marked required must be filled. Your details are used only to open your support chat
-            and are never shown to other customers.
-        </p>
-    </form>
+                    <label for="topic">What do you need help with? (optional)
+                        <select id="topic" name="topic">
+                            <option value="">Choose a topic</option>
+                            <option>My card is blocked</option>
+                            <option>Lost or stolen card</option>
+                            <option>Payment was taken but not received</option>
+                            <option>PIN or ATM problem</option>
+                            <option>Other question</option>
+                        </select>
+                    </label>
+
+                    <button type="submit" class="start-button">Start chat</button>
+
+                    <p class="start-note">
+                        All fields marked required must be filled. Your details are used only to open your support chat
+                        and are never shown to other customers.
+                    </p>
+                </form>
+            </div>
+
+            <!-- Tab 2: where are my requests (mobile + CPR or email) -->
+            <div class="cs-pane" id="pane-status" data-pane="status" role="tabpanel" aria-labelledby="tab-status"
+                 th:classappend="${startTab == 'status'} ? 'cs-active'">
+                <div th:replace="~{fragments/customer-status :: panel(${statusRequests})}"></div>
+            </div>
+        </div>
+    </div>
 </main>
 
+<script th:src="@{/js/customer-tabs.js}"></script>
 </body>
 </html>

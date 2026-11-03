@@ -58,6 +58,7 @@
     <p class="sidebar-section">OPERATIONS</p>
     <nav>
         <a th:href="@{/operations}" th:classappend="${activePage == 'dashboard'} ? 'active'">Dashboard</a>
+        <a th:href="@{/operations/agents}" th:classappend="${activePage == 'agents'} ? 'active'">Agent activity</a>
         <a th:href="@{/operations/audit}" th:classappend="${activePage == 'audit'} ? 'active'">Audit log</a>
         <a th:href="@{/operations/ratings/services}" th:classappend="${activePage == 'service-ratings'} ? 'active'">Ratings by topic</a>
         <a th:href="@{/operations/ratings/employees}" th:classappend="${activePage == 'employee-ratings'} ? 'active'">Employee ratings</a>

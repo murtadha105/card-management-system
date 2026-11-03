@@ -25,11 +25,14 @@ public class ChatService {
     private final CustomerRepository customerRepository;
     private final AuditService auditService;
     private final StaffAccountRepository staffRepository;
+    private final ChatAccess chatAccess;
 
     public ChatService(ChatSessionRepository chatRepository,
                        CustomerRepository customerRepository,
                        AuditService auditService,
-                       StaffAccountRepository staffRepository) {
+                       StaffAccountRepository staffRepository,
+                       ChatAccess chatAccess) {
+        this.chatAccess = chatAccess;
         this.chatRepository = chatRepository;
         this.customerRepository = customerRepository;
         this.auditService = auditService;
@@ -37,7 +40,7 @@ public class ChatService {
     }
 
     @Transactional
-    public String start(String name, String cpr, String phone, String topic) {
+    public StartedChat start(String name, String cpr, String phone, String topic) {
         String cleanName = name == null ? "" : name.trim();
         if (cleanName.length() < 2 || cleanName.length() > 100) {
             throw new IllegalArgumentException("Please enter your full name");
@@ -59,14 +62,17 @@ public class ChatService {
                 .map(Customer::getId)
                 .orElse(null);
 
-        ChatSession chat = chatRepository.saveAndFlush(
-                new ChatSession(customerId, cleanName, cleanCpr, cleanPhone, cleanTopic));
+        // The secret key goes to the customer's browser once; the database keeps only its fingerprint.
+        String accessKey = chatAccess.newKey();
+        ChatSession newChat = new ChatSession(customerId, cleanName, cleanCpr, cleanPhone, cleanTopic);
+        newChat.setAccessKeyHash(chatAccess.hash(accessKey));
+        ChatSession chat = chatRepository.saveAndFlush(newChat);
 
         auditService.log(null, ActorRole.SYSTEM, AuditAction.CHAT_STARTED,
                 "Chat " + chat.getChatNumber() + " started, record "
                         + (chat.isRecordFound() ? "found" : "not found"),
                 AuditContext.of(chat.getCustomerId(), null, null, chat.getId()));
-        return chat.getChatNumber();
+        return new StartedChat(chat.getChatNumber(), accessKey);
     }
 
     @Transactional(readOnly = true)

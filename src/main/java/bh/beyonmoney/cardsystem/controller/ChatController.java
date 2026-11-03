@@ -1,31 +1,70 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import bh.beyonmoney.cardsystem.service.AttemptLimiter;
+import bh.beyonmoney.cardsystem.service.ChatAccess;
 import bh.beyonmoney.cardsystem.service.ChatRatingService;
 import bh.beyonmoney.cardsystem.service.ChatService;
+import bh.beyonmoney.cardsystem.service.RequestStatusService;
+import bh.beyonmoney.cardsystem.service.RequestStatusSession;
+import bh.beyonmoney.cardsystem.service.StartedChat;
 import bh.beyonmoney.cardsystem.staff.ChatSession;
-import org.springframework.http.HttpStatus;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+/**
+ * The customer's side of a chat. The page is public (no sign-in), so two things protect it: a chat opens only
+ * for the browser that started it (it holds the secret key), and wrong tries and chat starts are limited.
+ */
 @Controller
 public class ChatController {
 
+    /** Wrong chat numbers or keys one address may try in 15 minutes. */
+    public static final int LOOKUP_LIMIT = 20;
+    /** Chats one address may start in 15 minutes. */
+    public static final int START_LIMIT = 3;
+
+    public static final String NOT_YOURS = "This chat belongs to another browser. Please start a new chat.";
+    public static final String TOO_MANY_TRIES = "Too many tries. Please wait 15 minutes and try again.";
+    public static final String TOO_MANY_CHATS = "Too many chats were started from this connection. Please wait 15 minutes and try again.";
+
     private final ChatService chatService;
     private final ChatRatingService chatRatingService;
+    private final RequestStatusService requestStatusService;
+    private final RequestStatusSession requestStatusSession;
+    private final ChatAccess chatAccess;
+    private final AttemptLimiter limiter;
 
-    public ChatController(ChatService chatService, ChatRatingService chatRatingService) {
+    public ChatController(ChatService chatService,
+                          ChatRatingService chatRatingService,
+                          RequestStatusService requestStatusService,
+                          RequestStatusSession requestStatusSession,
+                          ChatAccess chatAccess,
+                          AttemptLimiter limiter) {
         this.chatService = chatService;
         this.chatRatingService = chatRatingService;
+        this.requestStatusService = requestStatusService;
+        this.requestStatusSession = requestStatusSession;
+        this.chatAccess = chatAccess;
+        this.limiter = limiter;
     }
 
+    /**
+     * The first page of the customer: start a chat (details first), or check a request already made.
+     * The second tab shows the requests only after the customer was checked in this visit.
+     */
     @GetMapping("/chat/start")
-    public String startPage() {
+    public String startPage(@RequestParam(required = false) String tab, HttpSession session, Model model) {
+        Long customerId = requestStatusSession.customerId(session);
+        model.addAttribute("statusRequests", customerId == null ? null : requestStatusService.requestsOf(customerId));
+        model.addAttribute("startTab", "status".equals(tab) ? "status" : "start");
         return "chat-start";
     }
 
@@ -34,23 +73,35 @@ public class ChatController {
                         @RequestParam String cpr,
                         @RequestParam String phone,
                         @RequestParam(required = false) String topic,
+                        HttpServletRequest request,
+                        HttpServletResponse response,
                         RedirectAttributes redirect) {
+        String startKey = "start:" + request.getRemoteAddr();
+        if (limiter.isBlocked(startKey, START_LIMIT)) {
+            redirect.addFlashAttribute("error", TOO_MANY_CHATS);
+            return "redirect:/chat/start";
+        }
         try {
-            String chatNumber = chatService.start(name, cpr, phone, topic);
-            return "redirect:/chat/" + chatNumber;
+            StartedChat started = chatService.start(name, cpr, phone, topic);
+            limiter.recordFailure(startKey);
+            // The browser that started the chat receives its key; nobody else ever does.
+            response.addCookie(chatAccess.cookieFor(started.chatNumber(), started.accessKey(), request.isSecure()));
+            return "redirect:/chat/" + started.chatNumber();
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
-           // return "redirect:/chat/start";
             return "redirect:/chat/start";
-
         }
-
     }
 
     @GetMapping("/chat/{chatNumber}")
-    public String chat(@PathVariable String chatNumber, Model model) {
-        ChatSession chat = chatService.find(chatNumber)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    public String chat(@PathVariable String chatNumber,
+                       HttpServletRequest request,
+                       RedirectAttributes redirect,
+                       Model model) {
+        ChatSession chat = ownChat(chatNumber, request, redirect);
+        if (chat == null) {
+            return "redirect:/chat/start";
+        }
         model.addAttribute("chat", chat);
         model.addAttribute("canRate", chatRatingService.canRate(chat));
         return "chat";
@@ -61,7 +112,11 @@ public class ChatController {
     public String rate(@PathVariable String chatNumber,
                        @RequestParam int stars,
                        @RequestParam(required = false) String comment,
+                       HttpServletRequest request,
                        RedirectAttributes redirect) {
+        if (ownChat(chatNumber, request, redirect) == null) {
+            return "redirect:/chat/start";
+        }
         try {
             chatRatingService.rate(chatNumber, stars, comment);
             redirect.addFlashAttribute("thanks", "Thank you for your feedback.");
@@ -69,5 +124,25 @@ public class ChatController {
             redirect.addFlashAttribute("ratingError", e.getMessage());
         }
         return "redirect:/chat/" + chatNumber;
+    }
+
+    /**
+     * The chat, if this browser holds its key. A chat that does not exist and a chat that belongs to another
+     * browser get the very same answer, so the page cannot be used to find out which numbers are real. Every
+     * refusal counts against the address, and an address with too many refusals has to wait.
+     */
+    private ChatSession ownChat(String chatNumber, HttpServletRequest request, RedirectAttributes redirect) {
+        String lookupKey = "lookup:" + request.getRemoteAddr();
+        if (limiter.isBlocked(lookupKey, LOOKUP_LIMIT)) {
+            redirect.addFlashAttribute("error", TOO_MANY_TRIES);
+            return null;
+        }
+        ChatSession chat = chatService.find(chatNumber).orElse(null);
+        if (chat == null || !chatAccess.allows(chat, chatAccess.keyFrom(request.getCookies(), chatNumber))) {
+            limiter.recordFailure(lookupKey);
+            redirect.addFlashAttribute("error", NOT_YOURS);
+            return null;
+        }
+        return chat;
     }
 }

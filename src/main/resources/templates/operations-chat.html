@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Finished chat')}"></head>
+<body>
+<div class="app">
+
+    <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
+
+    <main class="content">
+        <div class="page-head">
+            <div>
+                <p class="breadcrumb">Operations / Agent activity / <span th:text="${t.chatNumber}">CH-0000000000</span></p>
+                <h1>Finished chat</h1>
+                <p class="page-sub">Read-only. Opening this chat was written to the audit log. Card numbers typed in the chat are masked.</p>
+            </div>
+            <a class="btn-outline" th:href="@{/operations/agents}">Back to Agent activity</a>
+        </div>
+
+        <div class="card-box">
+            <dl class="ag-facts">
+                <div><dt>Chat</dt><dd th:text="${t.chatNumber}">CH-0000000000</dd></div>
+                <div><dt>Customer</dt><dd th:text="${t.customer}">Jassim Al-Mahmood</dd></div>
+                <div><dt>Support agent</dt><dd th:text="${t.agent}">Hussain Ali</dd></div>
+                <div><dt>Topic</dt><dd th:text="${t.topic}">Unblock card</dd></div>
+                <div><dt>Requests</dt><dd th:text="${t.requestNos}">REQ-2041</dd></div>
+                <div><dt>Customer rating</dt><dd th:text="${t.rating}">rating 5 / 5</dd></div>
+                <div><dt>Started</dt><dd th:text="${t.startedAt}">09 Oct 2026 10:02</dd></div>
+                <div><dt>Ended</dt><dd th:text="${t.endedAt}">09 Oct 2026 10:15</dd></div>
+            </dl>
+        </div>
+
+        <div class="card-box">
+            <h2>Messages</h2>
+            <p class="msg msg-ok" th:if="${#lists.isEmpty(t.messages)}">This chat has no messages.</p>
+            <div class="chat-messages ag-transcript">
+                <th:block th:each="m : ${t.messages}">
+                    <div class="chat-notice" th:if="${m.sender == 'SYSTEM'}" th:text="${m.text}">System note</div>
+                    <div class="bubble" th:unless="${m.sender == 'SYSTEM'}"
+                         th:classappend="${m.sender == 'AGENT'} ? 'bubble-own' : 'bubble-other'">
+                        <span th:text="${m.text}">Message</span>
+                        <small th:text="${m.author + ' · ' + m.time}">Name · 10:02</small>
+                    </div>
+                </th:block>
+            </div>
+        </div>
+    </main>
+
+</div>
+</body>
+</html>

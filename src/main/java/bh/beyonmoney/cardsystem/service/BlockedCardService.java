@@ -14,7 +14,6 @@ import bh.beyonmoney.cardsystem.staff.CardStatus;
 import bh.beyonmoney.cardsystem.staff.CardTransaction;
 import bh.beyonmoney.cardsystem.staff.CardType;
 import bh.beyonmoney.cardsystem.staff.ChatSession;
-import bh.beyonmoney.cardsystem.staff.ChatStatus;
 import bh.beyonmoney.cardsystem.staff.Customer;
 import bh.beyonmoney.cardsystem.staff.RequestTeam;
 import bh.beyonmoney.cardsystem.staff.StaffAccount;

@@ -31,7 +31,7 @@ public class AccessRequestService {
     private final MailService mailService;
     private final String baseUrl;
     private final LoginAttemptService loginAttemptService;
-    private final StaffManagmentService staffManagmentService;
+    private final StaffManagementService staffManagementService;
     private final AuditService auditService;
 
     public AccessRequestService(AccessRequestRepository requests,
@@ -40,7 +40,7 @@ public class AccessRequestService {
                                 MailService mailService,
                                 @Value("${app.base-url}") String baseUrl,
                                 LoginAttemptService loginAttemptService,
-                                StaffManagmentService staffManagmentService,
+                                StaffManagementService staffManagementService,
                                 AuditService auditService) {
         this.auditService = auditService;
         this.requests = requests;
@@ -49,7 +49,7 @@ public class AccessRequestService {
         this.mailService = mailService;
         this.baseUrl = baseUrl;
         this.loginAttemptService = loginAttemptService;
-        this.staffManagmentService = staffManagmentService;
+        this.staffManagementService = staffManagementService;
     }
 
     @Transactional
@@ -165,7 +165,7 @@ public class AccessRequestService {
         }
 
         Long adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
-        staffManagmentService.enable(account.getId());
+        staffManagementService.enable(account.getId());
         boolean noticeSent = sendNotice(account, "Your Card Management account is enabled",
                 "Your account has been enabled again. You can sign in with your current password.\n"
                         + "If you do not remember it, use \"Forgot password?\" on the sign-in page.");
@@ -237,12 +237,10 @@ public class AccessRequestService {
         if (note == null || note.trim().isEmpty()) {
             return null;
         }
-         //  String trimmed = note.trim();
-        //return trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed;
         String trimmed = note.trim();
-        return trimmed.length() >255 ? trimmed.substring(0,255):trimmed;
+        return trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed;
 
-        }
+    }
 
     private String describeReason(AccessRequest r, StaffAccount s) {
 

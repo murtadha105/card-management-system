@@ -994,18 +994,6 @@ a.card-item:hover {
     opacity: 0.7;
 }
 
-.bubble-agent {
-    align-self: flex-start;
-    background: #f1f4f9;
-    color: var(--ink);
-}
-
-.bubble-customer {
-    align-self: flex-end;
-    background: var(--primary);
-    color: var(--white);
-}
-
 .chat-bar {
     display: flex;
     gap: 10px;
@@ -1253,55 +1241,6 @@ a.card-item:hover {
     margin-top: 24px;
 }
 
-/* ---------- "Chat in progress" button in the agent side menu ---------- */
-.live-chats {
-    margin: 12px 8px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.live-chat-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border: 1px solid #f5a524;
-    border-radius: 8px;
-    background: #fff4e0;
-    color: #7a4a00;
-    text-decoration: none;
-    font-size: 13px;
-}
-
-.live-chat-link:hover {
-    background: #ffe9c2;
-}
-
-.live-chat-link strong {
-    display: block;
-    font-size: 13px;
-}
-
-.live-chat-link small {
-    font-size: 12px;
-    color: #9a6a1a;
-}
-
-.live-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: #f59e0b;
-    flex: none;
-    animation: live-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes live-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
-    50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
-}
-
 /* orange counter on "Customer chats" = chats in progress */
 .nav-count-live {
     background: #f59e0b;
@@ -1478,21 +1417,6 @@ a.btn-outline-link {
 .timeline p {
     margin: 4px 0 0;
     font-size: 13px;
-}
-
-/* ---------- Transaction simulator (admin demo) ---------- */
-.sim-title {
-    margin-top: 24px;
-}
-
-.sim-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.sim-buttons form {
-    margin: 0;
 }
 
 /* ---------- Public ATM simulator (/atm) ---------- */
@@ -1953,3 +1877,208 @@ a.btn-outline-link {
 .audit-section .table th:nth-child(1) { width: 34%; }
 .audit-section .table th:nth-child(2) { width: 46%; }
 .audit-section .table th:nth-child(3) { width: 20%; }
+
+/* Customer page: the Chat | Request status switch. A white pill slides between the two buttons and the
+   contents fade and move a little, so changing tab feels smooth. */
+.cs-switch, .cs-seg {
+    position: relative;
+    display: flex;
+    background: #eef2f8;
+    border-radius: 12px;
+    padding: 4px;
+}
+.cs-switch { margin: 12px 16px 0; }
+.cs-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 2);
+    background: var(--white);
+    border-radius: 9px;
+    box-shadow: 0 1px 3px rgba(15, 27, 51, 0.14);
+    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cs-switch[data-active="status"] .cs-indicator,
+.cs-seg[data-active="email"] .cs-indicator { transform: translateX(100%); }
+
+.cs-tab {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    border: none;
+    background: none;
+    padding: 9px 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 9px;
+    transition: color 0.25s;
+}
+.cs-tab[aria-selected="true"] { color: var(--primary); }
+.cs-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.cs-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #dc2626; margin-left: 4px; vertical-align: middle; }
+.cs-count { margin-left: 4px; background: #e8f0fe; color: var(--primary); border-radius: 99px; padding: 1px 7px; font-size: 11px; }
+
+.cs-panes {
+    flex: 1; min-height: 0; display: grid; position: relative; overflow: hidden; margin-top: 8px;
+    grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+}
+.cs-pane {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(18px);
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease, visibility 0s linear 0.28s;
+}
+.cs-pane[data-pane="chat"], .cs-pane[data-pane="start"] { transform: translateX(-18px); }
+.cs-pane.cs-active {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    transition: opacity 0.28s ease 0.04s, transform 0.28s ease 0.04s, visibility 0s;
+}
+.cs-pane[data-pane="status"] { overflow-y: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-indicator, .cs-pane, .cs-pane.cs-active, .cs-tab { transition: none; }
+}
+
+/* Request status */
+.cs-status { padding: 8px 20px 20px; }
+.cs-intro { font-size: 13px; color: var(--muted); margin: 6px 0 14px; }
+.cs-form { display: flex; flex-direction: column; gap: 12px; }
+.cs-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.cs-form input[type="tel"], .cs-form input[type="text"] {
+    padding: 11px 14px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink);
+}
+.cs-form input[type="tel"]:focus, .cs-form input[type="text"]:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: transparent; }
+.cs-seg { width: 200px; }
+.cs-seg label { position: relative; z-index: 1; flex: 1; text-align: center; cursor: pointer; padding: 7px 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.cs-seg label input { position: absolute; opacity: 0; pointer-events: none; }
+.cs-seg label:has(input:checked) { color: var(--primary); transition: color 0.25s; }
+.cs-seg label span { pointer-events: none; }
+
+.cs-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+.cs-card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.cs-card-top strong { font-size: 14px; }
+.cs-card-top small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.cs-tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+.cs-tag-in { background: #e8f0fe; color: var(--primary); }
+.cs-tag-ok { background: #e3f6ea; color: #15803d; }
+.cs-tag-warn { background: #fdf0d5; color: #92600e; }
+.cs-tag-no { background: #fdeaea; color: #b42318; }
+.cs-steps { display: flex; margin: 14px 0 8px; }
+.cs-steps div { flex: 1; text-align: center; font-size: 11px; color: var(--subtle); position: relative; padding-top: 16px; }
+.cs-steps div::before { content: ""; position: absolute; top: 4px; left: 0; right: 0; height: 3px; background: var(--border); }
+.cs-steps div::after { content: ""; position: absolute; top: 0; left: 50%; margin-left: -5px; width: 11px; height: 11px; border-radius: 50%; background: var(--border); }
+.cs-steps div.cs-done { color: var(--ink); }
+.cs-steps div.cs-done::before, .cs-steps div.cs-done::after { background: var(--primary); }
+.cs-steps div.cs-done.cs-no::before, .cs-steps div.cs-done.cs-no::after { background: #d92d20; }
+.cs-note { font-size: 13px; background: #f7f9fc; border-radius: 8px; padding: 9px 12px; margin: 6px 0 0; }
+.cs-when { display: block; color: var(--subtle); margin-top: 6px; font-size: 12px; }
+.cs-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.cs-actions form { margin: 0; }
+.cs-link-button {
+    display: inline-block; border: 1px solid var(--border); background: var(--white); border-radius: 8px;
+    padding: 8px 14px; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; text-decoration: none;
+}
+.cs-link-button:hover { border-color: var(--primary); }
+.cs-quiet { color: var(--muted); border-color: transparent; background: none; }
+
+/* The switch on the start page, before any chat */
+.start-wide { max-width: 500px; padding-top: 22px; }
+.cs-switch-flat { margin: 0; }
+.cs-panes.cs-free { overflow: visible; margin-top: 18px; }
+.cs-free .cs-pane[data-pane="status"] { overflow: visible; }
+.start-card .cs-seg label { flex-direction: row; justify-content: center; margin-bottom: 0; font-size: 13px; }
+.start-card .cs-seg label input { padding: 0; border: none; }
+.start-card .cs-form label { font-size: 12px; font-weight: 400; color: var(--muted); }
+.start-card .cs-status { padding: 0; }
+.start-card .cs-form input[type="tel"], .start-card .cs-form input[type="text"] { border-radius: 8px; }
+.chat-head-link { color: var(--primary); text-decoration: none; }
+.chat-head-link:hover { text-decoration: underline; }
+
+/* ---------- Agent activity (Operations Manager) ---------- */
+.ag-grid {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 1.8fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.ag-item {
+    display: block;
+    padding: 10px 14px;
+    margin-top: 8px;
+    border: 1px solid var(--line, #e5e8ee);
+    border-radius: 10px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ag-item strong,
+.ag-item small {
+    display: block;
+}
+
+.ag-item small {
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 2px;
+}
+
+a.ag-item:hover {
+    border-color: var(--primary);
+}
+
+.ag-item-active {
+    background: #eef4ff;
+    border-color: var(--primary);
+}
+
+.ag-chat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.ag-chat a {
+    white-space: nowrap;
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ag-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px 24px;
+    margin: 0;
+}
+
+.ag-facts dt {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.ag-facts dd {
+    margin: 2px 0 0;
+    font-weight: 600;
+}
+
+.ag-transcript {
+    max-height: 520px;
+}
+
+@media (max-width: 900px) {
+    .ag-grid { grid-template-columns: 1fr; }
+}

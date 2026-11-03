@@ -18,6 +18,7 @@
                 <span id="chat-state"
                       th:text="${chat.status.name() == 'WAITING'} ? 'Waiting for an agent' : (${chat.status.name() == 'ACTIVE'} ? 'Connected to an agent' : 'Chat ended')">Waiting for an agent</span>
                 · Chat <span th:text="${chat.chatNumber}">CHT-0000000000</span>
+                · <a class="chat-head-link" th:href="@{/chat/start(tab='status')}" target="_blank" rel="noopener">Check my requests</a>
             </p>
         </div>
 

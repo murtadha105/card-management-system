@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  "Where is my request?" The panel of the second tab of the start page.
+  requests: null while the customer is not checked yet.
+-->
+<div th:fragment="panel(requests)" class="cs-status">
+
+    <!-- The customer was checked: the requests, one card each -->
+    <div th:if="${requests != null}">
+        <p class="cs-intro">Your latest requests. When a request is finished you also get a message in the chat, if it is still open.</p>
+
+        <p class="msg msg-ok" th:if="${#lists.isEmpty(requests)}">You have no requests yet.</p>
+
+        <div class="cs-card" th:each="r : ${requests}">
+            <div class="cs-card-top">
+                <div>
+                    <strong th:text="${r.title}">Refund of a payment</strong>
+                    <small th:text="${r.requestNo + (r.card != '' ? ' · card ' + r.card : '') + ' · sent ' + r.sentAt}">REQ-0000000000 · card •••• 4867 · sent 02 Nov 13:04</small>
+                </div>
+                <span class="cs-tag" th:classappend="'cs-tag-' + ${r.tone}" th:text="${r.status}">In review</span>
+            </div>
+            <div class="cs-steps">
+                <div th:classappend="${r.received} ? 'cs-done'">Received</div>
+                <div th:classappend="${r.inReview} ? 'cs-done'">In review</div>
+                <div th:classappend="${r.finished} ? (${r.tone == 'no'} ? 'cs-done cs-no' : 'cs-done')" th:text="${r.finished ? r.finalStep : 'Completed'}">Completed</div>
+            </div>
+            <p class="cs-note" th:text="${r.message}">The team is checking your request now.</p>
+            <small class="cs-when" th:if="${r.finishedAt != ''}" th:text="${r.finalStep + ' ' + r.finishedAt}">Completed 01 Nov 11:05</small>
+        </div>
+
+        <div class="cs-actions">
+            <a class="cs-link-button" th:href="@{/chat/start(tab='status')}">Check again</a>
+            <form th:action="@{/request-status/forget}" method="post">
+                <button type="submit" class="cs-link-button cs-quiet">Close and forget my details</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Not checked yet: the form -->
+    <form th:if="${requests == null}" class="cs-form" th:action="@{/request-status}" method="post" autocomplete="off">
+        <p class="cs-intro">Check the progress of your requests. We first confirm that it is you.</p>
+
+        <p class="msg msg-error" th:if="${statusError}" th:text="${statusError}">We could not find requests with these details.</p>
+
+
+        <label for="cs-mobile">Registered mobile number
+            <input id="cs-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="16" placeholder="8 digits" required>
+        </label>
+
+        <div class="cs-seg" data-seg th:attr="data-active=${statusMethod == 'email' ? 'email' : 'cpr'}" role="radiogroup" aria-label="Second detail">
+            <span class="cs-indicator" aria-hidden="true"></span>
+            <label><input type="radio" name="method" value="cpr" th:checked="${statusMethod != 'email'}"><span>CPR</span></label>
+            <label><input type="radio" name="method" value="email" th:checked="${statusMethod == 'email'}"><span>Email</span></label>
+        </div>
+
+        <label for="cs-secret"><span id="cs-secret-label" th:text="${statusMethod == 'email' ? 'Registered email' : 'CPR (9 digits)'}">CPR (9 digits)</span>
+            <input id="cs-secret" name="secret" type="text" maxlength="100" required
+                   th:placeholder="${statusMethod == 'email' ? 'name@example.com' : '9 digits'}">
+        </label>
+
+        <button type="submit" class="start-button">Check my requests</button>
+        <p class="start-note">
+            Use the mobile number registered with your card, plus your CPR or the email registered with your account.
+            Nothing is shown unless the details match.
+        </p>
+    </form>
+</div>
+
+</body>
+</html>

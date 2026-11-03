@@ -27,16 +27,6 @@ public class RandomIdGenerator implements BeforeExecutionGenerator {
         String table = owner.getClass().getAnnotation(Table.class).name();
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             long candidate = MIN + RANDOM.nextLong(RANGE);
-//            boolean taken = session.doReturningWork(connection -> {
-//                try (PreparedStatement statement =
-//                             connection.prepareStatement("SELECT 1 FROM " + table + " WHERE id = ?")) {
-//                    statement.setLong(1, candidate);
-//                    try (ResultSet rows = statement.executeQuery()) {
-//                        return rows.next();
-//                    }
-//                }
-//            });
-
             boolean taken = session.doReturningWork(connection -> {
                 for (String t : TABLES) {
                     if (existsIn(connection, t, candidate)) {

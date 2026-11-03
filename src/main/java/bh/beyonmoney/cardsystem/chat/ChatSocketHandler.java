@@ -1,9 +1,13 @@
 package bh.beyonmoney.cardsystem.chat;
 
+import bh.beyonmoney.cardsystem.controller.ChatController;
+import bh.beyonmoney.cardsystem.service.AttemptLimiter;
+import bh.beyonmoney.cardsystem.service.ChatAccess;
 import bh.beyonmoney.cardsystem.service.ChatMessageService;
 import bh.beyonmoney.cardsystem.service.ChatService;
 import bh.beyonmoney.cardsystem.service.MessageView;
 import bh.beyonmoney.cardsystem.staff.MessageSender;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -30,11 +34,39 @@ public class ChatSocketHandler extends TextWebSocketHandler {
     private final ChatHub hub;
     private final ChatService chatService;
     private final ChatMessageService messageService;
+    private final ChatAccess chatAccess;
+    private final AttemptLimiter limiter;
 
-    public ChatSocketHandler(ChatHub hub, ChatService chatService, ChatMessageService messageService) {
+    public ChatSocketHandler(ChatHub hub,
+                             ChatService chatService,
+                             ChatMessageService messageService,
+                             ChatAccess chatAccess,
+                             AttemptLimiter limiter) {
         this.hub = hub;
         this.chatService = chatService;
         this.messageService = messageService;
+        this.chatAccess = chatAccess;
+        this.limiter = limiter;
+    }
+
+    /**
+     * A customer joins only with the key of that chat (sent in the browser's cookie header), the same rule as the
+     * chat page. Wrong tries count on the same limit as the page, so the socket cannot be used to guess either.
+     */
+    private boolean customerMayJoin(WebSocketSession session, String chatNumber) {
+        String lookupKey = "lookup:" + (session.getRemoteAddress() == null
+                ? "unknown" : session.getRemoteAddress().getAddress().getHostAddress());
+        if (limiter.isBlocked(lookupKey, ChatController.LOOKUP_LIMIT)) {
+            return false;
+        }
+        String key = chatAccess.keyFromHeader(session.getHandshakeHeaders().getOrEmpty(HttpHeaders.COOKIE), chatNumber);
+        boolean allowed = chatService.find(chatNumber)
+                .map(chat -> chatAccess.allows(chat, key))
+                .orElse(false);
+        if (!allowed) {
+            limiter.recordFailure(lookupKey);
+        }
+        return allowed;
     }
 
     @Override
@@ -53,7 +85,7 @@ public class ChatSocketHandler extends TextWebSocketHandler {
             }
             role = MessageSender.AGENT;
             session.getAttributes().put(EMAIL, principal.getName());
-        } else if (path.startsWith("/chat/ws/") && chatService.find(chatNumber).isPresent()) {
+        } else if (path.startsWith("/chat/ws/") && customerMayJoin(session, chatNumber)) {
             role = MessageSender.CUSTOMER;
         } else {
             session.close(CloseStatus.POLICY_VIOLATION);

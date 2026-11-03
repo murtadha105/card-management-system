@@ -225,7 +225,7 @@ public class RatingsService {
      * froze a card, and a general inquiry otherwise. The customer rates the chat with the agent, so the topic
      * says what the chat was about, not which department worked behind the scenes.
      */
-    private Map<Long, String> serviceByChat(Set<Long> chatIds) {
+    Map<Long, String> serviceByChat(Set<Long> chatIds) {
         Map<Long, CardRequest> latest = new HashMap<>();
         for (CardRequest r : requests.findByChatIdIn(chatIds)) {
             latest.merge(r.getChatId(), r, (a, b) -> b.getCreatedAt() != null && a.getCreatedAt() != null

@@ -27,9 +27,15 @@
         return node;
     }
 
+    var historyLoaded = false;
+
     function addMessage(message) {
         var placeholder = document.getElementById('chat-empty');
         if (placeholder) { placeholder.remove(); }
+        // Tells the customer page that something new arrived (it shows a dot when the other tab is open).
+        if (historyLoaded && message.sender !== role) {
+            document.dispatchEvent(new CustomEvent('chat-incoming'));
+        }
 
         if (message.sender === 'SYSTEM') {
             box.appendChild(el('div', 'chat-notice', message.text));
@@ -68,7 +74,9 @@
 
     function showHistory(messages, status) {
         box.querySelectorAll('.bubble, .chat-notice').forEach(function (node) { node.remove(); });
+        historyLoaded = false;
         messages.forEach(addMessage);
+        historyLoaded = true;
         setState(status);
     }
 

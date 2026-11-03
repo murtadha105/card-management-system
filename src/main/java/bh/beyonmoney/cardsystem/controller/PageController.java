@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import bh.beyonmoney.cardsystem.service.LoginAttemptService;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
-import bh.beyonmoney.cardsystem.service.StaffManagmentService;
+import bh.beyonmoney.cardsystem.service.StaffManagementService;
 import org.springframework.mail.MailException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -29,14 +29,14 @@ public class PageController {
     private final AccessRequestService accessRequestService;
     private final StaffAccountRepository staffRepository;
     private final LoginAttemptService loginAttemptService;
-    private final StaffManagmentService staffManagmentService;
+    private final StaffManagementService staffManagementService;
     private final AuditService auditService;
     private final PasswordResetService passwordResetService;
     private static final Logger log = LoggerFactory.getLogger(PageController.class);
 
     public PageController(StaffAccountRepository staffRepository,
                           LoginAttemptService loginAttemptService,
-                          StaffManagmentService staffManagmentService,
+                          StaffManagementService staffManagementService,
                           TokenService tokenService,
                           MailService mailService,
                           @Value("${app.base-url}") String baseUrl,
@@ -47,7 +47,7 @@ public class PageController {
         this.passwordResetService = passwordResetService;
         this.staffRepository = staffRepository;
         this.loginAttemptService = loginAttemptService;
-        this.staffManagmentService = staffManagmentService;
+        this.staffManagementService = staffManagementService;
         this.tokenService = tokenService;
         this.mailService = mailService;
         this.baseUrl = baseUrl;
@@ -94,7 +94,6 @@ public class PageController {
     public String newStaff(Model model)
     {
         model.addAttribute("roles", Role.values());
-      //  model.addAttribute("activePage", "staff");
         model.addAttribute("activePage","staff");
         return "staff-new";
     }
@@ -105,7 +104,7 @@ public class PageController {
                               @RequestParam String phone,
                               RedirectAttributes redirect) {
         try {
-            staffManagmentService.update(id, fullName, phone);
+            staffManagementService.update(id, fullName, phone);
             redirect.addFlashAttribute("success", "Details updated");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
@@ -127,7 +126,7 @@ public class PageController {
     public String disable(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect)
     {
         try{
-            staffManagmentService.disable(id,authentication.getName());
+            staffManagementService.disable(id,authentication.getName());
 
         }catch (IllegalArgumentException e)
         {
@@ -144,7 +143,7 @@ public class PageController {
                               Authentication authentication,
                               RedirectAttributes redirect) {
         try {
-            StaffAccount staff = staffManagmentService.create(fullName, email, phone, role);
+            StaffAccount staff = staffManagementService.create(fullName, email, phone, role);
             Long adminId = staffRepository.findByEmail(authentication.getName()).orElseThrow().getId();
             if (sendInvite(staff, adminId)) {
                 redirect.addFlashAttribute("success", "Account created and the setup link was emailed");
@@ -183,7 +182,7 @@ public class PageController {
     public String enable(@PathVariable Long id,RedirectAttributes redirect)
     {
         try {
-            staffManagmentService.enable(id);
+            staffManagementService.enable(id);
         }
         catch (IllegalArgumentException e)
         {
@@ -229,7 +228,7 @@ public class PageController {
                               Model model,
                               RedirectAttributes redirect) {
         try {
-            staffManagmentService.setPassword(token, password, confirm);
+            staffManagementService.setPassword(token, password, confirm);
             redirect.addFlashAttribute("success", "Password set. You can sign in now.");
             return "redirect:/login";
         } catch (IllegalArgumentException e) {
