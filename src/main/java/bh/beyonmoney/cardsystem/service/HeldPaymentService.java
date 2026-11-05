@@ -138,7 +138,8 @@ public class HeldPaymentService {
     /** The money goes back to the wallet and a REFUND transaction, linked to the payment, records it. */
     private void giveBack(HeldPayment held, CardTransaction original, LocalDateTime now) {
         Card card = cardRepository.findById(original.getCardId()).orElseThrow();
-        if (walletRepository.credit(card.getWalletId(), original.getAmount()) == 0) {
+        if (walletRepository.credit(card.getWalletId(), original.getAmount()) == 0)
+        {
             // Never mark a payment as returned when no wallet received the money.
             throw new IllegalStateException("Wallet not found for payment " + original.getTxReference());
         }

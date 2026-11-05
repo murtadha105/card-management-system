@@ -87,9 +87,9 @@ public class BlockRuleService {
         boolean blocked = block(card, RuleCode.R1, BlockReason.WRONG_PIN, CardStatus.BLOCKED_PIN,
                 RequestTeam.CARDS_TEAM, null, wrong, null, rule.getWindowMinutes(),
                 wrong + " wrong PIN attempts");
-        if (!blocked) {
-            return new PinCheckResult(true, wrong, rule.getAttemptLimit(), false, "The card was blocked already.");
-        }
+            if (!blocked) {
+                return new PinCheckResult(true, wrong, rule.getAttemptLimit(), false, "The card was blocked already.");
+            }
         return new PinCheckResult(true, wrong, rule.getAttemptLimit(), true,
                 "Rule R1: the card is blocked after " + wrong + " wrong attempts. The Cards team handles it.");
     }

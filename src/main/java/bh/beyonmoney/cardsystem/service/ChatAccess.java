@@ -33,7 +33,8 @@ public class ChatAccess {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    /** The fingerprint kept in the database: the same key always gives the same 64 characters. */
+    /** The fingerprint kept in the database:*  the same key always gives the same 64 characters. */
+
     public String hash(String key) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));

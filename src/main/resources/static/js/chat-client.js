@@ -20,6 +20,7 @@
     var retries = 0;
     var ended = false;
 
+// this function try to make the each message content of
     function el(tag, className, text) {
         var node = document.createElement(tag);
         if (className) { node.className = className; }
@@ -31,6 +32,7 @@
 
     function addMessage(message) {
         var placeholder = document.getElementById('chat-empty');
+
         if (placeholder) { placeholder.remove(); }
         // Tells the customer page that something new arrived (it shows a dot when the other tab is open).
         if (historyLoaded && message.sender !== role) {

@@ -50,6 +50,8 @@ public class ChatHub {
         if (room == null) {
             return;
         }
+
+        //
         for (WebSocketSession session : room) {
             send(session, payload);
         }

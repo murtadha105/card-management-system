@@ -27,6 +27,7 @@
             <!-- Tab 1: details first, then the chat -->
             <div class="cs-pane" id="pane-start" data-pane="start" role="tabpanel" aria-labelledby="tab-start"
                  th:classappend="${startTab == 'start'} ? 'cs-active'">
+
                 <form th:action="@{/chat/start}" method="post">
                     <h1>Before we start: your details</h1>
                     <p class="start-intro">

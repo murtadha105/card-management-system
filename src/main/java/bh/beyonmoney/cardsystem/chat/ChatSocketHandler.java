@@ -65,6 +65,8 @@ public class ChatSocketHandler extends TextWebSocketHandler {
                 .orElse(false);
         if (!allowed) {
             limiter.recordFailure(lookupKey);
+
+//in attempt limiter file we assign the time for blocked
         }
         return allowed;
     }
@@ -87,6 +89,7 @@ public class ChatSocketHandler extends TextWebSocketHandler {
             session.getAttributes().put(EMAIL, principal.getName());
         } else if (path.startsWith("/chat/ws/") && customerMayJoin(session, chatNumber)) {
             role = MessageSender.CUSTOMER;
+
         } else {
             session.close(CloseStatus.POLICY_VIOLATION);
             return;

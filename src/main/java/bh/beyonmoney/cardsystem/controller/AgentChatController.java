@@ -63,7 +63,7 @@ public class AgentChatController {
     }
 
     @GetMapping("/agent/chats/waiting")
-    @ResponseBody
+    @ResponseBody   //to update the page with no refresh
     public List<ChatQueueRow> waiting() {
         return chatService.waiting();
     }
