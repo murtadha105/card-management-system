@@ -21,7 +21,9 @@
         <p class="msg msg-ok" th:if="${ok}" th:text="${ok}">Done</p>
         <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
 
-        <div class="ws-tabs">
+        <p class="msg msg-ok" id="team-new" hidden></p>
+
+        <div class="ws-tabs" id="team-tabs">
             <a class="ws-tab" th:classappend="${filter == 'open'} ? 'ws-tab-active'" th:href="@{${basePath}(status='open')}">
                 Open <span class="tab-count" th:text="${counts['open']}">0</span></a>
             <a class="ws-tab" th:classappend="${filter == 'waiting'} ? 'ws-tab-active'" th:href="@{${basePath}(status='waiting')}">
@@ -34,6 +36,7 @@
                 All <span class="tab-count" th:text="${counts['all']}">0</span></a>
         </div>
 
+        <div id="team-list">
         <p class="msg msg-ok" th:if="${#lists.isEmpty(rows)}">No requests in this list.</p>
 
         <table class="table" th:unless="${#lists.isEmpty(rows)}">
@@ -83,7 +86,62 @@
             </tr>
             </tbody>
         </table>
+        </div>
     </main>
 </div>
+
+<script>
+    // The list refreshes by itself every few seconds, so a request sent by a support agent shows up
+    // without the employee pressing refresh. It asks for this same page and swaps the tabs and the list.
+    (function () {
+        var tabs = document.getElementById('team-tabs');
+        var list = document.getElementById('team-list');
+        var note = document.getElementById('team-new');
+        if (!tabs || !list || !note) { return; }
+
+        function numbers(root) {
+            return Array.prototype.map.call(root.querySelectorAll('td strong.mono'), function (n) { return n.textContent.trim(); });
+        }
+
+        var seen = numbers(list);
+        var hideTimer = null;
+
+        function busy() {
+            // An employee who just pressed Open is waiting for the next page: do not change anything now.
+            return list.querySelector('button:disabled') !== null;
+        }
+
+        function refresh() {
+            if (document.hidden || busy()) { return; }
+            fetch(location.href, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+                .then(function (response) { return response.ok ? response.text() : null; })
+                .then(function (html) {
+                    if (!html || busy()) { return; }
+                    var page = new DOMParser().parseFromString(html, 'text/html');
+                    var newTabs = page.getElementById('team-tabs');
+                    var newList = page.getElementById('team-list');
+                    // No tabs in the answer means it is not this page (for example the sign-in page): leave it.
+                    if (!newTabs || !newList) { return; }
+
+                    var fresh = numbers(newList).filter(function (no) { return seen.indexOf(no) === -1; });
+                    tabs.innerHTML = newTabs.innerHTML;
+                    list.innerHTML = newList.innerHTML;
+                    seen = numbers(list);
+
+                    if (fresh.length > 0) {
+                        note.textContent = fresh.length === 1
+                            ? 'New request: ' + fresh[0]
+                            : fresh.length + ' new requests: ' + fresh.join(', ');
+                        note.hidden = false;
+                        clearTimeout(hideTimer);
+                        hideTimer = setTimeout(function () { note.hidden = true; }, 8000);
+                    }
+                })
+                .catch(function () { /* the next round tries again */ });
+        }
+
+        setInterval(refresh, 5000);
+    })();
+</script>
 </body>
 </html>

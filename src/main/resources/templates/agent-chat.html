@@ -110,14 +110,14 @@
                         Verification failed. Do not share any account details. Ask the customer to visit a branch.
                     </p>
                     <p class="msg msg-error" th:if="${outcome == 'IN_PROGRESS'}">
-                        Not verified yet. The date of birth must match, plus at least 2 of the other 4 checks.
+                         Not verified yet. The date of birth and the registered mobile number must match, plus at least 1 of the other 3 checks.
                     </p>
 
                     <form th:if="${chat.status == 'ACTIVE' and chat.recordFound and !verified and facts != null}"
                           th:action="@{/agent/chats/{n}/verify(n=${chat.chatNumber})}" method="post">
                         <p class="card-sub">
-                            Compare each answer with the record. The date of birth must match,
-                            plus at least 2 of the other 4 checks. You may skip one question.
+                            Compare each answer with the record. The date of birth and the registered mobile number
+                            must match, plus at least 1 of the other 3 checks. You may skip one of those 3.
                         </p>
 
                         <div class="check-row">
@@ -164,12 +164,11 @@
                         </div>
 
                         <div class="check-row">
-                            <p class="field-label">Registered mobile number</p>
+                            <p class="field-label">Registered mobile number (required)</p>
                             <div class="check-value" th:text="${facts.mobile}">33100001</div>
                             <div class="choices">
                                 <label class="choice"><input type="radio" name="mobile" value="MATCH"> Matches</label>
                                 <label class="choice"><input type="radio" name="mobile" value="NO_MATCH"> No match</label>
-                                <label class="choice"><input type="radio" name="mobile" value="SKIP"> Skip</label>
                                 <label class="choice"><input type="radio" name="mobile" value="NONE" checked> Not asked</label>
                             </div>
                         </div>

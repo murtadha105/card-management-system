@@ -57,8 +57,9 @@ public class ChatService {
             cleanTopic = cleanTopic.substring(0, 60);
         }
 
+        // The chat is linked to the record by the CPR alone: a customer who changed the mobile number must still
+        // be served. The registered mobile number is then a required question of the verification (the agent asks it).
         Long customerId = customerRepository.findByCpr(cleanCpr)
-                .filter(c -> c.getMobile().equals(cleanPhone))
                 .map(Customer::getId)
                 .orElse(null);
 

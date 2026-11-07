@@ -197,6 +197,8 @@ public class AgentChatController {
             return "redirect:/agent/chats/" + chatNumber;
         }
         try {
+
+            //request service CREATE  and send it to the suitable department
             var request = requestService.create(chatNumber, authentication.getName(), cardRef, type, reason, category);
             redirect.addFlashAttribute("requestOk",
                     "Request " + request.getRequestNo() + " was sent to " + request.getOwnerTeam());

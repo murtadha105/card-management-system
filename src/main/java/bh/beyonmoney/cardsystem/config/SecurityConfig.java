@@ -45,6 +45,11 @@ public class SecurityConfig {
                              .map(s -> s.getStatus() == AccountStatus.PENDING ? "pending" : "disabled")
                              .orElse("disabled");
                      target = "/login?" + reason;
+                 } else if (staffRepository.findByEmail(request.getParameter("username"))
+                         .map(s -> s.getStatus() == AccountStatus.LOCKED).orElse(false)) {
+                     // The wrong password that reached the limit has just locked the account (the failure event runs
+                     // before this handler), so the user is told now and not only on the next try.
+                     target = "/account-locked";
                  }
                  response.sendRedirect(target);
              })

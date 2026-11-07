@@ -143,6 +143,8 @@ public class HeldPaymentService {
             // Never mark a payment as returned when no wallet received the money.
             throw new IllegalStateException("Wallet not found for payment " + original.getTxReference());
         }
+
+        // make the new transaction from the old one !!
         CardTransaction refund = transactions.save(CardTransaction.refundOf(original, now));
         heldPayments.linkRefund(held.getId(), refund.getId());
     }

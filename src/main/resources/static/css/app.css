@@ -2082,3 +2082,272 @@ a.ag-item:hover {
 @media (max-width: 900px) {
     .ag-grid { grid-template-columns: 1fr; }
 }
+
+/* ===== Unified design (from the Figma file "Current system (as built)", 7 Nov 2026) =====
+   One header (logo left, user right), white sidebar with soft shadow, light page background,
+   rounded cards with soft shadows, rounded buttons. Delete this whole block to go back. */
+
+:root {
+    --page: #f8fafc;
+    --header-h: 72px;
+    --navy: #0a2a6b;
+    --primary-50: #eaf1fd;
+    --primary-ring: #d8e6ff;
+    --shadow-sm: 0 4px 6px rgba(15, 23, 42, 0.03);
+    --shadow-md: 0 6px 9px rgba(15, 23, 42, 0.04);
+    --shadow-btn: 0 6px 10px rgba(0, 71, 187, 0.2);
+}
+
+body {
+    background: var(--page);
+}
+
+/* ---------- Unified header: logo on the left, signed-in user on the right ---------- */
+
+.app {
+    display: block;
+    min-height: 100vh;
+    padding: var(--header-h) 0 0 240px;
+    background: var(--page);
+}
+
+.app::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--header-h);
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+}
+
+.sidebar {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    bottom: 0;
+    width: 240px;
+    padding: 24px 16px;
+    background: var(--white);
+    border-right: 1px solid var(--border);
+    box-shadow: 1px 0 6px rgba(15, 23, 42, 0.04);
+    overflow-y: auto;
+    z-index: 20;
+}
+
+.sidebar-logo {
+    position: fixed;
+    top: 16px;
+    left: 24px;
+    height: 40px;
+    width: auto;
+    z-index: 40;
+}
+
+.sidebar-user {
+    position: fixed;
+    top: 16px;
+    right: 24px;
+    width: 320px;
+    margin: 0;
+    padding: 0 12px;
+    height: 40px;
+    border: 0;
+    gap: 12px;
+    z-index: 40;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+}
+
+.user-name {
+    font-size: 13px;
+}
+
+.logout-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 0;
+    line-height: 0;
+    border-radius: 8px;
+    background: center / 18px 18px no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%235b6780' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/><polyline points='16 17 21 12 16 7'/><line x1='21' x2='9' y1='12' y2='12'/></svg>");
+}
+
+.logout-btn:hover {
+    background-color: var(--primary-50);
+}
+
+/* ---------- Sidebar menu ---------- */
+
+.sidebar-section {
+    margin: 4px 12px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+
+.sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 10px;
+}
+
+.sidebar nav a.active {
+    background: var(--primary-50);
+    box-shadow: inset 0 0 0 1px var(--primary-ring);
+}
+
+.nav-count {
+    margin-left: 0;
+}
+
+/* ---------- Page ---------- */
+
+.content {
+    padding: 32px;
+}
+
+.breadcrumb {
+    font-weight: 500;
+}
+
+.content h1 {
+    font-size: 30px;
+    letter-spacing: -0.01em;
+}
+
+/* ---------- Cards, tables, messages ---------- */
+
+.card-box {
+    border-radius: 16px;
+    box-shadow: var(--shadow-md);
+}
+
+.ws-card,
+.role-card {
+    border-radius: 12px;
+}
+
+.table {
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--white);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+
+.table tr:last-child td {
+    border-bottom: 0;
+}
+
+.msg {
+    border-radius: 10px;
+}
+
+/* ---------- Buttons and fields ---------- */
+
+.btn-primary-btn,
+.btn-primary {
+    border-radius: 10px;
+    box-shadow: var(--shadow-btn);
+}
+
+.btn-light,
+.btn-outline,
+.btn-outline-link {
+    border-radius: 10px;
+}
+
+.card-box input[type="text"],
+.card-box input[type="email"],
+.card-box input[type="tel"] {
+    border-radius: 8px;
+}
+
+.ws-tab {
+    border-radius: 8px;
+}
+
+/* ---------- Sign-in family (login, forgot password, account locked, set password) ---------- */
+
+.signin {
+    background: #f7faff;
+}
+
+.brand {
+    gap: 32px;
+}
+
+.brand-logo {
+    margin-bottom: 0;
+}
+
+.brand-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 32px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 24px;
+    box-shadow: 0 18px 20px rgba(0, 0, 0, 0.08);
+}
+
+.brand-badge {
+    align-self: flex-start;
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.brand-hero h1 {
+    margin: 0;
+    line-height: 1.15;
+}
+
+.brand-hero .brand-text {
+    margin: 0;
+}
+
+.brand-hero .brand-list li {
+    margin-bottom: 0;
+    padding: 6px 0;
+}
+
+.brand-hero .brand-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-side {
+    background: #f7faff;
+    padding: 48px;
+}
+
+.form input {
+    border-radius: 10px;
+    box-shadow: 0 8px 10px rgba(15, 23, 42, 0.04);
+}
+
+.form button {
+    border-radius: 10px;
+    box-shadow: 0 10px 12px rgba(0, 71, 187, 0.2);
+}
+
+@media (max-width: 900px) {
+    .app { padding-left: 0; }
+    .sidebar { position: static; width: auto; box-shadow: none; }
+    .sidebar-logo { left: 16px; }
+    .sidebar-user { right: 16px; width: auto; }
+}

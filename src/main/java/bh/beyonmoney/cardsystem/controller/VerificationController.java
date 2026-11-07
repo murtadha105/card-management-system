@@ -111,7 +111,7 @@ public class VerificationController {
         boolean dobCorrect = dob.equals("MATCH");
 
         VerificationOutcome outcome =
-                verificationService.decide(dobChecked, dobCorrect, correct, wrong, skipped);
+                verificationService.decide(dobChecked, dobCorrect, mobile, correct, wrong, skipped);
 
         String summary = "DOB " + (dobChecked ? (dobCorrect ? "ok" : "wrong") : "not asked")
                 + ", correct " + correct + ", wrong " + wrong + ", skipped " + skipped
