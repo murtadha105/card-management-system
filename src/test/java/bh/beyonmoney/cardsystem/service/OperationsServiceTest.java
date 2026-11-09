@@ -105,10 +105,10 @@ class OperationsServiceTest {
         check("problem types: Lost / stolen (CLOSE_REPLACE) open 2, rejected 1", row(d.types(), "Lost / stolen card").open().equals("2") && row(d.types(), "Lost / stolen card").rejected().equals("1"));
         check("refunds executed: 1 for 85.750 BHD", d.refundsExecuted() == 1 && d.refundsTotal().equals("85.750 BHD"));
 
-        check("blocked by rule uses the rule limits in the labels and counts R1 2, R2 1, R3 0",
-                d.blockedByRule().get(0).label().equals("Wrong PIN (3 in 60 min)") && d.blockedByRule().get(0).count() == 2
-                        && d.blockedByRule().get(1).label().equals("3 withdrawals in 5 min (R2)") && d.blockedByRule().get(1).count() == 1
-                        && d.blockedByRule().get(2).label().equals("Over 80% of daily limit in 30 min (R3)") && d.blockedByRule().get(2).count() == 0);
+        check("blocked by rule uses the rule limits in the labels, counts R1 2, R2 1, and hides the retired R3 with no blocks",
+                d.blockedByRule().size() == 2
+                        && d.blockedByRule().get(0).label().equals("Wrong PIN (3 in 60 min)") && d.blockedByRule().get(0).count() == 2
+                        && d.blockedByRule().get(1).label().equals("3 withdrawals in 5 min (R2)") && d.blockedByRule().get(1).count() == 1);
 
         check("chart has 7 days ending today", d.days().size() == 7 && d.days().get(6).day().equals("2") && d.days().get(0).day().equals("27"));
         OperationsDashboard.DayBar yesterday = d.days().get(5);

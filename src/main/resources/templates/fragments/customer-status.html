@@ -47,7 +47,12 @@
 
 
         <label for="cs-mobile">Registered mobile number
-            <input id="cs-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="16" placeholder="8 digits" required>
+            <span class="phone-field">
+                <span class="phone-prefix">+973</span>
+                <input id="cs-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="8" pattern="[0-9]{8}"
+                       title="Enter the 8 digits of your mobile number" placeholder="8 digits"
+                       oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+            </span>
         </label>
 
         <div class="cs-seg" data-seg th:attr="data-active=${statusMethod == 'email' ? 'email' : 'cpr'}" role="radiogroup" aria-label="Second detail">

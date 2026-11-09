@@ -509,6 +509,7 @@ public class RequestService {
         }
         history.record(request.getId(), RequestStatus.PENDING, RequestStatus.IN_REVIEW, staff.getId(),
                 "Opened for review");
+        
         auditService.logAs(staff, AuditAction.REQUEST_CLAIMED,
                 "Opened request " + requestNo + " (" + request.getRequestType() + ")", about(request));
         return true;

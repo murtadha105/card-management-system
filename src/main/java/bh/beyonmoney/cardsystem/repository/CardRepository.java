@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.repository;
 
 import bh.beyonmoney.cardsystem.staff.Card;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -17,6 +19,12 @@ public interface CardRepository extends Repository<Card, Long> {
 
     boolean existsByCardRef(String cardRef);
     Optional<Card> findByCardRef(String cardRef);
+
+    /** Locks the card row until the transaction ends, so two withdrawals cannot pass the daily limit together. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Card c where c.cardRef = :cardRef")
+    Optional<Card> findByCardRefForUpdate(@Param("cardRef") String cardRef);
+
     Optional<Card>findById(Long Id);
 
     Card saveAndFlush(Card card);

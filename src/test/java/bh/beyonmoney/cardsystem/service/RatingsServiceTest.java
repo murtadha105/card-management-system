@@ -124,7 +124,7 @@ class RatingsServiceTest {
         // the customer's rating
         ChatSessionRepository chats = mock(ChatSessionRepository.class); ChatRatingRepository ratings = mock(ChatRatingRepository.class);
         ChatRatingService rs = new ChatRatingService(chats, ratings);
-        ChatSession ended = mock(ChatSession.class); when(ended.getId()).thenReturn(9L); when(ended.getStatus()).thenReturn(ChatStatus.ENDED); when(ended.getAgentId()).thenReturn(5L);
+        ChatSession ended = mock(ChatSession.class); when(ended.getId()).thenReturn(9L); when(ended.getStatus()).thenReturn(ChatStatus.ENDED); when(ended.getAgentId()).thenReturn(5L); when(ended.getAcceptedAt()).thenReturn(java.time.LocalDateTime.now());
         when(chats.findByChatNumber("CHT-1")).thenReturn(Optional.of(ended));
         check("offered after the chat ended with an agent and no rating yet", rs.canRate(ended));
         when(ratings.existsByChatId(9L)).thenReturn(true);
@@ -132,6 +132,10 @@ class RatingsServiceTest {
         when(ratings.existsByChatId(9L)).thenReturn(false);
         ChatSession noAgent = mock(ChatSession.class); when(noAgent.getStatus()).thenReturn(ChatStatus.ENDED); when(noAgent.getAgentId()).thenReturn(null);
         check("not offered for a chat that ended without an agent", !rs.canRate(noAgent));
+        ChatSession rejected = mock(ChatSession.class); when(rejected.getStatus()).thenReturn(ChatStatus.ENDED); when(rejected.getAgentId()).thenReturn(5L); when(rejected.getAcceptedAt()).thenReturn(null);
+        check("not offered for a chat the agent rejected", !rs.canRate(rejected));
+        when(chats.findByChatNumber("CHT-4")).thenReturn(Optional.of(rejected));
+        check("a rejected chat cannot be rated", refusedWith(() -> rs.rate("CHT-4", 5, null)) != null);
         ChatSession active = mock(ChatSession.class); when(active.getStatus()).thenReturn(ChatStatus.ACTIVE); when(active.getAgentId()).thenReturn(5L);
         check("not offered while the chat is active", !rs.canRate(active));
 

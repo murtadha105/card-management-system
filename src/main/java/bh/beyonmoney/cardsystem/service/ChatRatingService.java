@@ -27,7 +27,12 @@ public class ChatRatingService {
     /** True when the chat page should offer the rating form. */
     @Transactional(readOnly = true)
     public boolean canRate(ChatSession chat) {
-        return chat.getStatus() == ChatStatus.ENDED && chat.getAgentId() != null && !ratings.existsByChatId(chat.getId());
+        return endedAfterBeingAccepted(chat) && !ratings.existsByChatId(chat.getId());
+    }
+
+    /** A rejected chat also has an agent and an end time, but no agent ever accepted it, so there is nothing to rate. */
+    private boolean endedAfterBeingAccepted(ChatSession chat) {
+        return chat.getStatus() == ChatStatus.ENDED && chat.getAcceptedAt() != null;
     }
 
     @Transactional
@@ -40,7 +45,7 @@ public class ChatRatingService {
             throw new IllegalArgumentException("The comment can have up to 500 characters");
         }
         ChatSession chat = chats.findByChatNumber(chatNumber == null ? "" : chatNumber.trim()).orElse(null);
-        if (chat == null || chat.getStatus() != ChatStatus.ENDED || chat.getAgentId() == null) {
+        if (chat == null || !endedAfterBeingAccepted(chat)) {
             throw new IllegalArgumentException("This chat cannot be rated");
         }
         if (ratings.existsByChatId(chat.getId())) {

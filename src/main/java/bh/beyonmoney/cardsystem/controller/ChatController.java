@@ -76,6 +76,8 @@ public class ChatController {
                         HttpServletRequest request,
                         HttpServletResponse response,
                         RedirectAttributes redirect) {
+//getRemoteAddress is from java library
+        //start key is the counter
         String startKey = "start:" + request.getRemoteAddr();
         if (limiter.isBlocked(startKey, START_LIMIT)) {
             redirect.addFlashAttribute("error", TOO_MANY_CHATS);
@@ -85,6 +87,7 @@ public class ChatController {
             StartedChat started = chatService.start(name, cpr, phone, topic);
             limiter.recordFailure(startKey);
             // The browser that started the chat receives its key; nobody else ever does.
+
             response.addCookie(chatAccess.cookieFor(started.chatNumber(), started.accessKey(), request.isSecure()));
             return "redirect:/chat/" + started.chatNumber();
         } catch (IllegalArgumentException e) {

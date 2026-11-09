@@ -28,12 +28,15 @@ import java.util.List;
 /**
  * The automatic block rules. The limits come from rule_setting, so the System Admin can change them.
  * R1: too many wrong PIN attempts in a time window block the card and send it to the Cards team.
- * R2: too many ATM withdrawals in a short time block the card and send it to the Fraud manager.
- * R3: two or more withdrawals close to the daily ATM limit block the card and send it to the Fraud manager.
+ * R2: one withdrawal more than allowed in a short time is refused, blocks the card and sends it to the Fraud manager.
+ * The amount never blocks a card: going over a limit declines the withdrawal only (see AtmService).
  * The PIN itself never reaches this class, only the result of the check (right or wrong).
  */
 @Service
 public class BlockRuleService {
+
+    private static final String CARD_BLOCKED = "Your card has been blocked. Please contact customer support.";
+    private static final String CARD_NOT_USABLE = "This card cannot be used. Please contact customer support.";
 
     private final CardRepository cardRepository;
     private final PinAttemptRepository pinAttemptRepository;
@@ -65,74 +68,78 @@ public class BlockRuleService {
 
         // A card that is not active cannot be used anyway, so the attempt is not counted.
         if (card.getStatus() != CardStatus.ACTIVE) {
-            return new PinCheckResult(false, 0, rule.getAttemptLimit(), false,
-                    "The card is " + card.getStatus() + ", the attempt was declined.");
+            return new PinCheckResult(false, 0, rule.getAttemptLimit(), false, CARD_NOT_USABLE);
         }
 
         LocalDateTime now = LocalDateTime.now();
         pinAttemptRepository.save(new PinAttempt(card.getId(), correct, now));
 
-        LocalDateTime windowStart = now.minusMinutes(rule.getWindowMinutes());
-        int wrong = (int) pinAttemptRepository
-                .countByCardIdAndCorrectFalseAndAttemptedAtAfter(card.getId(), windowStart);
-
         if (correct) {
-            return new PinCheckResult(true, wrong, rule.getAttemptLimit(), false, "PIN accepted.");
+            return new PinCheckResult(true, 0, rule.getAttemptLimit(), false, "PIN accepted.");
         }
+
+        int wrong = (int) pinAttemptRepository.countByCardIdAndCorrectFalseAndAttemptedAtAfter(
+                card.getId(), pinCountStart(card.getId(), now.minusMinutes(rule.getWindowMinutes())));
+
+        // The customer sees no attempt count, so someone guessing the PIN does not know how many tries are left.
         if (!rule.isActive() || wrong < rule.getAttemptLimit()) {
-            return new PinCheckResult(true, wrong, rule.getAttemptLimit(), false,
-                    "Wrong PIN, attempt " + wrong + " of " + rule.getAttemptLimit() + ".");
+            return new PinCheckResult(true, wrong, rule.getAttemptLimit(), false, "Incorrect PIN.");
         }
 
         boolean blocked = block(card, RuleCode.R1, BlockReason.WRONG_PIN, CardStatus.BLOCKED_PIN,
                 RequestTeam.CARDS_TEAM, null, wrong, null, rule.getWindowMinutes(),
                 wrong + " wrong PIN attempts");
             if (!blocked) {
-                return new PinCheckResult(true, wrong, rule.getAttemptLimit(), false, "The card was blocked already.");
+                return new PinCheckResult(true, wrong, rule.getAttemptLimit(), false, CARD_NOT_USABLE);
             }
-        return new PinCheckResult(true, wrong, rule.getAttemptLimit(), true,
-                "Rule R1: the card is blocked after " + wrong + " wrong attempts. The Cards team handles it.");
+        return new PinCheckResult(true, wrong, rule.getAttemptLimit(), true, CARD_BLOCKED);
     }
 
     /**
-     * R2 and R3: called after a withdrawal was approved and saved. Returns the message of the rule that
-     * blocked the card, or null when the card stays active.
+     * Wrong PINs count only in a row: from the latest of the window start, the last correct PIN and the last
+     * block. Attempts on a blocked card are never saved, so anything after the last block came after the unblock.
+     */
+    private LocalDateTime pinCountStart(Long cardId, LocalDateTime windowStart) {
+        LocalDateTime start = notBeforeLastBlock(cardId, windowStart);
+        return pinAttemptRepository.findTopByCardIdAndCorrectTrueOrderByAttemptedAtDesc(cardId)
+                .map(PinAttempt::getAttemptedAt)
+                .filter(lastCorrect -> lastCorrect.isAfter(start))
+                .orElse(start);
+    }
+
+    /** A rule counts nothing from before the card's last block, so an unblocked card starts again. */
+    private LocalDateTime notBeforeLastBlock(Long cardId, LocalDateTime start) {
+        return blockEventRepository.findByCardIdOrderByBlockedAtDesc(cardId).stream()
+                .findFirst()
+                .map(BlockEvent::getBlockedAt)
+                .filter(lastBlock -> lastBlock.isAfter(start))
+                .orElse(start);
+    }
+
+    /**
+     * R2: asked before the money moves, for a withdrawal that passed every other check. When the allowed number
+     * of withdrawals was already made in the window, this attempt is refused and the card is blocked.
+     * Returns the message for the customer, or null when the withdrawal can go ahead.
      */
     @Transactional
-    public String checkWithdrawalRules(Card card, CardTransaction withdrawal) {
-        LocalDateTime now = LocalDateTime.now();
-
+    public String blockIfWithdrawingTooOften(Card card, BigDecimal amount, String terminal) {
         RuleSetting r2 = ruleSettingRepository.findByRuleCode(RuleCode.R2).orElseThrow();
-        if (r2.isActive()) {
-            List<CardTransaction> recent = withdrawalsSince(card, now.minusMinutes(r2.getWindowMinutes()));
-            if (recent.size() >= r2.getAttemptLimit()) {
-                boolean blocked = block(card, RuleCode.R2, BlockReason.UNUSUAL_WITHDRAWAL_PATTERN,
-                        CardStatus.BLOCKED_FRAUD, RequestTeam.FRAUD_MANAGER, withdrawal.getId(),
-                        recent.size(), total(recent), r2.getWindowMinutes(),
-                        recent.size() + " ATM withdrawals");
-                return blocked ? "Rule R2: " + recent.size() + " withdrawals in "
-                        + r2.getWindowMinutes() + " minutes. The card is blocked and the Fraud team handles it." : null;
-            }
+        if (!r2.isActive()) {
+            return null;
         }
-
-        RuleSetting r3 = ruleSettingRepository.findByRuleCode(RuleCode.R3).orElseThrow();
-        if (r3.isActive() && r3.getAmountPercent() != null) {
-            BigDecimal threshold = card.getDailyAtmLimit()
-                    .multiply(r3.getAmountPercent()).divide(new BigDecimal("100"));
-            List<CardTransaction> large = withdrawalsSince(card, now.minusMinutes(r3.getWindowMinutes())).stream()
-                    .filter(t -> t.getAmount().compareTo(threshold) >= 0)
-                    .toList();
-            if (large.size() >= r3.getAttemptLimit()) {
-                boolean blocked = block(card, RuleCode.R3, BlockReason.UNUSUAL_WITHDRAWAL_PATTERN,
-                        CardStatus.BLOCKED_FRAUD, RequestTeam.FRAUD_MANAGER, withdrawal.getId(),
-                        large.size(), total(large), r3.getWindowMinutes(),
-                        large.size() + " withdrawals of at least " + r3.getAmountPercent().stripTrailingZeros().toPlainString()
-                                + "% of the daily limit");
-                return blocked ? "Rule R3: " + large.size() + " withdrawals close to the daily limit in "
-                        + r3.getWindowMinutes() + " minutes. The card is blocked and the Fraud team handles it." : null;
-            }
+        LocalDateTime now = LocalDateTime.now();
+        List<CardTransaction> recent = withdrawalsSince(card,
+                notBeforeLastBlock(card.getId(), now.minusMinutes(r2.getWindowMinutes())));
+        if (recent.size() < r2.getAttemptLimit()) {
+            return null;
         }
-        return null;
+        CardTransaction attempt = transactionRepository.save(CardTransaction.declinedWithdrawal(
+                card.getId(), amount, "ATM withdrawal", terminal, now));
+        boolean blocked = block(card, RuleCode.R2, BlockReason.UNUSUAL_WITHDRAWAL_PATTERN,
+                CardStatus.BLOCKED_FRAUD, RequestTeam.FRAUD_MANAGER, attempt.getId(),
+                recent.size(), total(recent), r2.getWindowMinutes(),
+                recent.size() + " ATM withdrawals");
+        return blocked ? CARD_BLOCKED : CARD_NOT_USABLE;
     }
 
     private List<CardTransaction> withdrawalsSince(Card card, LocalDateTime since) {

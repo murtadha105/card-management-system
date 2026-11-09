@@ -23,6 +23,8 @@ import java.util.List;
 @ConditionalOnProperty(name = "app.simulator.enabled", havingValue = "true")
 public class ShopController {
 
+    private static final String SELECTED_CARD = "selectedCard";
+
     private final ShopService shopService;
     private final AtmService atmService;
 
@@ -32,12 +34,10 @@ public class ShopController {
     }
 
     @GetMapping("/shop")
-    public String page(@RequestParam(required = false) String card, Model model) {
+    public String page(Model model) {
         List<SimulatorState.Option> cards = atmService.cards();
-        String selected = card;
-        if ((selected == null || selected.isBlank()) && !cards.isEmpty()) {
-            selected = cards.get(0).cardRef();
-        }
+        // The card travels as a flash attribute, so it lasts for one page load and a refresh starts again.
+        String selected = (String) model.getAttribute(SELECTED_CARD);
         model.addAttribute("cards", cards);
         model.addAttribute("selected", selected);
         model.addAttribute("holdMinutes", shopService.holdMinutes());
@@ -47,17 +47,23 @@ public class ShopController {
         return "shop";
     }
 
+    @PostMapping("/shop/select")
+    public String select(@RequestParam String cardRef, RedirectAttributes redirect) {
+        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
+        return "redirect:/shop";
+    }
+
     @PostMapping("/shop/pay")
     public String pay(@RequestParam String cardRef,
                       @RequestParam String amount,
                       @RequestParam ShopService.Mode mode,
                       RedirectAttributes redirect) {
-        redirect.addAttribute("card", cardRef);
+        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
         try {
             PurchaseResult result = shopService.pay(cardRef, new BigDecimal(amount.trim()), mode);
             redirect.addFlashAttribute(result.approved() ? "result" : "error", result.message());
         } catch (NumberFormatException e) {
-            redirect.addFlashAttribute("error", "Enter a valid amount.");
+            redirect.addFlashAttribute("error", ShopService.INVALID_AMOUNT);
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }

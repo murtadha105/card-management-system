@@ -19,8 +19,9 @@
     <div class="atm-grid">
         <div class="card-box">
             <h2>1. Insert card</h2>
-            <form method="get" th:action="@{/atm}">
-                <select name="card" onchange="this.form.submit()">
+            <form method="post" th:action="@{/atm/select}">
+                <select name="cardRef" autocomplete="off" onchange="this.form.submit()">
+                    <option value="" disabled th:selected="${selected == null}">Select card</option>
                     <option th:each="c : ${cards}" th:value="${c.cardRef}" th:selected="${c.cardRef == selected}"
                             th:text="${c.label + ' · ' + c.status}">Test card •••• 1003</option>
                 </select>
@@ -32,12 +33,12 @@
                 <form th:action="@{/atm/pin}" method="post">
                     <input type="hidden" name="cardRef" th:value="${selected}">
                     <input type="hidden" name="correct" value="true">
-                    <button type="submit" class="btn-primary-btn">Enter correct PIN</button>
+                    <button type="submit" class="btn-primary-btn" th:disabled="${selected == null}">Enter correct PIN</button>
                 </form>
                 <form th:action="@{/atm/pin}" method="post">
                     <input type="hidden" name="cardRef" th:value="${selected}">
                     <input type="hidden" name="correct" value="false">
-                    <button type="submit" class="btn-outline">Enter wrong PIN</button>
+                    <button type="submit" class="btn-outline" th:disabled="${selected == null}">Enter wrong PIN</button>
                 </form>
             </div>
         </div>
@@ -54,7 +55,6 @@
                     <button type="submit" name="amount" value="50" class="btn-light" th:disabled="${!unlocked}">50 BHD</button>
                     <button type="submit" name="amount" value="100" class="btn-light" th:disabled="${!unlocked}">100 BHD</button>
                     <button type="submit" name="amount" value="500" class="btn-light" th:disabled="${!unlocked}">500 BHD</button>
-                    <button type="submit" name="amount" value="1200" class="btn-light" th:disabled="${!unlocked}">1,200 BHD</button>
                 </div>
             </form>
             <form th:action="@{/atm/withdraw}" method="post" class="atm-other">
@@ -70,8 +70,7 @@
         </div>
     </div>
 
-    <p class="atm-foot">Wrong PIN three times, or two large withdrawals close together, block the card.
-        <a th:href="@{/shop}">Payment simulator</a> · <a th:href="@{/login}">Staff login</a></p>
+    <p class="atm-foot"><a th:href="@{/shop}">Payment simulator</a> · <a th:href="@{/login}">Staff login</a></p>
 </div>
 </body>
 </html>

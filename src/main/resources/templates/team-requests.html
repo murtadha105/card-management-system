@@ -102,7 +102,7 @@
         function numbers(root) {
             return Array.prototype.map.call(root.querySelectorAll('td strong.mono'), function (n) { return n.textContent.trim(); });
         }
-
+//save the requests
         var seen = numbers(list);
         var hideTimer = null;
 

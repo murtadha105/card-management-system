@@ -263,6 +263,10 @@ public class OperationsService {
         List<OperationsDashboard.RuleCount> counts = new ArrayList<>();
         for (RuleCode code : RuleCode.values()) {
             int count = (int) events.stream().filter(e -> e.getRuleCode() == code).count();
+            // R3 is retired: it appears only for blocks recorded before that.
+            if (code == RuleCode.R3 && count == 0) {
+                continue;
+            }
             counts.add(new OperationsDashboard.RuleCount(ruleLabel(code), count));
         }
         return counts;

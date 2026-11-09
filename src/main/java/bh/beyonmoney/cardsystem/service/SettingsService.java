@@ -71,7 +71,9 @@ public class SettingsService {
 
     @Transactional(readOnly = true)
     public List<RuleSetting> rules() {
-        return rules.findAllByOrderByRuleCodeAsc();
+        return rules.findAllByOrderByRuleCodeAsc().stream()
+                .filter(rule -> rule.getRuleCode() != RuleCode.R3)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -80,22 +82,15 @@ public class SettingsService {
     }
 
     @Transactional
-    public void updateRule(RuleCode code, boolean active, int attemptLimit, int windowMinutes,
-                           BigDecimal amountPercent, String adminEmail) {
+    public void updateRule(RuleCode code, boolean active, int attemptLimit, int windowMinutes, String adminEmail) {
+        if (code == RuleCode.R3) {
+            throw new IllegalArgumentException("Rule R3 is no longer in use");
+        }
         if (attemptLimit < 1 || attemptLimit > 100) {
             throw new IllegalArgumentException("Attempt limit must be between 1 and 100");
         }
         if (windowMinutes < 1 || windowMinutes > 1440) {
             throw new IllegalArgumentException("Time window must be between 1 and 1440 minutes");
-        }
-        if (code == RuleCode.R3) {
-            if (amountPercent == null
-                    || amountPercent.compareTo(BigDecimal.ONE) < 0
-                    || amountPercent.compareTo(new BigDecimal("100")) > 0) {
-                throw new IllegalArgumentException("Amount percent must be between 1 and 100");
-            }
-        } else {
-            amountPercent = null;
         }
 
         RuleSetting rule = rules.findByRuleCode(code).orElseThrow();
@@ -109,10 +104,6 @@ public class SettingsService {
         if (rule.getWindowMinutes() != windowMinutes) {
             changes.add("window " + rule.getWindowMinutes() + " -> " + windowMinutes + " min");
         }
-        if (code == RuleCode.R3
-                && (rule.getAmountPercent() == null || rule.getAmountPercent().compareTo(amountPercent) != 0)) {
-            changes.add("percent " + rule.getAmountPercent() + " -> " + amountPercent);
-        }
         if (changes.isEmpty()) {
             throw new IllegalArgumentException("Nothing was changed");
         }
@@ -121,7 +112,6 @@ public class SettingsService {
         rule.setActive(active);
         rule.setAttemptLimit(attemptLimit);
         rule.setWindowMinutes(windowMinutes);
-        rule.setAmountPercent(amountPercent);
         rule.setUpdatedBy(adminId);
         rules.save(rule);
         auditService.logCurrentUser(AuditAction.SETTING_CHANGED,

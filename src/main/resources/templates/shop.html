@@ -18,8 +18,9 @@
     <div class="atm-grid">
         <div class="card-box">
             <h2>1. Card</h2>
-            <form method="get" th:action="@{/shop}">
-                <select name="card" onchange="this.form.submit()">
+            <form method="post" th:action="@{/shop/select}">
+                <select name="cardRef" autocomplete="off" onchange="this.form.submit()">
+                    <option value="" disabled th:selected="${selected == null}">Select card</option>
                     <option th:each="c : ${cards}" th:value="${c.cardRef}" th:selected="${c.cardRef == selected}"
                             th:text="${c.label + ' · ' + c.status}">Test card •••• 1003</option>
                 </select>
@@ -32,10 +33,11 @@
                 <div class="atm-other">
                     <input type="text" name="amount" value="25.000" inputmode="decimal" aria-label="Amount in BHD">
                 </div>
+                <p class="card-sub">Amount in BHD: at least 0.100, up to 3 decimal places.</p>
                 <div class="atm-buttons">
-                    <button type="submit" name="mode" value="SUCCESS" class="btn-primary-btn">Pay: success</button>
-                    <button type="submit" name="mode" value="HELD_RETURNS" class="btn-outline">Pay: stuck, returns by itself</button>
-                    <button type="submit" name="mode" value="HELD_NOT_RETURNED" class="btn-outline">Pay: stuck, does not return</button>
+                    <button type="submit" name="mode" value="SUCCESS" class="btn-primary-btn" th:disabled="${selected == null}">Pay: success</button>
+                    <button type="submit" name="mode" value="HELD_RETURNS" class="btn-outline" th:disabled="${selected == null}">Pay: stuck, returns by itself</button>
+                    <button type="submit" name="mode" value="HELD_NOT_RETURNED" class="btn-outline" th:disabled="${selected == null}">Pay: stuck, money not returned (refund needed)</button>
                 </div>
             </form>
             <p class="card-sub">A stuck payment is taken from the wallet but does not reach the merchant.
@@ -44,7 +46,8 @@
 
         <div class="card-box">
             <h2>Held payments of this card</h2>
-            <p class="card-sub" th:if="${#lists.isEmpty(held)}">None yet.</p>
+            <p class="card-sub" th:if="${selected == null}">Select a card to see its held payments.</p>
+            <p class="card-sub" th:if="${selected != null and #lists.isEmpty(held)}">None yet.</p>
             <div class="detail-row" th:each="h : ${held}">
                 <span><strong th:text="${h.reference}">TXN-1</strong> · <span th:text="${h.amount + ' BHD'}">0 BHD</span></span>
                 <span th:text="${h.status}">HOLD</span>
@@ -65,7 +68,9 @@
             // Disabled after the browser has read the form, so the chosen button still counts.
             setTimeout(function () { buttons.forEach(function (b) { b.disabled = true; }); }, 0);
         });
-        window.addEventListener('pageshow', function () { buttons.forEach(function (b) { b.disabled = false; }); });
+        // The buttons come back only when a card is chosen.
+        var hasCard = form.querySelector('input[name=cardRef]').value !== '';
+        window.addEventListener('pageshow', function () { buttons.forEach(function (b) { b.disabled = !hasCard; }); });
     })();
 </script>
 </body>

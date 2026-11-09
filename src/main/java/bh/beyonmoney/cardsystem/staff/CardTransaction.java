@@ -76,6 +76,15 @@ public class CardTransaction {
         return held;
     }
 
+    /** An ATM withdrawal that was refused, so no money left the wallet. Kept for the Fraud team. */
+    public static CardTransaction declinedWithdrawal(Long cardId, BigDecimal amount, String merchant,
+                                                     String terminalId, LocalDateTime occurredAt) {
+        CardTransaction declined = new CardTransaction(cardId, TxType.ATM_WITHDRAWAL, amount, merchant,
+                terminalId, occurredAt);
+        declined.status = TxStatus.DECLINED;
+        return declined;
+    }
+
     /** The money coming back to the wallet for an earlier transaction. */
     public static CardTransaction refundOf(CardTransaction original, LocalDateTime occurredAt) {
         CardTransaction refund = new CardTransaction(original.cardId, TxType.REFUND, original.amount,

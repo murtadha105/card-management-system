@@ -2003,6 +2003,26 @@ a.btn-outline-link {
 .start-card .cs-form label { font-size: 12px; font-weight: 400; color: var(--muted); }
 .start-card .cs-status { padding: 0; }
 .start-card .cs-form input[type="tel"], .start-card .cs-form input[type="text"] { border-radius: 8px; }
+
+/* Mobile number with the fixed Bahrain country code in front of it */
+.phone-field { display: flex; }
+.phone-prefix {
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-right: none;
+    border-radius: 6px 0 0 6px;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted);
+}
+.start-card .phone-field input,
+.start-card .cs-form .phone-field input[type="tel"] {
+    flex: 1;
+    min-width: 0;
+    border-radius: 0 6px 6px 0;
+}
 .chat-head-link { color: var(--primary); text-decoration: none; }
 .chat-head-link:hover { text-decoration: underline; }
 

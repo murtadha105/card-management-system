@@ -159,18 +159,18 @@ public class AgentChatController {
         return "redirect:/agent/chats";
     }
 
-    @PostMapping("/agent/chats/{chatNumber}/freeze")
-    public String freezeCard(@PathVariable String chatNumber,
-                             @RequestParam String cardRef,
-                             @RequestParam String reason,
-                             Authentication authentication,
-                             HttpSession session,
-                             RedirectAttributes redirect) {
+@PostMapping("/agent/chats/{chatNumber}/freeze")
+public String freezeCard(@PathVariable String chatNumber,
+@RequestParam String cardRef,
+@RequestParam String reason,
+Authentication authentication,
+HttpSession session,
+RedirectAttributes redirect) {
         redirect.addFlashAttribute("tab", "customer");
         if (!verifiedCustomers.isVerified(session, "chat:" + chatNumber)) {
             redirect.addFlashAttribute("cardError", "Verify the customer before freezing a card");
             return "redirect:/agent/chats/" + chatNumber;
-        }
+          }
         try {
             requestService.freeze(chatNumber, authentication.getName(), cardRef, reason);
             redirect.addFlashAttribute("cardOk", "The card was frozen");

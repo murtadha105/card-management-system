@@ -94,8 +94,9 @@ public class ChatSocketHandler extends TextWebSocketHandler {
             session.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
-
+        //write the chat number
         session.getAttributes().put(CHAT, chatNumber);
+        //your role agent or customer
         session.getAttributes().put(ROLE, role);
         hub.join(chatNumber, session);
         hub.sendHistory(session, messageService.history(chatNumber), messageService.status(chatNumber));

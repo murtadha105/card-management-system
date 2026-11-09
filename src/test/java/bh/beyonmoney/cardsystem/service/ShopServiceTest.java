@@ -44,6 +44,10 @@ class ShopServiceTest {
     private SettingsService settings;
 
     private ShopService build(boolean duplicate, CardStatus status) {
+        return build(duplicate, status, BigDecimal.ZERO);
+    }
+
+    private ShopService build(boolean duplicate, CardStatus status, BigDecimal spentToday) {
         held = mock(HeldPaymentService.class);
         tx = mock(CardTransactionRepository.class);
         wallets = mock(WalletRepository.class);
@@ -56,7 +60,9 @@ class ShopServiceTest {
         when(card.getStatus()).thenReturn(status);
         when(wallet.getId()).thenReturn(22L);
         when(wallet.getBalance()).thenReturn(new BigDecimal("500.000"));
-        when(cards.findByCardRef("CARD-1")).thenReturn(Optional.of(card));
+        when(card.getDailyTotalLimit()).thenReturn(new BigDecimal("1500.000"));
+        when(tx.sumSpentSince(anyLong(), any())).thenReturn(spentToday);
+        when(cards.findByCardRefForUpdate("CARD-1")).thenReturn(Optional.of(card));
         when(wallets.findById(22L)).thenReturn(Optional.of(wallet));
         when(wallets.charge(anyLong(), any())).thenReturn(1);
         when(settings.intValue("duplicate_payment_seconds", 45)).thenReturn(45);
@@ -140,6 +146,40 @@ class ShopServiceTest {
 
         assertFalse(r.approved());
         assertTrue(r.message().startsWith("Declined: the card is"));
+    }
+
+    @Test
+    @DisplayName("500 BHD already used today: exactly the remaining 1000 BHD can still be spent")
+    void remainingDailyLimitCanBeSpent() {
+        ShopService s = build(false, CardStatus.ACTIVE, new BigDecimal("500.000"));
+
+        assertTrue(s.pay("CARD-1", new BigDecimal("1000.000"), ShopService.Mode.SUCCESS).approved());
+    }
+
+    @Test
+    @DisplayName("Over the daily card limit is refused for every button: nothing charged, and the remaining amount is shown")
+    void overDailyLimitIsRefusedForEveryMode() {
+        for (ShopService.Mode mode : ShopService.Mode.values()) {
+            ShopService s = build(false, CardStatus.ACTIVE, new BigDecimal("500.000"));
+
+            PurchaseResult r = s.pay("CARD-1", new BigDecimal("1000.001"), mode);
+
+            assertFalse(r.approved(), mode.toString());
+            assertTrue(r.message().contains("up to 1000 BHD"), r.message());
+            verify(wallets, never()).charge(anyLong(), any());
+            verify(held, never()).create(anyString(), anyString(), any(), any());
+        }
+    }
+
+    @Test
+    @DisplayName("The daily card limit used up: refused with the full limit in the message")
+    void dailyLimitUsedUp() {
+        ShopService s = build(false, CardStatus.ACTIVE, new BigDecimal("1500.000"));
+
+        PurchaseResult r = s.pay("CARD-1", new BigDecimal("1.000"), ShopService.Mode.SUCCESS);
+
+        assertFalse(r.approved());
+        assertTrue(r.message().contains("reached your daily card limit of 1500 BHD"), r.message());
     }
 
     @Test

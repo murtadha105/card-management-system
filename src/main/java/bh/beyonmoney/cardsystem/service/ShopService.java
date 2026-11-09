@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -26,6 +27,10 @@ import java.util.List;
 public class ShopService {
 
     public static final String MERCHANT = "Noon Online";
+    public static final String INVALID_AMOUNT =
+            "Enter an amount of at least 0.100 BHD with up to 3 decimal places, for example 25.500.";
+
+    private static final BigDecimal MINIMUM_AMOUNT = new BigDecimal("0.100");
 
     public enum Mode { SUCCESS, HELD_RETURNS, HELD_NOT_RETURNED }
 
@@ -59,11 +64,12 @@ public class ShopService {
 
     @Transactional
     public PurchaseResult pay(String cardRef, BigDecimal amount, Mode mode) {
-        Card card = cardRepository.findByCardRef(cardRef)
+        // The lock must be the first read: a second payment waits here and then sees the first one in the total.
+        Card card = cardRepository.findByCardRefForUpdate(cardRef)
                 .orElseThrow(() -> new IllegalArgumentException("Card not found"));
         Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
-        if (amount == null || amount.signum() <= 0 || amount.scale() > 3) {
-            throw new IllegalArgumentException("Enter a valid amount");
+        if (amount == null || amount.compareTo(MINIMUM_AMOUNT) < 0 || amount.scale() > 3) {
+            throw new IllegalArgumentException(INVALID_AMOUNT);
         }
 
         // The same payment again inside the window is most likely a double click, so it is refused.
@@ -75,14 +81,23 @@ public class ShopService {
                     + "If you want to pay again, wait " + waitSeconds + " seconds.", wallet.getBalance());
         }
 
+        if (card.getStatus() != CardStatus.ACTIVE) {
+            return new PurchaseResult(false, "Declined: the card is " + card.getStatus() + ".", wallet.getBalance());
+        }
+
+        // Every button is checked, because a stuck payment also takes the money from the wallet.
+        BigDecimal remaining = card.getDailyTotalLimit()
+                .subtract(transactions.sumSpentSince(card.getId(), LocalDate.now().atStartOfDay()));
+        if (amount.compareTo(remaining) > 0) {
+            return new PurchaseResult(false, DailyCardLimit.exceededMessage(card.getDailyTotalLimit(), remaining),
+                    wallet.getBalance());
+        }
+
         if (mode != Mode.SUCCESS) {
             ProcessorOutcome outcome = mode == Mode.HELD_RETURNS ? ProcessorOutcome.RETURNS : ProcessorOutcome.NOT_RETURNED;
             return heldPaymentService.create(cardRef, MERCHANT, amount, outcome);
         }
 
-        if (card.getStatus() != CardStatus.ACTIVE) {
-            return new PurchaseResult(false, "Declined: the card is " + card.getStatus() + ".", wallet.getBalance());
-        }
         if (walletRepository.charge(wallet.getId(), amount) == 0) {
             return new PurchaseResult(false, "Declined: not enough balance.", wallet.getBalance());
         }

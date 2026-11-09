@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.math.BigDecimal;
-
 @Controller
 public class AdminSettingsController {
 
@@ -35,12 +33,10 @@ public class AdminSettingsController {
                            @RequestParam(defaultValue = "false") boolean active,
                            @RequestParam int attemptLimit,
                            @RequestParam int windowMinutes,
-                           @RequestParam(required = false) BigDecimal amountPercent,
                            Authentication authentication,
                            RedirectAttributes redirect) {
         try {
-            settingsService.updateRule(code, active, attemptLimit, windowMinutes,
-                    amountPercent, authentication.getName());
+            settingsService.updateRule(code, active, attemptLimit, windowMinutes, authentication.getName());
             redirect.addFlashAttribute("success", "Rule " + code + " updated");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());

@@ -64,6 +64,7 @@ public class ChatService {
                 .orElse(null);
 
         // The secret key goes to the customer's browser once; the database keeps only its fingerprint.
+        // chat Access comes from chatService file
         String accessKey = chatAccess.newKey();
         ChatSession newChat = new ChatSession(customerId, cleanName, cleanCpr, cleanPhone, cleanTopic);
         newChat.setAccessKeyHash(chatAccess.hash(accessKey));

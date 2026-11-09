@@ -37,4 +37,22 @@ public interface CardTransactionRepository extends Repository<CardTransaction, L
     /** Transactions of one type and result after a given time (the window of a rule). */
     List<CardTransaction> findByCardIdAndTxTypeAndStatusAndOccurredAtAfter(
             Long cardId, TxType txType, TxStatus status, LocalDateTime since);
+
+    /**
+     * What counts against the daily card limit: ATM cash taken and purchases whose money is still out
+     * (paid, held or waiting for a refund). A payment that came back no longer counts, and fees never do.
+     */
+    @Query(value = "SELECT COALESCE(SUM(amount), 0) FROM card_transaction "
+            + "WHERE card_id = :cardId AND occurred_at >= :since "
+            + "AND ((tx_type = 'ATM_WITHDRAWAL' AND status = 'SUCCESSFUL') "
+            + "OR (tx_type = 'PURCHASE' AND status IN ('SUCCESSFUL', 'HOLD', 'NEEDS_REVIEW')))", nativeQuery = true)
+    BigDecimal sumSpentSince(@Param("cardId") Long cardId, @Param("since") LocalDateTime since);
+
+    /** The total of one type and result after a given time, zero when there is none. */
+    @Query("select coalesce(sum(t.amount), 0) from CardTransaction t "
+            + "where t.cardId = :cardId and t.txType = :txType and t.status = :status and t.occurredAt >= :since")
+    BigDecimal sumAmountSince(@Param("cardId") Long cardId,
+                              @Param("txType") TxType txType,
+                              @Param("status") TxStatus status,
+                              @Param("since") LocalDateTime since);
 }

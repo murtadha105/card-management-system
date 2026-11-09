@@ -46,8 +46,12 @@
                     </label>
 
                     <label for="phone">Mobile phone (required)
-                        <input id="phone" name="phone" type="tel" maxlength="16"
-                               placeholder="8 digits" autocomplete="off" required>
+                        <span class="phone-field">
+                            <span class="phone-prefix">+973</span>
+                            <input id="phone" name="phone" type="tel" inputmode="numeric" maxlength="8" pattern="[0-9]{8}"
+                                   title="Enter the 8 digits of your mobile number" placeholder="8 digits" autocomplete="off"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+                        </span>
                     </label>
 
                     <label for="topic">What do you need help with? (optional)

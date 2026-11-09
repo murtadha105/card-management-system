@@ -27,6 +27,7 @@ import java.util.List;
 public class AtmController {
 
     private static final String UNLOCKED_CARD = "atm.unlockedCard";
+    private static final String SELECTED_CARD = "selectedCard";
 
     private final AtmService atmService;
     private final BlockRuleService blockRuleService;
@@ -37,11 +38,12 @@ public class AtmController {
     }
 
     @GetMapping("/atm")
-    public String page(@RequestParam(required = false) String card, HttpSession session, Model model) {
+    public String page(HttpSession session, Model model) {
         List<SimulatorState.Option> cards = atmService.cards();
-        String selected = card;
-        if ((selected == null || selected.isBlank()) && !cards.isEmpty()) {
-            selected = cards.get(0).cardRef();
+        // The card travels as a flash attribute, so it lasts for one page load and a refresh starts again.
+        String selected = (String) model.getAttribute(SELECTED_CARD);
+        if (selected == null) {
+            session.removeAttribute(UNLOCKED_CARD);
         }
         final String chosen = selected;
         boolean unlocked = chosen != null && chosen.equals(session.getAttribute(UNLOCKED_CARD));
@@ -58,6 +60,14 @@ public class AtmController {
         return "atm";
     }
 
+    /** Inserting a card always starts without a PIN. */
+    @PostMapping("/atm/select")
+    public String select(@RequestParam String cardRef, HttpSession session, RedirectAttributes redirect) {
+        session.removeAttribute(UNLOCKED_CARD);
+        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
+        return "redirect:/atm";
+    }
+
     @PostMapping("/atm/pin")
     public String pin(@RequestParam String cardRef,
                       @RequestParam boolean correct,
@@ -70,11 +80,13 @@ public class AtmController {
             } else {
                 session.removeAttribute(UNLOCKED_CARD);
             }
-            redirect.addFlashAttribute(result.blocked() ? "blockedMessage" : "result", result.message());
+            // Green for an accepted PIN, red for everything that failed.
+            boolean accepted = correct && result.counted();
+            redirect.addFlashAttribute(result.blocked() ? "blockedMessage" : accepted ? "result" : "error", result.message());
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
-        redirect.addAttribute("card", cardRef);
+        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
         return "redirect:/atm";
     }
 
@@ -83,7 +95,7 @@ public class AtmController {
                            @RequestParam String amount,
                            HttpSession session,
                            RedirectAttributes redirect) {
-        redirect.addAttribute("card", cardRef);
+        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
         if (!cardRef.equals(session.getAttribute(UNLOCKED_CARD))) {
             redirect.addFlashAttribute("error", "Enter the PIN first.");
             return "redirect:/atm";
@@ -109,7 +121,7 @@ public class AtmController {
     @PostMapping("/atm/eject")
     public String eject(@RequestParam String cardRef, HttpSession session, RedirectAttributes redirect) {
         session.removeAttribute(UNLOCKED_CARD);
-        redirect.addAttribute("card", cardRef);
+        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
         redirect.addFlashAttribute("result", "Card ejected. Take your card.");
         return "redirect:/atm";
     }

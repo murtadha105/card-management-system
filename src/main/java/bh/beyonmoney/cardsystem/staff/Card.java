@@ -44,6 +44,9 @@ public class Card {
     @Column(name = "daily_atm_limit", nullable = false)
     private BigDecimal dailyAtmLimit;
 
+    @Column(name = "daily_total_limit", insertable = false, updatable = false)
+    private BigDecimal dailyTotalLimit;
+
     @Column(name = "expiry_date", nullable = false)
     private LocalDate expiryDate;
 
@@ -77,6 +80,7 @@ public class Card {
     public CardType getCardType() { return cardType; }
     public CardStatus getStatus() { return status; }
     public BigDecimal getDailyAtmLimit() { return dailyAtmLimit; }
+    public BigDecimal getDailyTotalLimit() { return dailyTotalLimit; }
     public LocalDate getExpiryDate() { return expiryDate; }
     public Long getReplacedById() { return replacedById; }
     public LocalDateTime getCreatedAt() { return createdAt; }

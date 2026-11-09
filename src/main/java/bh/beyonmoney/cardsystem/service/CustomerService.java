@@ -79,7 +79,9 @@ public class CustomerService {
             note = "Expected back by " + held.getReleaseDueAt().format(TIME) + ". A refund is locked until then.";
         } else if (held != null && held.getStatus() == HeldPaymentStatus.NEEDS_REVIEW) {
             boolean open = requestRepository.existsByHeldPaymentIdAndStatusIn(held.getId(), OPEN_REQUESTS);
-            note = open ? "A refund request is open." : "Not returned after the waiting time.";
+            note = open ? "A refund request is open."
+                    : "Reason: the merchant did not receive this payment and the processor did not return the money "
+                    + "within the hold period. Tell the customer that a refund request is needed.";
             refundable = !open;
         }
         return new CustomerView.TxLine(
@@ -175,6 +177,10 @@ public class CustomerService {
             throw new IllegalArgumentException(type == SearchType.CPR
                     ? "CPR must be exactly 9 digits"
                     : "Mobile number must be exactly 8 digits");
+        }
+        // All one digit (00000000, 11111111) is never a real mobile number.
+        if (type == SearchType.MOBILE && digits.matches("(\\d)\\1{7}")) {
+            throw new IllegalArgumentException("Please enter a valid mobile number");
         }
         return digits;
     }

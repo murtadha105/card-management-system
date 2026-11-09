@@ -30,9 +30,7 @@
             <tbody>
             <tr th:each="r : ${rules}">
                 <td><strong th:text="${r.ruleCode}">R1</strong></td>
-                <td th:text="${r.ruleCode.name() == 'R1'} ? 'Wrong PIN attempts on one card'
-                           : (${r.ruleCode.name() == 'R2'} ? 'ATM withdrawals in a short time'
-                           : 'Withdrawals close to the daily ATM limit')">Rule</td>
+                <td th:text="${r.ruleCode.name() == 'R1'} ? 'Wrong PIN attempts on one card' : 'ATM withdrawals in a short time'">Rule</td>
                 <td>
                     <form class="inline-form" method="post"
                           th:action="@{/admin/settings/rules/{code}(code=${r.ruleCode})}">
@@ -41,7 +39,7 @@
                             Active
                         </label>
                         <label>
-                            Attempts
+                            <span th:text="${r.ruleCode.name() == 'R2'} ? 'Allowed withdrawals' : 'Attempts'">Attempts</span>
                             <input type="number" name="attemptLimit" min="1" max="100" required
                                    th:value="${r.attemptLimit}">
                         </label>
@@ -49,11 +47,6 @@
                             Window (min)
                             <input type="number" name="windowMinutes" min="1" max="1440" required
                                    th:value="${r.windowMinutes}">
-                        </label>
-                        <label th:if="${r.ruleCode.name() == 'R3'}">
-                            Amount %
-                            <input type="number" name="amountPercent" min="1" max="100" step="0.01" required
-                                   th:value="${r.amountPercent}">
                         </label>
                         <button type="submit" class="btn-light">Save</button>
                     </form>
