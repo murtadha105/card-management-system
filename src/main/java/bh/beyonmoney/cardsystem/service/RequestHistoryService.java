@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.RequestStatusHistoryRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
 import bh.beyonmoney.cardsystem.staff.CardRequest;
@@ -30,7 +32,7 @@ public class RequestHistoryService {
 
     /** Joins the transaction of the caller, so the step is saved together with the change itself. */
     @Transactional
-    public void record(Long requestId, RequestStatus from, RequestStatus to, Long staffId, String note) {
+    public void record(UUID requestId, RequestStatus from, RequestStatus to, UUID staffId, String note) {
         String clean = note == null ? null : (note.length() > 255 ? note.substring(0, 255) : note);
         historyRepository.save(new RequestStatusHistory(requestId, from, to, staffId, clean));
     }
@@ -63,7 +65,7 @@ public class RequestHistoryService {
         return entries;
     }
 
-    private String nameOf(Long staffId) {
+    private String nameOf(UUID staffId) {
         if (staffId == null) {
             return "";
         }

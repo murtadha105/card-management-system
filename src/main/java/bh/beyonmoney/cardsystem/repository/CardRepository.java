@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.repository;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.staff.Card;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
@@ -11,9 +13,9 @@ import java.util.Optional;
 
 import java.util.List;
 
-public interface CardRepository extends Repository<Card, Long> {
+public interface CardRepository extends Repository<Card, UUID> {
 
-    List<Card> findByCustomerId(Long customerId);
+    List<Card> findByCustomerId(UUID customerId);
 
     List<Card> findAll();
 
@@ -25,18 +27,18 @@ public interface CardRepository extends Repository<Card, Long> {
     @Query("select c from Card c where c.cardRef = :cardRef")
     Optional<Card> findByCardRefForUpdate(@Param("cardRef") String cardRef);
 
-    Optional<Card>findById(Long Id);
+    Optional<Card>findById(UUID Id);
 
     Card saveAndFlush(Card card);
 
     @Modifying
     @Query(value = "UPDATE card SET status = 'REPLACED', replaced_by_id = :newId "
             + "WHERE id = :id AND status = 'CLOSED' AND replaced_by_id IS NULL", nativeQuery = true)
-    int markReplaced(@Param("id") Long id, @Param("newId") Long newId);
+    int markReplaced(@Param("id") UUID id, @Param("newId") UUID newId);
 
     @Modifying
     @Query(value = "UPDATE card SET status = :to WHERE id = :id AND status = :from", nativeQuery = true)
-    int changeStatus(@Param("id") Long id,
+    int changeStatus(@Param("id") UUID id,
                      @Param("from") String from,
                      @Param("to") String to);
 }

@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.AccessRequestRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
 import bh.beyonmoney.cardsystem.staff.AccessRequest;
@@ -120,7 +122,7 @@ public class AccessRequestService {
     }
 
     @Transactional
-    public boolean approve(Long requestId, String adminEmail, String adminNote, boolean sendLink) {
+    public boolean approve(UUID requestId, String adminEmail, String adminNote, boolean sendLink) {
         AccessRequest request = findPending(requestId);
         StaffAccount account = staff.findById(request.getStaffId()).orElseThrow();
 
@@ -132,7 +134,7 @@ public class AccessRequestService {
             throw new IllegalArgumentException("This account is disabled. Enable it first.");
         }
 
-        Long adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
+        UUID adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
         boolean lockedRequest = request.getRequestType() == AccessRequestType.ACCOUNT_LOCKED;
         boolean noticeSent = true;
 
@@ -156,7 +158,7 @@ public class AccessRequestService {
     }
 
     @Transactional
-    public boolean enableAndApprove(Long requestId, String adminEmail, String adminNote) {
+    public boolean enableAndApprove(UUID requestId, String adminEmail, String adminNote) {
         AccessRequest request = findPending(requestId);
         StaffAccount account = staff.findById(request.getStaffId()).orElseThrow();
 
@@ -164,7 +166,7 @@ public class AccessRequestService {
             throw new IllegalArgumentException("Only disabled accounts can be enabled here");
         }
 
-        Long adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
+        UUID adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
         staffManagementService.enable(account.getId());
         boolean noticeSent = sendNotice(account, "Your Card Management account is enabled",
                 "Your account has been enabled again. You can sign in with your current password.\n"
@@ -178,7 +180,7 @@ public class AccessRequestService {
         return noticeSent;
     }
 
-    private void sendResetLink(StaffAccount account, Long adminId) {
+    private void sendResetLink(StaffAccount account, UUID adminId) {
         String token = tokenService.createToken(account.getId(), TokenType.RESET, adminId);
         String link = baseUrl + "/set-password?token=" + token;
         try {
@@ -210,21 +212,21 @@ public class AccessRequestService {
     }
 
     @Transactional
-        public void reject(Long requestId, String adminEmail, String adminNote) {
+        public void reject(UUID requestId, String adminEmail, String adminNote) {
         AccessRequest request = findPending(requestId);
         String note = cleanNote(adminNote);
         if (note == null) {
             throw new IllegalArgumentException("Enter a reason for rejecting the request");
         }
 
-        Long adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
+        UUID adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
         request.decide(AccessRequestStatus.REJECTED, adminId, note);
         requests.save(request);
         auditService.logCurrentUser(AuditAction.ACCESS_REQUEST_REJECTED,
                 "Request #" + request.getId() + " (" + request.getRequestType() + ") rejected: " + note);
     }
 
-    private AccessRequest findPending(Long id) {
+    private AccessRequest findPending(UUID id) {
         AccessRequest request = requests.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Request not found"));
         if (request.getStatus() != AccessRequestStatus.PENDING) {

@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.staff;
 
+import java.util.UUID;
+
 import jakarta.persistence.*;
 import org.hibernate.annotations.Immutable;
 
@@ -15,7 +17,7 @@ public class AuditLog {
     private Long id;
 
     @Column(name = "staff_id")
-    private Long staffId;
+    private UUID staffId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "staff_role", nullable = false)
@@ -25,16 +27,16 @@ public class AuditLog {
     private String action;
 
     @Column(name = "customer_id")
-    private Long customerId;
+    private UUID customerId;
 
     @Column(name = "card_id")
-    private Long cardId;
+    private UUID cardId;
 
     @Column(name = "request_id")
-    private Long requestId;
+    private UUID requestId;
 
     @Column(name = "chat_id")
-    private Long chatId;
+    private UUID chatId;
 
     @Column(name = "details", length = 500)
     private String details;
@@ -50,7 +52,7 @@ public class AuditLog {
 
     protected AuditLog() { }
 
-    public AuditLog(Long staffId, ActorRole staffRole, AuditAction action,
+    public AuditLog(UUID staffId, ActorRole staffRole, AuditAction action,
                     String details, String device, String ipAddress) {
         this.staffId = staffId;
         this.staffRole = staffRole;
@@ -61,8 +63,8 @@ public class AuditLog {
     }
 
     /** The same line, with the ids of what it is about. */
-    public AuditLog(Long staffId, ActorRole staffRole, AuditAction action, String details, String device,
-                    String ipAddress, Long customerId, Long cardId, Long requestId, Long chatId) {
+    public AuditLog(UUID staffId, ActorRole staffRole, AuditAction action, String details, String device,
+                    String ipAddress, UUID customerId, UUID cardId, UUID requestId, UUID chatId) {
         this(staffId, staffRole, action, details, device, ipAddress);
         this.customerId = customerId;
         this.cardId = cardId;
@@ -71,13 +73,13 @@ public class AuditLog {
     }
 
     public Long getId() { return id; }
-    public Long getStaffId() { return staffId; }
+    public UUID getStaffId() { return staffId; }
     public ActorRole getStaffRole() { return staffRole; }
     public String getAction() { return action; }
-    public Long getCustomerId() { return customerId; }
-    public Long getCardId() { return cardId; }
-    public Long getRequestId() { return requestId; }
-    public Long getChatId() { return chatId; }
+    public UUID getCustomerId() { return customerId; }
+    public UUID getCardId() { return cardId; }
+    public UUID getRequestId() { return requestId; }
+    public UUID getChatId() { return chatId; }
     public String getDetails() { return details; }
     public String getDevice() { return device; }
     public String getIpAddress() { return ipAddress; }

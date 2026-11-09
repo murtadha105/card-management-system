@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.service.AccessRequestService;
 import bh.beyonmoney.cardsystem.staff.AccessRequestStatus;
 import org.springframework.stereotype.Controller;
@@ -38,7 +40,7 @@ public class AdminRequestController {
     }
 
     @PostMapping("/admin/requests/{id}/approve")
-    public String approve(@PathVariable Long id,
+    public String approve(@PathVariable UUID id,
                           @RequestParam(required = false) String note,
                           @RequestParam(defaultValue = "true") boolean sendLink,
                           Authentication authentication,
@@ -58,7 +60,7 @@ public class AdminRequestController {
     }
 
     @PostMapping("/admin/requests/{id}/enable")
-    public String enable(@PathVariable Long id,
+    public String enable(@PathVariable UUID id,
                          @RequestParam(required = false) String note,
                          Authentication authentication,
                          RedirectAttributes redirect) {
@@ -77,7 +79,7 @@ public class AdminRequestController {
     }
 
     @PostMapping("/admin/requests/{id}/reject")
-    public String reject(@PathVariable Long id,
+    public String reject(@PathVariable UUID id,
                          @RequestParam(required = false) String note,
                          Authentication authentication,
                          RedirectAttributes redirect) {

@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
@@ -182,9 +184,9 @@ public class RequestService {
 
         List<CardRequest> requests = requestRepository.findByCustomerIdOrderByCreatedAtDesc(chat.getCustomerId());
 
-        Set<Long> staffIds = new HashSet<>();
+        Set<UUID> staffIds = new HashSet<>();
         requests.forEach(r -> staffIds.add(r.getCreatedBy()));
-        Map<Long, String> names = new HashMap<>();
+        Map<UUID, String> names = new HashMap<>();
         staffRepository.findAllById(staffIds).forEach(s -> names.put(s.getId(), s.getFullName()));
 
         DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM HH:mm");
@@ -245,9 +247,9 @@ public class RequestService {
             Collections.reverse(shown);
         }
 
-        Set<Long> creatorIds = new HashSet<>();
+        Set<UUID> creatorIds = new HashSet<>();
         shown.forEach(r -> creatorIds.add(r.getCreatedBy()));
-        Map<Long, String> creators = new HashMap<>();
+        Map<UUID, String> creators = new HashMap<>();
         staffRepository.findAllById(creatorIds).forEach(s -> creators.put(s.getId(), s.getFullName()));
 
         return shown.stream()

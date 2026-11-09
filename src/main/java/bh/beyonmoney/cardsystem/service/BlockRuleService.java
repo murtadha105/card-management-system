@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.BlockEventRepository;
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
@@ -99,7 +101,7 @@ public class BlockRuleService {
      * Wrong PINs count only in a row: from the latest of the window start, the last correct PIN and the last
      * block. Attempts on a blocked card are never saved, so anything after the last block came after the unblock.
      */
-    private LocalDateTime pinCountStart(Long cardId, LocalDateTime windowStart) {
+    private LocalDateTime pinCountStart(UUID cardId, LocalDateTime windowStart) {
         LocalDateTime start = notBeforeLastBlock(cardId, windowStart);
         return pinAttemptRepository.findTopByCardIdAndCorrectTrueOrderByAttemptedAtDesc(cardId)
                 .map(PinAttempt::getAttemptedAt)
@@ -108,7 +110,7 @@ public class BlockRuleService {
     }
 
     /** A rule counts nothing from before the card's last block, so an unblocked card starts again. */
-    private LocalDateTime notBeforeLastBlock(Long cardId, LocalDateTime start) {
+    private LocalDateTime notBeforeLastBlock(UUID cardId, LocalDateTime start) {
         return blockEventRepository.findByCardIdOrderByBlockedAtDesc(cardId).stream()
                 .findFirst()
                 .map(BlockEvent::getBlockedAt)
@@ -157,7 +159,7 @@ public class BlockRuleService {
      * and writes the event. Returns false when the card was not active any more.
      */
     private boolean block(Card card, RuleCode rule, BlockReason reason, CardStatus newStatus, RequestTeam team,
-                          Long triggerTxId, int count, BigDecimal totalAmount, int windowMinutes, String what) {
+                          UUID triggerTxId, int count, BigDecimal totalAmount, int windowMinutes, String what) {
         if (cardRepository.changeStatus(card.getId(), CardStatus.ACTIVE.name(), newStatus.name()) == 0) {
             return false;
         }

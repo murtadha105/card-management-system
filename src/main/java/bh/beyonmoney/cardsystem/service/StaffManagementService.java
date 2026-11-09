@@ -25,7 +25,7 @@ public class StaffManagementService {
         this.auditService = auditService;
     }
     @Transactional
-    public void disable(Long id, String currentEmail)
+    public void disable(UUID id, String currentEmail)
     {   StaffAccount staff = repository.findById(id).orElseThrow();
         if(staff.getEmail().equals(currentEmail))
         {throw new IllegalArgumentException("You cannot disable your own account");
@@ -40,7 +40,7 @@ public class StaffManagementService {
     }
 
     @Transactional
-    public void enable(Long id)
+    public void enable(UUID id)
     {
         StaffAccount staff = repository.findById(id).orElseThrow();
         if(staff.getStatus() != AccountStatus.DISABLED)
@@ -86,7 +86,7 @@ public class StaffManagementService {
     }
     /** The admin changes the contact details only. Email and role stay as they were created. */
     @Transactional
-    public void update(Long id, String fullName, String phone)
+    public void update(UUID id, String fullName, String phone)
     {
         StaffAccount staff = repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Staff account not found"));
@@ -125,6 +125,10 @@ public class StaffManagementService {
         }
         if (!cleanPhone.matches("[0-9]{8}")) {
             throw new IllegalArgumentException("Enter a valid mobile number, for example 33123456 or +97333123456");
+        }
+        // All one digit (00000000, 11111111) is never a real mobile number.
+        if (cleanPhone.matches("(\\d)\\1{7}")) {
+            throw new IllegalArgumentException("Please enter a valid mobile number");
         }
         return cleanPhone;
     }

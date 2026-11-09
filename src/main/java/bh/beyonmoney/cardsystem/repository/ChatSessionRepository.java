@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.repository;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.staff.ChatSession;
 import bh.beyonmoney.cardsystem.staff.ChatStatus;
 import org.springframework.data.jpa.repository.Modifying;
@@ -11,26 +13,26 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface ChatSessionRepository extends Repository<ChatSession, Long> {
+public interface ChatSessionRepository extends Repository<ChatSession, UUID> {
 
     ChatSession save(ChatSession chat);
 
     ChatSession saveAndFlush(ChatSession chat);
 
-    Optional<ChatSession> findById(Long id);
+    Optional<ChatSession> findById(UUID id);
 
     Optional<ChatSession> findByChatNumber(String chatNumber);
 
     List<ChatSession> findByStatusOrderByStartedAtAsc(ChatStatus status);
 
-    List<ChatSession> findByStatusAndAgentIdOrderByAcceptedAtAsc(ChatStatus status, Long agentId);
+    List<ChatSession> findByStatusAndAgentIdOrderByAcceptedAtAsc(ChatStatus status, UUID agentId);
 
-    List<ChatSession> findTop50ByStatusAndAgentIdOrderByEndedAtDesc(ChatStatus status, Long agentId);
+    List<ChatSession> findTop50ByStatusAndAgentIdOrderByEndedAtDesc(ChatStatus status, UUID agentId);
 
     long countByStatus(ChatStatus status);
 
     /** The ratings pages: the chats behind some ratings, and the chats that ended in a period. */
-    List<ChatSession> findByIdIn(java.util.Collection<Long> ids);
+    List<ChatSession> findByIdIn(java.util.Collection<UUID> ids);
 
     List<ChatSession> findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(
             ChatStatus status, LocalDateTime from, LocalDateTime to);
@@ -38,8 +40,8 @@ public interface ChatSessionRepository extends Repository<ChatSession, Long> {
     @Modifying
     @Query("update ChatSession c set c.status = :to, c.agentId = :agentId, c.acceptedAt = :now "
          + "where c.id = :id and c.status = :from")
-    int accept(@Param("id") Long id,
-               @Param("agentId") Long agentId,
+    int accept(@Param("id") UUID id,
+               @Param("agentId") UUID agentId,
                @Param("from") ChatStatus from,
                @Param("to") ChatStatus to,
                @Param("now") LocalDateTime now);
@@ -47,8 +49,8 @@ public interface ChatSessionRepository extends Repository<ChatSession, Long> {
     @Modifying
     @Query("update ChatSession c set c.status = :to, c.agentId = :agentId, c.endedAt = :now "
          + "where c.id = :id and c.status = :from")
-    int reject(@Param("id") Long id,
-               @Param("agentId") Long agentId,
+    int reject(@Param("id") UUID id,
+               @Param("agentId") UUID agentId,
                @Param("from") ChatStatus from,
                @Param("to") ChatStatus to,
                @Param("now") LocalDateTime now);
@@ -56,8 +58,8 @@ public interface ChatSessionRepository extends Repository<ChatSession, Long> {
     @Modifying
     @Query("update ChatSession c set c.status = :to, c.endedAt = :now "
          + "where c.id = :id and c.agentId = :agentId and c.status = :from")
-    int end(@Param("id") Long id,
-            @Param("agentId") Long agentId,
+    int end(@Param("id") UUID id,
+            @Param("agentId") UUID agentId,
             @Param("from") ChatStatus from,
             @Param("to") ChatStatus to,
             @Param("now") LocalDateTime now);

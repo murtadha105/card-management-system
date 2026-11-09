@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.ChatMessageRepository;
 import bh.beyonmoney.cardsystem.repository.ChatSessionRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
@@ -48,7 +50,7 @@ public class ChatMessageService {
             return Optional.empty();
         }
 
-        Long agentId = null;
+        UUID agentId = null;
         String author;
         if (sender == MessageSender.AGENT) {
             StaffAccount agent = staffRepository.findByEmail(agentEmail).orElse(null);
@@ -79,11 +81,11 @@ public class ChatMessageService {
         }
         List<ChatMessage> messages = messageRepository.findByChatIdOrderBySentAtAscIdAsc(chat.getId());
 
-        Set<Long> agentIds = messages.stream()
+        Set<UUID> agentIds = messages.stream()
                 .map(ChatMessage::getAgentId)
                 .filter(id -> id != null)
                 .collect(Collectors.toSet());
-        Map<Long, String> names = new HashMap<>();
+        Map<UUID, String> names = new HashMap<>();
         staffRepository.findAllById(agentIds).forEach(s -> names.put(s.getId(), s.getFullName()));
 
         return messages.stream()

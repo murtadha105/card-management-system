@@ -1,9 +1,11 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.staff.AccessRequestType;
 
 public record AccessRequestView(
-        Long id,
+        UUID id,
         String fullName,
         String email,
         String phone,

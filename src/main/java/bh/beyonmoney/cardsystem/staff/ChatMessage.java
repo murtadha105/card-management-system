@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.staff;
 
+import java.util.UUID;
+
 import jakarta.persistence.*;
 import org.hibernate.annotations.Immutable;
 
@@ -15,14 +17,14 @@ public class ChatMessage {
     private Long id;
 
     @Column(name = "chat_id", nullable = false)
-    private Long chatId;
+    private UUID chatId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "sender", nullable = false)
     private MessageSender sender;
 
     @Column(name = "agent_id")
-    private Long agentId;
+    private UUID agentId;
 
     @Column(name = "body", nullable = false, length = 1000)
     private String body;
@@ -32,7 +34,7 @@ public class ChatMessage {
 
     protected ChatMessage() { }
 
-    public ChatMessage(Long chatId, MessageSender sender, Long agentId, String body) {
+    public ChatMessage(UUID chatId, MessageSender sender, UUID agentId, String body) {
         this.chatId = chatId;
         this.sender = sender;
         this.agentId = agentId;
@@ -41,9 +43,9 @@ public class ChatMessage {
     }
 
     public Long getId() { return id; }
-    public Long getChatId() { return chatId; }
+    public UUID getChatId() { return chatId; }
     public MessageSender getSender() { return sender; }
-    public Long getAgentId() { return agentId; }
+    public UUID getAgentId() { return agentId; }
     public String getBody() { return body; }
     public LocalDateTime getSentAt() { return sentAt; }
 }

@@ -2017,6 +2017,8 @@ a.btn-outline-link {
     font-weight: 400;
     color: var(--muted);
 }
+.card-box .phone-field input[type="tel"],
+.staff-dialog .phone-field input[type="tel"],
 .start-card .phone-field input,
 .start-card .cs-form .phone-field input[type="tel"] {
     flex: 1;

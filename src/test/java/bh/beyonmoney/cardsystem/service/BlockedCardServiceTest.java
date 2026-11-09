@@ -1,5 +1,9 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
+import static bh.beyonmoney.cardsystem.TestIds.uid;
+
 import bh.beyonmoney.cardsystem.repository.BlockEventRepository;
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
@@ -61,18 +65,18 @@ class BlockedCardServiceTest {
         audit = mock(AuditService.class);
 
         StaffAccount agent = mock(StaffAccount.class);
-        when(agent.getId()).thenReturn(5L);
+        when(agent.getId()).thenReturn(uid(5));
         when(staff.findByEmail("agent@x")).thenReturn(Optional.of(agent));
 
         chat = mock(ChatSession.class);
         when(chat.isRecordFound()).thenReturn(true);
-        when(chat.getAgentId()).thenReturn(5L);
-        when(chat.getCustomerId()).thenReturn(33L);
+        when(chat.getAgentId()).thenReturn(uid(5));
+        when(chat.getCustomerId()).thenReturn(uid(33));
         when(chats.findByChatNumber("CHT-1")).thenReturn(Optional.of(chat));
 
         card = mock(Card.class);
-        when(card.getId()).thenReturn(11L);
-        when(card.getCustomerId()).thenReturn(33L);
+        when(card.getId()).thenReturn(uid(11));
+        when(card.getCustomerId()).thenReturn(uid(33));
         when(card.getStatus()).thenReturn(status);
         when(card.getLast4()).thenReturn("4821");
         when(card.getCardRef()).thenReturn("CRD-1");
@@ -81,7 +85,7 @@ class BlockedCardServiceTest {
 
         Customer customer = mock(Customer.class);
         when(customer.getFullName()).thenReturn("Jassim Al-Mahmood");
-        when(customers.findById(33L)).thenReturn(Optional.of(customer));
+        when(customers.findById(uid(33))).thenReturn(Optional.of(customer));
         return new BlockedCardService(chats, staff, cards, customers, events, tx, audit);
     }
 
@@ -106,11 +110,11 @@ class BlockedCardServiceTest {
     private BlockedCardView viewOfFraudBlock() {
         BlockedCardService s = build(CardStatus.BLOCKED_FRAUD);
         BlockEvent r2 = event(BlockReason.UNUSUAL_WITHDRAWAL_PATTERN, RequestTeam.FRAUD_MANAGER, 3, "600.000", 5);
-        when(events.findByCardIdOrderByBlockedAtDesc(11L)).thenReturn(List.of(r2));
+        when(events.findByCardIdOrderByBlockedAtDesc(uid(11))).thenReturn(List.of(r2));
         CardTransaction w1 = withdrawal(LocalDateTime.of(2026, 10, 6, 21, 44, 12));
         CardTransaction w2 = withdrawal(LocalDateTime.of(2026, 10, 6, 21, 45, 42));
         CardTransaction w3 = withdrawal(LocalDateTime.of(2026, 10, 6, 21, 47, 12));
-        when(tx.findByCardIdAndTxTypeAndStatusAndOccurredAtAfter(eq(11L), eq(TxType.ATM_WITHDRAWAL), eq(TxStatus.SUCCESSFUL), any()))
+        when(tx.findByCardIdAndTxTypeAndStatusAndOccurredAtAfter(eq(uid(11)), eq(TxType.ATM_WITHDRAWAL), eq(TxStatus.SUCCESSFUL), any()))
                 .thenReturn(List.of(w1, w2, w3));
         return s.view("CHT-1", "agent@x", "CRD-1");
     }
@@ -162,7 +166,7 @@ class BlockedCardServiceTest {
         viewOfFraudBlock();
 
         verify(audit).logAs(any(StaffAccount.class), eq(AuditAction.CUSTOMER_LOOKUP), contains("CHT-1"),
-                argThat(c -> Long.valueOf(33L).equals(c.customerId()) && Long.valueOf(11L).equals(c.cardId())));
+                argThat(c -> uid(33).equals(c.customerId()) && uid(11).equals(c.cardId())));
     }
 
     @Test
@@ -170,7 +174,7 @@ class BlockedCardServiceTest {
     void pinBlockShowsWrongPinAttempts() {
         BlockedCardService s = build(CardStatus.BLOCKED_PIN);
         BlockEvent r1 = event(BlockReason.WRONG_PIN, RequestTeam.CARDS_TEAM, 3, null, 60);
-        when(events.findByCardIdOrderByBlockedAtDesc(11L)).thenReturn(List.of(r1));
+        when(events.findByCardIdOrderByBlockedAtDesc(uid(11))).thenReturn(List.of(r1));
 
         BlockedCardView v = s.view("CHT-1", "agent@x", "CRD-1");
 
@@ -195,7 +199,7 @@ class BlockedCardServiceTest {
     @DisplayName("A blocked card without a recorded block event is refused with a clear message")
     void blockedCardWithoutEventIsRefused() {
         BlockedCardService noEvent = build(CardStatus.BLOCKED_FRAUD);
-        when(events.findByCardIdOrderByBlockedAtDesc(11L)).thenReturn(List.of());
+        when(events.findByCardIdOrderByBlockedAtDesc(uid(11))).thenReturn(List.of());
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> noEvent.view("CHT-1", "agent@x", "CRD-1"));
         assertTrue(e.getMessage().contains("No block was recorded"));
@@ -205,7 +209,7 @@ class BlockedCardServiceTest {
     @DisplayName("A card of another customer is refused")
     void cardOfAnotherCustomerIsRefused() {
         BlockedCardService other = build(CardStatus.BLOCKED_FRAUD);
-        when(card.getCustomerId()).thenReturn(99L);
+        when(card.getCustomerId()).thenReturn(uid(99));
 
         assertThrows(IllegalArgumentException.class, () -> other.view("CHT-1", "agent@x", "CRD-1"));
     }
@@ -214,7 +218,7 @@ class BlockedCardServiceTest {
     @DisplayName("The chat of another agent is refused")
     void chatOfAnotherAgentIsRefused() {
         BlockedCardService foreign = build(CardStatus.BLOCKED_FRAUD);
-        when(chat.getAgentId()).thenReturn(6L);
+        when(chat.getAgentId()).thenReturn(uid(6));
 
         assertThrows(IllegalArgumentException.class, () -> foreign.view("CHT-1", "agent@x", "CRD-1"));
     }

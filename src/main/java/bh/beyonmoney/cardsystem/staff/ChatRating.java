@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.staff;
 
+import java.util.UUID;
+
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -16,7 +18,7 @@ public class ChatRating {
     private Long id;
 
     @Column(name = "chat_id", nullable = false)
-    private Long chatId;
+    private UUID chatId;
 
     /** The column is TINYINT (1 to 5), so Hibernate must read it as one, even though the field is an int. */
     @JdbcTypeCode(SqlTypes.TINYINT)
@@ -31,14 +33,14 @@ public class ChatRating {
 
     protected ChatRating() { }
 
-    public ChatRating(Long chatId, int stars, String comment) {
+    public ChatRating(UUID chatId, int stars, String comment) {
         this.chatId = chatId;
         this.stars = stars;
         this.comment = comment;
     }
 
     public Long getId() { return id; }
-    public Long getChatId() { return chatId; }
+    public UUID getChatId() { return chatId; }
     public int getStars() { return stars; }
     public String getComment() { return comment; }
     public LocalDateTime getRatedAt() { return ratedAt; }

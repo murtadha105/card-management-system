@@ -1,14 +1,16 @@
 package bh.beyonmoney.cardsystem.repository;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.staff.Customer;
 import org.springframework.data.repository.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface CustomerRepository extends Repository<Customer, Long> {
+public interface CustomerRepository extends Repository<Customer, UUID> {
 
-    Optional<Customer> findById(Long id);
+    Optional<Customer> findById(UUID id);
 
     Optional<Customer> findByCustomerRef(String customerRef);
 

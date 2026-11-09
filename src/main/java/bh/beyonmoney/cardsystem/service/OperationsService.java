@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.BlockEventRepository;
 import bh.beyonmoney.cardsystem.repository.AuditLogRepository;
 import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
@@ -92,7 +94,7 @@ public class OperationsService {
         // One query for everything created lately (this period, the one before it and the chart days),
         // and one for the requests that are open now, whatever their age.
         LocalDateTime since = min(previousFrom, chartStart.atStartOfDay());
-        Map<Long, CardRequest> recent = new LinkedHashMap<>();
+        Map<UUID, CardRequest> recent = new LinkedHashMap<>();
         requests.findByCreatedAtGreaterThanEqual(since).forEach(r -> recent.put(r.getId(), r));
         List<CardRequest> openNow = requests.findByStatusIn(OPEN);
 
@@ -101,7 +103,7 @@ public class OperationsService {
         int targetHours = settings.intValue("response_target_hours", 4);
         LocalDateTime overdueBefore = now.minusHours(overdueHours);
 
-        Map<Long, LocalDateTime> firstReview = firstReviewTimes(inPeriod);
+        Map<UUID, LocalDateTime> firstReview = firstReviewTimes(inPeriod);
 
         // cards
         int opened = inPeriod.size();
@@ -170,7 +172,7 @@ public class OperationsService {
     }
 
     private OperationsDashboard.Row row(String name, List<CardRequest> inPeriod, List<CardRequest> openNow,
-                                        LocalDateTime overdueBefore, Map<Long, LocalDateTime> firstReview,
+                                        LocalDateTime overdueBefore, Map<UUID, LocalDateTime> firstReview,
                                         Predicate<CardRequest> group) {
         List<CardRequest> mine = inPeriod.stream().filter(group).toList();
         long open = openNow.stream().filter(group).count();
@@ -188,12 +190,12 @@ public class OperationsService {
     }
 
     /** The first time each request was opened for review: the end of the waiting for a first response. */
-    private Map<Long, LocalDateTime> firstReviewTimes(Collection<CardRequest> list) {
-        Map<Long, LocalDateTime> first = new HashMap<>();
+    private Map<UUID, LocalDateTime> firstReviewTimes(Collection<CardRequest> list) {
+        Map<UUID, LocalDateTime> first = new HashMap<>();
         if (list.isEmpty()) {
             return first;
         }
-        List<Long> ids = list.stream().map(CardRequest::getId).toList();
+        List<UUID> ids = list.stream().map(CardRequest::getId).toList();
         for (RequestStatusHistory entry : history.findByRequestIdInAndNewStatus(ids, RequestStatus.IN_REVIEW)) {
             first.merge(entry.getRequestId(), entry.getChangedAt(), (a, b) -> a.isBefore(b) ? a : b);
         }

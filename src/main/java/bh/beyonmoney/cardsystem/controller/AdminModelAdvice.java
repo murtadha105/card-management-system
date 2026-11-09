@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.service.AccessRequestService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;

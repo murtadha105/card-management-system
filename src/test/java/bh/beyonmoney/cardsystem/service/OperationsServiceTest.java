@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import static bh.beyonmoney.cardsystem.TestIds.uid;
+
 import bh.beyonmoney.cardsystem.repository.*;
 import bh.beyonmoney.cardsystem.staff.*;
 import java.math.BigDecimal;
@@ -17,8 +19,8 @@ class OperationsServiceTest {
     static List<CardRequest> all = new ArrayList<>();
     static List<RequestStatusHistory> reviews = new ArrayList<>();
 
-    static CardRequest req(long id, RequestType type, RequestTeam team, RequestStatus status, LocalDateTime created,
-                           LocalDateTime reviewed, LocalDateTime decided, Long heldId) {
+    static CardRequest req(UUID id, RequestType type, RequestTeam team, RequestStatus status, LocalDateTime created,
+                           LocalDateTime reviewed, LocalDateTime decided, UUID heldId) {
         CardRequest r = mock(CardRequest.class);
         when(r.getId()).thenReturn(id); when(r.getRequestType()).thenReturn(type); when(r.getOwnerTeam()).thenReturn(team);
         when(r.getStatus()).thenReturn(status); when(r.getCreatedAt()).thenReturn(created); when(r.getDecidedAt()).thenReturn(decided);
@@ -38,7 +40,7 @@ class OperationsServiceTest {
         when(requests.findByStatusIn(any())).thenAnswer(i -> { Collection<RequestStatus> s = i.getArgument(0); return all.stream().filter(r -> s.contains(r.getStatus())).toList(); });
         RequestStatusHistoryRepository history = mock(RequestStatusHistoryRepository.class);
         when(history.findByRequestIdInAndNewStatus(any(), eq(RequestStatus.IN_REVIEW))).thenAnswer(i -> {
-            Collection<Long> ids = i.getArgument(0); return reviews.stream().filter(h -> ids.contains(h.getRequestId())).toList(); });
+            Collection<UUID> ids = i.getArgument(0); return reviews.stream().filter(h -> ids.contains(h.getRequestId())).toList(); });
 
         BlockEventRepository blocks = mock(BlockEventRepository.class);
         BlockEvent r1 = mock(BlockEvent.class); when(r1.getRuleCode()).thenReturn(RuleCode.R1);
@@ -56,10 +58,10 @@ class OperationsServiceTest {
         when(rules.findByRuleCode(RuleCode.R1)).thenReturn(Optional.of(s1)); when(rules.findByRuleCode(RuleCode.R2)).thenReturn(Optional.of(s2)); when(rules.findByRuleCode(RuleCode.R3)).thenReturn(Optional.of(s3));
 
         HeldPaymentRepository held = mock(HeldPaymentRepository.class);
-        HeldPayment hp = mock(HeldPayment.class); when(hp.getTransactionId()).thenReturn(500L);
-        when(held.findById(9L)).thenReturn(Optional.of(hp));
+        HeldPayment hp = mock(HeldPayment.class); when(hp.getTransactionId()).thenReturn(uid(500));
+        when(held.findById(uid(9))).thenReturn(Optional.of(hp));
         CardTransactionRepository tx = mock(CardTransactionRepository.class);
-        when(tx.findById(500L)).thenReturn(Optional.of(CardTransaction.heldPurchase(11L, new BigDecimal("85.750"), "Noon Online", NOW)));
+        when(tx.findById(uid(500))).thenReturn(Optional.of(CardTransaction.heldPurchase(uid(11), new BigDecimal("85.750"), "Noon Online", NOW)));
 
         SettingsService settings = mock(SettingsService.class);
         when(settings.intValue("overdue_after_hours", 12)).thenReturn(12); when(settings.intValue("response_target_hours", 4)).thenReturn(4);
@@ -73,14 +75,14 @@ class OperationsServiceTest {
     void everythingHolds() throws Exception {
         RESULTS.clear();
         LocalDateTime t = NOW;
-        req(1, RequestType.UNBLOCK, RequestTeam.CARDS_TEAM, RequestStatus.EXECUTED, t.minusDays(1).withHour(10), t.minusDays(1).withHour(11), t.minusDays(1).withHour(13), null);
-        req(2, RequestType.CLOSE_REPLACE, RequestTeam.CARDS_TEAM, RequestStatus.PENDING, t.minusDays(1).withHour(20), null, null, null);
-        req(3, RequestType.UNBLOCK, RequestTeam.FRAUD_MANAGER, RequestStatus.IN_REVIEW, t.withHour(8), t.withHour(9), null, null);
-        req(4, RequestType.REFUND, RequestTeam.CARDS_TEAM, RequestStatus.EXECUTED, t.minusDays(3).withHour(10), t.minusDays(3).withHour(10).withMinute(30), t.minusDays(3).withHour(12), 9L);
-        req(5, RequestType.CLOSE_REPLACE, RequestTeam.FRAUD_MANAGER, RequestStatus.REJECTED, t.minusDays(5).withHour(9), t.minusDays(5).withHour(9).withMinute(20), t.minusDays(5).withHour(10), null);
-        req(6, RequestType.UNBLOCK, RequestTeam.CARDS_TEAM, RequestStatus.EXECUTED, t.minusDays(11).withHour(10), null, t.minusDays(11).withHour(12), null);
-        req(7, RequestType.UNBLOCK, RequestTeam.CARDS_TEAM, RequestStatus.EXECUTED, t.minusDays(9).withHour(10), null, t.minusDays(9).withHour(12), null);
-        req(8, RequestType.CLOSE_REPLACE, RequestTeam.CARDS_TEAM, RequestStatus.WAITING_FOR_BALANCE, t.minusDays(13), null, null, null);
+        req(uid(1), RequestType.UNBLOCK, RequestTeam.CARDS_TEAM, RequestStatus.EXECUTED, t.minusDays(1).withHour(10), t.minusDays(1).withHour(11), t.minusDays(1).withHour(13), null);
+        req(uid(2), RequestType.CLOSE_REPLACE, RequestTeam.CARDS_TEAM, RequestStatus.PENDING, t.minusDays(1).withHour(20), null, null, null);
+        req(uid(3), RequestType.UNBLOCK, RequestTeam.FRAUD_MANAGER, RequestStatus.IN_REVIEW, t.withHour(8), t.withHour(9), null, null);
+        req(uid(4), RequestType.REFUND, RequestTeam.CARDS_TEAM, RequestStatus.EXECUTED, t.minusDays(3).withHour(10), t.minusDays(3).withHour(10).withMinute(30), t.minusDays(3).withHour(12), uid(9));
+        req(uid(5), RequestType.CLOSE_REPLACE, RequestTeam.FRAUD_MANAGER, RequestStatus.REJECTED, t.minusDays(5).withHour(9), t.minusDays(5).withHour(9).withMinute(20), t.minusDays(5).withHour(10), null);
+        req(uid(6), RequestType.UNBLOCK, RequestTeam.CARDS_TEAM, RequestStatus.EXECUTED, t.minusDays(11).withHour(10), null, t.minusDays(11).withHour(12), null);
+        req(uid(7), RequestType.UNBLOCK, RequestTeam.CARDS_TEAM, RequestStatus.EXECUTED, t.minusDays(9).withHour(10), null, t.minusDays(9).withHour(12), null);
+        req(uid(8), RequestType.CLOSE_REPLACE, RequestTeam.CARDS_TEAM, RequestStatus.WAITING_FOR_BALANCE, t.minusDays(13), null, null, null);
 
         OperationsService s = build();
         OperationsDashboard d = s.dashboard(OperationsPeriod.WEEK, NOW);

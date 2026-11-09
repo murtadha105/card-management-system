@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.staff;
 
-import bh.beyonmoney.cardsystem.config.RandomId;
+import java.util.UUID;
+
+import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
@@ -14,18 +16,18 @@ import java.time.LocalDateTime;
 public class Card {
 
     @Id
-    @RandomId
-    private Long id;
+    @UuidV7
+    private UUID id;
 
     @Generated(event = EventType.INSERT)
     @Column(name = "card_ref", nullable = false, length = 20, insertable = false, updatable = false)
     private String cardRef;
 
     @Column(name = "customer_id", nullable = false)
-    private Long customerId;
+    private UUID customerId;
 
     @Column(name = "wallet_id", nullable = false)
-    private Long walletId;
+    private UUID walletId;
 
     @Column(name = "first6", nullable = false, length = 6)
     private String first6;
@@ -51,7 +53,7 @@ public class Card {
     private LocalDate expiryDate;
 
     @Column(name = "replaced_by_id")
-    private Long replacedById;
+    private UUID replacedById;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -59,7 +61,7 @@ public class Card {
     protected Card() { }
 
     /** A new active card (the replacement). The reference comes from the database default. */
-    public Card(Long customerId, Long walletId, String first6, String last4, CardType cardType,
+    public Card(UUID customerId, UUID walletId, String first6, String last4, CardType cardType,
                 BigDecimal dailyAtmLimit, LocalDate expiryDate) {
         this.customerId = customerId;
         this.walletId = walletId;
@@ -71,10 +73,10 @@ public class Card {
         this.expiryDate = expiryDate;
     }
 
-    public Long getId() { return id; }
+    public UUID getId() { return id; }
     public String getCardRef() { return cardRef; }
-    public Long getCustomerId() { return customerId; }
-    public Long getWalletId() { return walletId; }
+    public UUID getCustomerId() { return customerId; }
+    public UUID getWalletId() { return walletId; }
     public String getFirst6() { return first6; }
     public String getLast4() { return last4; }
     public CardType getCardType() { return cardType; }
@@ -82,6 +84,6 @@ public class Card {
     public BigDecimal getDailyAtmLimit() { return dailyAtmLimit; }
     public BigDecimal getDailyTotalLimit() { return dailyTotalLimit; }
     public LocalDate getExpiryDate() { return expiryDate; }
-    public Long getReplacedById() { return replacedById; }
+    public UUID getReplacedById() { return replacedById; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

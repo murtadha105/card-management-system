@@ -29,11 +29,7 @@
                 </label>
 
                 <label>Mobile number (required)
-                    <input type="tel" name="phone" required
-                           maxlength="20"
-                           pattern="(\+973)?[\s\-]*[0-9]{4}[\s\-]*[0-9]{4}"
-                           placeholder="33123456 or +97333123456"
-                           title="Bahrain mobile: 8 digits, with or without +973.">
+                    <span class="phone-field"><span class="phone-prefix">+973</span><input type="tel" name="phone" required inputmode="numeric" maxlength="8" pattern="[0-9]{8}" placeholder="8 digits" title="Enter the 8 digits of the mobile number" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></span>
                 </label>
                 <p class="field-label">Role (choose one)</p>
 

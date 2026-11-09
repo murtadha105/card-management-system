@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.service.RequestStatusService;
 import bh.beyonmoney.cardsystem.service.RequestStatusSession;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,7 +44,7 @@ public class CustomerRequestStatusController {
                         HttpSession session,
                         RedirectAttributes redirect) {
         try {
-            Long customerId = statusService.verify(mobile, method, secret, request.getRemoteAddr());
+            UUID customerId = statusService.verify(mobile, method, secret, request.getRemoteAddr());
             statusSession.remember(session, customerId);
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("statusError", e.getMessage());

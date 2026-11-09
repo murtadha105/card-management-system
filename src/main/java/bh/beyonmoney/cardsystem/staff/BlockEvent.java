@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.staff;
 
+import java.util.UUID;
+
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -15,7 +17,7 @@ public class BlockEvent {
     private Long id;
 
     @Column(name = "card_id", nullable = false)
-    private Long cardId;
+    private UUID cardId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "rule_code", nullable = false)
@@ -30,7 +32,7 @@ public class BlockEvent {
     private RequestTeam routedTo;
 
     @Column(name = "trigger_tx_id")
-    private Long triggerTxId;
+    private UUID triggerTxId;
 
     @Column(name = "attempt_count", nullable = false)
     private int attemptCount;
@@ -46,8 +48,8 @@ public class BlockEvent {
 
     protected BlockEvent() { }
 
-    public BlockEvent(Long cardId, RuleCode ruleCode, BlockReason reasonCategory, RequestTeam routedTo,
-                      Long triggerTxId, int attemptCount, BigDecimal totalAmount, int windowMinutes) {
+    public BlockEvent(UUID cardId, RuleCode ruleCode, BlockReason reasonCategory, RequestTeam routedTo,
+                      UUID triggerTxId, int attemptCount, BigDecimal totalAmount, int windowMinutes) {
         this.cardId = cardId;
         this.ruleCode = ruleCode;
         this.reasonCategory = reasonCategory;
@@ -59,11 +61,11 @@ public class BlockEvent {
     }
 
     public Long getId() { return id; }
-    public Long getCardId() { return cardId; }
+    public UUID getCardId() { return cardId; }
     public RuleCode getRuleCode() { return ruleCode; }
     public BlockReason getReasonCategory() { return reasonCategory; }
     public RequestTeam getRoutedTo() { return routedTo; }
-    public Long getTriggerTxId() { return triggerTxId; }
+    public UUID getTriggerTxId() { return triggerTxId; }
     public int getAttemptCount() { return attemptCount; }
     public BigDecimal getTotalAmount() { return totalAmount; }
     public int getWindowMinutes() { return windowMinutes; }

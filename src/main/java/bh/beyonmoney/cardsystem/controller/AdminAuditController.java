@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.service.AuditService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -43,7 +45,7 @@ public class AdminAuditController {
     }
 
     @GetMapping("/admin/audit/staff/{id}")
-    public String forStaff(@PathVariable Long id, Model model) {
+    public String forStaff(@PathVariable UUID id, Model model) {
         String name = auditService.staffName(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("entries", auditService.forStaff(id));

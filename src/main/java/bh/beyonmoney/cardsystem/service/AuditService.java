@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.AuditLogRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
 import bh.beyonmoney.cardsystem.staff.ActorRole;
@@ -36,11 +38,11 @@ public class AuditService {
         this.staffRepository = staffRepository;
     }
 
-    public void log(Long staffId, ActorRole role, AuditAction action, String details) {
+    public void log(UUID staffId, ActorRole role, AuditAction action, String details) {
         log(staffId, role, action, details, AuditContext.NONE);
     }
 
-    public void log(Long staffId, ActorRole role, AuditAction action, String details, AuditContext context) {
+    public void log(UUID staffId, ActorRole role, AuditAction action, String details, AuditContext context) {
         String ip = null;
         String device = null;
 
@@ -87,7 +89,7 @@ public class AuditService {
     }
 
     @Transactional(readOnly = true)
-    public List<AuditLogView> forStaff(Long staffId) {
+    public List<AuditLogView> forStaff(UUID staffId) {
         return toViews(auditLogRepository.findTop100ByStaffIdOrderByIdDesc(staffId));
     }
 
@@ -97,7 +99,7 @@ public class AuditService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<String> staffName(Long staffId) {
+    public Optional<String> staffName(UUID staffId) {
         return staffRepository.findById(staffId).map(StaffAccount::getFullName);
     }
 
@@ -118,11 +120,11 @@ public class AuditService {
     }
 
     private List<AuditLogView> toViews(List<AuditLog> entries) {
-        Set<Long> staffIds = entries.stream()
+        Set<UUID> staffIds = entries.stream()
                 .map(AuditLog::getStaffId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<Long, String> names = new HashMap<>();
+        Map<UUID, String> names = new HashMap<>();
         staffRepository.findAllById(staffIds).forEach(s -> names.put(s.getId(), s.getFullName()));
 
         DateTimeFormatter format = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm:ss");

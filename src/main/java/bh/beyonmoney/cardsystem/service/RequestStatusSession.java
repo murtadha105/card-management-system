@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Component;
 
@@ -17,16 +19,16 @@ public class RequestStatusSession {
     private static final String CUSTOMER = "requestStatus.customerId";
     private static final String CHECKED_AT = "requestStatus.checkedAt";
 
-    public void remember(HttpSession session, Long customerId) {
+    public void remember(HttpSession session, UUID customerId) {
         session.setAttribute(CUSTOMER, customerId);
         session.setAttribute(CHECKED_AT, LocalDateTime.now());
     }
 
     /** The checked customer of this visit, or null when nobody checked or the check is too old. */
-    public Long customerId(HttpSession session) {
+    public UUID customerId(HttpSession session) {
         Object id = session.getAttribute(CUSTOMER);
         Object at = session.getAttribute(CHECKED_AT);
-        if (!(id instanceof Long customerId) || !(at instanceof LocalDateTime checkedAt)) {
+        if (!(id instanceof UUID customerId) || !(at instanceof LocalDateTime checkedAt)) {
             return null;
         }
         if (checkedAt.plus(VALID_FOR).isBefore(LocalDateTime.now())) {

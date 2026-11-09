@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.staff;
 
-import bh.beyonmoney.cardsystem.config.RandomId;
+import java.util.UUID;
+
+import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -15,11 +17,11 @@ import java.time.LocalDateTime;
 public class HeldPayment {
 
     @Id
-    @RandomId
-    private Long id;
+    @UuidV7
+    private UUID id;
 
     @Column(name = "transaction_id", nullable = false)
-    private Long transactionId;
+    private UUID transactionId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
@@ -39,23 +41,23 @@ public class HeldPayment {
     private LocalDateTime releasedAt;
 
     @Column(name = "refund_tx_id", insertable = false, updatable = false)
-    private Long refundTxId;
+    private UUID refundTxId;
 
     protected HeldPayment() { }
 
-    public HeldPayment(Long transactionId, ProcessorOutcome processorOutcome, LocalDateTime releaseDueAt) {
+    public HeldPayment(UUID transactionId, ProcessorOutcome processorOutcome, LocalDateTime releaseDueAt) {
         this.transactionId = transactionId;
         this.status = HeldPaymentStatus.HOLD;
         this.processorOutcome = processorOutcome;
         this.releaseDueAt = releaseDueAt;
     }
 
-    public Long getId() { return id; }
-    public Long getTransactionId() { return transactionId; }
+    public UUID getId() { return id; }
+    public UUID getTransactionId() { return transactionId; }
     public HeldPaymentStatus getStatus() { return status; }
     public ProcessorOutcome getProcessorOutcome() { return processorOutcome; }
     public LocalDateTime getHeldAt() { return heldAt; }
     public LocalDateTime getReleaseDueAt() { return releaseDueAt; }
     public LocalDateTime getReleasedAt() { return releasedAt; }
-    public Long getRefundTxId() { return refundTxId; }
+    public UUID getRefundTxId() { return refundTxId; }
 }

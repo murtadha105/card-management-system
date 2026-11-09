@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.EmailTokenRepository;
 import org.springframework.stereotype.Service;
 import bh.beyonmoney.cardsystem.staff.EmailToken;
@@ -49,7 +51,7 @@ public class TokenService {
         }
     }
     @Transactional
-    public String createToken(Long staffId, TokenType type, Long createdBy) {
+    public String createToken(UUID staffId, TokenType type, UUID createdBy) {
             String token = generateToken();
 
         LocalDateTime expiresAt = type == TokenType.INVITE  //is this type will invite or no

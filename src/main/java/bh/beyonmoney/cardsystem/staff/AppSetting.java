@@ -1,4 +1,6 @@
 package bh.beyonmoney.cardsystem.staff;
+
+import java.util.UUID;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -17,7 +19,7 @@ public class AppSetting {
         private String description;
 
         @Column(name = "updated_by")
-        private Long updatedBy;
+        private UUID updatedBy;
 
         @Column(name = "updated_at", insertable = false, updatable = false)
         private LocalDateTime updatedAt;
@@ -27,9 +29,9 @@ public class AppSetting {
         public String getSettingKey() { return settingKey; }
         public String getSettingValue() { return settingValue; }
         public String getDescription() { return description; }
-        public Long getUpdatedBy() { return updatedBy; }
+        public UUID getUpdatedBy() { return updatedBy; }
         public LocalDateTime getUpdatedAt() { return updatedAt; }
 
         public void setSettingValue(String settingValue) { this.settingValue = settingValue; }
-        public void setUpdatedBy(Long updatedBy) { this.updatedBy = updatedBy; }
+        public void setUpdatedBy(UUID updatedBy) { this.updatedBy = updatedBy; }
     }

@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.staff;
 
-import bh.beyonmoney.cardsystem.config.RandomId;
+import java.util.UUID;
+
+import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
@@ -11,15 +13,15 @@ import java.time.LocalDateTime;
 public class ChatSession {
 
     @Id
-    @RandomId
-    private Long id;
+    @UuidV7
+    private UUID id;
 
     @Generated(event = EventType.INSERT)
     @Column(name = "chat_number", nullable = false, length = 30, insertable = false, updatable = false)
     private String chatNumber;
 
     @Column(name = "customer_id")
-    private Long customerId;
+    private UUID customerId;
 
     @Column(name = "typed_name", nullable = false, length = 100)
     private String typedName;
@@ -41,7 +43,7 @@ public class ChatSession {
     private ChatStatus status = ChatStatus.WAITING;
 
     @Column(name = "agent_id")
-    private Long agentId;
+    private UUID agentId;
 
     @Column(name = "started_at", insertable = false, updatable = false)
     private LocalDateTime startedAt;
@@ -58,7 +60,7 @@ public class ChatSession {
 
     protected ChatSession() { }
 
-    public ChatSession(Long customerId, String typedName, String typedCpr, String typedPhone, String topic) {
+    public ChatSession(UUID customerId, String typedName, String typedCpr, String typedPhone, String topic) {
         this.customerId = customerId;
         this.typedName = typedName;
         this.typedCpr = typedCpr;
@@ -70,16 +72,16 @@ public class ChatSession {
     public String getAccessKeyHash() { return accessKeyHash; }
     public void setAccessKeyHash(String accessKeyHash) { this.accessKeyHash = accessKeyHash; }
 
-    public Long getId() { return id; }
+    public UUID getId() { return id; }
     public String getChatNumber() { return chatNumber; }
-    public Long getCustomerId() { return customerId; }
+    public UUID getCustomerId() { return customerId; }
     public String getTypedName() { return typedName; }
     public String getTypedCpr() { return typedCpr; }
     public String getTypedPhone() { return typedPhone; }
     public String getTopic() { return topic; }
     public boolean isRecordFound() { return recordFound; }
     public ChatStatus getStatus() { return status; }
-    public Long getAgentId() { return agentId; }
+    public UUID getAgentId() { return agentId; }
     public LocalDateTime getStartedAt() { return startedAt; }
     public LocalDateTime getAcceptedAt() { return acceptedAt; }
     public LocalDateTime getEndedAt() { return endedAt; }

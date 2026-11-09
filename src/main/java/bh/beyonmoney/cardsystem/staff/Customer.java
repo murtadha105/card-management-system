@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.staff;
 
-import bh.beyonmoney.cardsystem.config.RandomId;
+import java.util.UUID;
+
+import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Immutable;
 
@@ -13,8 +15,8 @@ import java.time.LocalDateTime;
 public class Customer {
 
     @Id
-    @RandomId
-    private Long id;
+    @UuidV7
+    private UUID id;
 
     @Column(name = "customer_ref", nullable = false, length = 12)
     private String customerRef;
@@ -42,7 +44,7 @@ public class Customer {
 
     protected Customer() { }
 
-    public Long getId() { return id; }
+    public UUID getId() { return id; }
     public String getCustomerRef() { return customerRef; }
     public String getCpr() { return cpr; }
     public String getFullName() { return fullName; }

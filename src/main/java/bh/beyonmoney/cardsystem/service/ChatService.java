@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.ChatSessionRepository;
 import bh.beyonmoney.cardsystem.repository.CustomerRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
@@ -59,7 +61,7 @@ public class ChatService {
 
         // The chat is linked to the record by the CPR alone: a customer who changed the mobile number must still
         // be served. The registered mobile number is then a required question of the verification (the agent asks it).
-        Long customerId = customerRepository.findByCpr(cleanCpr)
+        UUID customerId = customerRepository.findByCpr(cleanCpr)
                 .map(Customer::getId)
                 .orElse(null);
 

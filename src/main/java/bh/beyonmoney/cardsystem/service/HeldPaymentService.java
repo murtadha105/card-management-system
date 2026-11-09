@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
 import bh.beyonmoney.cardsystem.repository.HeldPaymentRepository;
@@ -114,7 +116,7 @@ public class HeldPaymentService {
 
     /** The customer and card of a payment, for the audit log. */
     private AuditContext about(CardTransaction payment) {
-        Long customerId = cardRepository.findById(payment.getCardId()).map(Card::getCustomerId).orElse(null);
+        UUID customerId = cardRepository.findById(payment.getCardId()).map(Card::getCustomerId).orElse(null);
         return AuditContext.of(customerId, payment.getCardId(), null, null);
     }
 
@@ -123,7 +125,7 @@ public class HeldPaymentService {
      * payment from NEEDS_REVIEW to REFUNDED, a second call finds it moved and is refused. Returns the amount.
      */
     @Transactional
-    public BigDecimal refund(Long heldPaymentId) {
+    public BigDecimal refund(UUID heldPaymentId) {
         if (heldPayments.markRefunded(heldPaymentId) == 0) {
             throw new IllegalArgumentException("This payment is not waiting for a refund. It was already refunded or returned");
         }

@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.staff;
 
-import bh.beyonmoney.cardsystem.config.RandomId;
+import java.util.UUID;
+
+import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
@@ -12,8 +14,8 @@ import java.time.LocalDateTime;
 public class CardRequest {
 
     @Id
-    @RandomId
-    private Long id;
+    @UuidV7
+    private UUID id;
 
     @Generated(event = EventType.INSERT)
     @Column(name = "request_no", nullable = false, length = 20, insertable = false, updatable = false)
@@ -24,13 +26,13 @@ public class CardRequest {
     private RequestType requestType;
 
     @Column(name = "card_id", nullable = false)
-    private Long cardId;
+    private UUID cardId;
 
     @Column(name = "customer_id", nullable = false)
-    private Long customerId;
+    private UUID customerId;
 
     @Column(name = "chat_id", nullable = false)
-    private Long chatId;
+    private UUID chatId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "owner_team", nullable = false)
@@ -49,13 +51,13 @@ public class CardRequest {
 
     /** Only a refund request points at a held payment. */
     @Column(name = "held_payment_id")
-    private Long heldPaymentId;
+    private UUID heldPaymentId;
 
     @Column(name = "created_by", nullable = false)
-    private Long createdBy;
+    private UUID createdBy;
 
     @Column(name = "decided_by")
-    private Long decidedBy;
+    private UUID decidedBy;
 
     @Column(name = "decision_reason", length = 500)
     private String decisionReason;
@@ -68,8 +70,8 @@ public class CardRequest {
 
     protected CardRequest() { }
 
-    public CardRequest(RequestType requestType, Long cardId, Long customerId, Long chatId,
-                       RequestTeam ownerTeam, String reason, ReplaceReason reasonCategory, Long createdBy) {
+    public CardRequest(RequestType requestType, UUID cardId, UUID customerId, UUID chatId,
+                       RequestTeam ownerTeam, String reason, ReplaceReason reasonCategory, UUID createdBy) {
         this.requestType = requestType;
         this.cardId = cardId;
         this.customerId = customerId;
@@ -81,27 +83,27 @@ public class CardRequest {
     }
 
     /** A request to refund a held payment that the processor did not return. It always goes to the Cards team. */
-    public static CardRequest forRefund(Long cardId, Long customerId, Long chatId, String reason,
-                                        Long createdBy, Long heldPaymentId) {
+    public static CardRequest forRefund(UUID cardId, UUID customerId, UUID chatId, String reason,
+                                        UUID createdBy, UUID heldPaymentId) {
         CardRequest request = new CardRequest(RequestType.REFUND, cardId, customerId, chatId,
                 RequestTeam.CARDS_TEAM, reason, null, createdBy);
         request.heldPaymentId = heldPaymentId;
         return request;
     }
 
-    public Long getId() { return id; }
-    public Long getHeldPaymentId() { return heldPaymentId; }
+    public UUID getId() { return id; }
+    public UUID getHeldPaymentId() { return heldPaymentId; }
     public String getRequestNo() { return requestNo; }
     public RequestType getRequestType() { return requestType; }
-    public Long getCardId() { return cardId; }
-    public Long getCustomerId() { return customerId; }
-    public Long getChatId() { return chatId; }
+    public UUID getCardId() { return cardId; }
+    public UUID getCustomerId() { return customerId; }
+    public UUID getChatId() { return chatId; }
     public RequestTeam getOwnerTeam() { return ownerTeam; }
     public RequestStatus getStatus() { return status; }
     public String getReason() { return reason; }
     public ReplaceReason getReasonCategory() { return reasonCategory; }
-    public Long getCreatedBy() { return createdBy; }
-    public Long getDecidedBy() { return decidedBy; }
+    public UUID getCreatedBy() { return createdBy; }
+    public UUID getDecidedBy() { return decidedBy; }
     public String getDecisionReason() { return decisionReason; }
     public LocalDateTime getDecidedAt() { return decidedAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }

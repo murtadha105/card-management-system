@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.AppSettingRepository;
 import bh.beyonmoney.cardsystem.repository.RuleSettingRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
@@ -108,7 +110,7 @@ public class SettingsService {
             throw new IllegalArgumentException("Nothing was changed");
         }
 
-        Long adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
+        UUID adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
         rule.setActive(active);
         rule.setAttemptLimit(attemptLimit);
         rule.setWindowMinutes(windowMinutes);
@@ -130,7 +132,7 @@ public class SettingsService {
             throw new IllegalArgumentException("Nothing was changed");
         }
 
-        Long adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
+        UUID adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
         setting.setSettingValue(clean);
         setting.setUpdatedBy(adminId);
         settings.save(setting);

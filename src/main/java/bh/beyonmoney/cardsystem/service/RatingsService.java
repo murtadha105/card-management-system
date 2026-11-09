@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.AuditLogRepository;
 import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
 import bh.beyonmoney.cardsystem.repository.ChatRatingRepository;
@@ -64,7 +66,7 @@ public class RatingsService {
     }
 
     /** A rating with what the chat tells about it. */
-    private record Rated(int stars, LocalDate day, Long agentId, String service) { }
+    private record Rated(int stars, LocalDate day, UUID agentId, String service) { }
 
     // ------------------------------------------------------------------ options for the filters
 
@@ -125,22 +127,22 @@ public class RatingsService {
     }
 
     @Transactional(readOnly = true)
-    public RatingsReport employees(LocalDate from, LocalDate to, Long employeeId, String rating) {
+    public RatingsReport employees(LocalDate from, LocalDate to, UUID employeeId, String rating) {
         Predicate<Rated> filter = r -> matches(rating, r) && (employeeId == null || employeeId.equals(r.agentId()));
         Window w = new Window(from, to);
         List<Rated> current = load(w.from(), w.to()).stream().filter(filter).toList();
         List<Rated> previous = load(w.previousFrom(), w.from()).stream().filter(filter).toList();
 
-        Map<Long, StaffAccount> agents = employees().stream().collect(Collectors.toMap(StaffAccount::getId, a -> a));
-        Map<Long, Long> closedChats = chats.findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(
+        Map<UUID, StaffAccount> agents = employees().stream().collect(Collectors.toMap(StaffAccount::getId, a -> a));
+        Map<UUID, Long> closedChats = chats.findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(
                         ChatStatus.ENDED, w.from(), w.to()).stream()
                 .filter(c -> c.getAgentId() != null)
                 .collect(Collectors.groupingBy(ChatSession::getAgentId, Collectors.counting()));
 
         List<RatingsReport.Row> rows = new ArrayList<>();
-        Map<Long, List<Rated>> byAgent = current.stream().filter(r -> r.agentId() != null)
+        Map<UUID, List<Rated>> byAgent = current.stream().filter(r -> r.agentId() != null)
                 .collect(Collectors.groupingBy(Rated::agentId, LinkedHashMap::new, Collectors.toList()));
-        for (Map.Entry<Long, List<Rated>> e : byAgent.entrySet()) {
+        for (Map.Entry<UUID, List<Rated>> e : byAgent.entrySet()) {
             StaffAccount agent = agents.get(e.getKey());
             if (agent == null) {
                 continue;
@@ -204,10 +206,10 @@ public class RatingsService {
         if (found.isEmpty()) {
             return List.of();
         }
-        Set<Long> chatIds = found.stream().map(ChatRating::getChatId).collect(Collectors.toSet());
-        Map<Long, ChatSession> chatById = chats.findByIdIn(chatIds).stream()
+        Set<UUID> chatIds = found.stream().map(ChatRating::getChatId).collect(Collectors.toSet());
+        Map<UUID, ChatSession> chatById = chats.findByIdIn(chatIds).stream()
                 .collect(Collectors.toMap(ChatSession::getId, c -> c));
-        Map<Long, String> serviceByChat = serviceByChat(chatIds);
+        Map<UUID, String> serviceByChat = serviceByChat(chatIds);
 
         List<Rated> rated = new ArrayList<>();
         for (ChatRating r : found) {
@@ -225,17 +227,17 @@ public class RatingsService {
      * froze a card, and a general inquiry otherwise. The customer rates the chat with the agent, so the topic
      * says what the chat was about, not which department worked behind the scenes.
      */
-    Map<Long, String> serviceByChat(Set<Long> chatIds) {
-        Map<Long, CardRequest> latest = new HashMap<>();
+    Map<UUID, String> serviceByChat(Set<UUID> chatIds) {
+        Map<UUID, CardRequest> latest = new HashMap<>();
         for (CardRequest r : requests.findByChatIdIn(chatIds)) {
             latest.merge(r.getChatId(), r, (a, b) -> b.getCreatedAt() != null && a.getCreatedAt() != null
                     && b.getCreatedAt().isAfter(a.getCreatedAt()) ? b : a);
         }
-        Set<Long> frozen = new HashSet<>();
+        Set<UUID> frozen = new HashSet<>();
         auditLog.findByActionAndChatIdIn(AuditAction.CARD_FROZEN.name(), chatIds).forEach(a -> frozen.add(a.getChatId()));
 
-        Map<Long, String> result = new HashMap<>();
-        for (Long id : chatIds) {
+        Map<UUID, String> result = new HashMap<>();
+        for (UUID id : chatIds) {
             CardRequest request = latest.get(id);
             if (request != null) {
                 result.put(id, switch (request.getRequestType()) {
@@ -252,7 +254,7 @@ public class RatingsService {
         return result;
     }
 
-    private int endedChats(Window w, Long employeeId) {
+    private int endedChats(Window w, UUID employeeId) {
         return (int) chats.findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(ChatStatus.ENDED, w.from(), w.to()).stream()
                 .filter(c -> c.getAgentId() != null && (employeeId == null || employeeId.equals(c.getAgentId()))).count();
     }

@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.staff;
 
+import java.util.UUID;
+
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -30,7 +32,7 @@ public class RuleSetting {
     private BigDecimal amountPercent;
 
     @Column(name = "updated_by")
-    private Long updatedBy;
+    private UUID updatedBy;
 
     @Column(name = "updated_at", insertable = false, updatable = false)
     private LocalDateTime updatedAt;
@@ -43,13 +45,13 @@ public class RuleSetting {
     public int getAttemptLimit() { return attemptLimit; }
     public int getWindowMinutes() { return windowMinutes; }
     public BigDecimal getAmountPercent() { return amountPercent; }
-    public Long getUpdatedBy() { return updatedBy; }
+    public UUID getUpdatedBy() { return updatedBy; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
     public void setActive(boolean active) { this.active = active; }
     public void setAttemptLimit(int attemptLimit) { this.attemptLimit = attemptLimit; }
     public void setWindowMinutes(int windowMinutes) { this.windowMinutes = windowMinutes; }
     public void setAmountPercent(BigDecimal amountPercent) { this.amountPercent = amountPercent; }
-    public void setUpdatedBy(Long updatedBy) { this.updatedBy = updatedBy; }
+    public void setUpdatedBy(UUID updatedBy) { this.updatedBy = updatedBy; }
 }
 

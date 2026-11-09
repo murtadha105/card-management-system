@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.staff;
-import bh.beyonmoney.cardsystem.config.RandomId;
+
+import java.util.UUID;
+import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 @Entity
@@ -7,8 +9,8 @@ import java.time.LocalDateTime;
 public class StaffAccount {
 
     @Id
-    @RandomId
-    private Long id;
+    @UuidV7
+    private UUID id;
 
 
 @Column(name = "full_name",nullable = false,length = 100)
@@ -111,7 +113,7 @@ protected StaffAccount(){}
     // only getters for the Id and created_at ok
 
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 

@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.staff;
 
+import java.util.UUID;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -12,7 +14,7 @@ public class EmailToken {
     private Long id;
 
     @Column(name = "staff_id", nullable = false)
-    private Long staffId;
+    private UUID staffId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "token_type", nullable = false)
@@ -28,15 +30,15 @@ public class EmailToken {
     private LocalDateTime usedAt;
 
     @Column(name = "created_by", nullable = false)
-    private Long createdBy;
+    private UUID createdBy;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
     protected EmailToken() { }
 
-    public EmailToken(Long staffId, TokenType tokenType, String tokenHash,
-                      LocalDateTime expiresAt, Long createdBy) {
+    public EmailToken(UUID staffId, TokenType tokenType, String tokenHash,
+                      LocalDateTime expiresAt, UUID createdBy) {
         this.staffId = staffId;
         this.tokenType = tokenType;
         this.tokenHash = tokenHash;
@@ -45,12 +47,12 @@ public class EmailToken {
     }
 
     public Long getId() { return id; }
-    public Long getStaffId() { return staffId; }
+    public UUID getStaffId() { return staffId; }
     public TokenType getTokenType() { return tokenType; }
     public String getTokenHash() { return tokenHash; }
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public LocalDateTime getUsedAt() { return usedAt; }
     public void setUsedAt(LocalDateTime usedAt) { this.usedAt = usedAt; }
-    public Long getCreatedBy() { return createdBy; }
+    public UUID getCreatedBy() { return createdBy; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.staff;
 
+import java.util.UUID;
+
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -14,7 +16,7 @@ public class RequestStatusHistory {
     private Long id;
 
     @Column(name = "request_id", nullable = false)
-    private Long requestId;
+    private UUID requestId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "old_status")
@@ -25,7 +27,7 @@ public class RequestStatusHistory {
     private RequestStatus newStatus;
 
     @Column(name = "changed_by", nullable = false)
-    private Long changedBy;
+    private UUID changedBy;
 
     @Column(name = "note", length = 255)
     private String note;
@@ -35,8 +37,8 @@ public class RequestStatusHistory {
 
     protected RequestStatusHistory() { }
 
-    public RequestStatusHistory(Long requestId, RequestStatus oldStatus, RequestStatus newStatus,
-                                Long changedBy, String note) {
+    public RequestStatusHistory(UUID requestId, RequestStatus oldStatus, RequestStatus newStatus,
+                                UUID changedBy, String note) {
         this.requestId = requestId;
         this.oldStatus = oldStatus;
         this.newStatus = newStatus;
@@ -45,10 +47,10 @@ public class RequestStatusHistory {
     }
 
     public Long getId() { return id; }
-    public Long getRequestId() { return requestId; }
+    public UUID getRequestId() { return requestId; }
     public RequestStatus getOldStatus() { return oldStatus; }
     public RequestStatus getNewStatus() { return newStatus; }
-    public Long getChangedBy() { return changedBy; }
+    public UUID getChangedBy() { return changedBy; }
     public String getNote() { return note; }
     public LocalDateTime getChangedAt() { return changedAt; }
 }

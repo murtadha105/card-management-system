@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import static bh.beyonmoney.cardsystem.TestIds.uid;
+
 import bh.beyonmoney.cardsystem.repository.*;
 import bh.beyonmoney.cardsystem.staff.*;
 import java.time.LocalDate;
@@ -19,12 +21,12 @@ class AuditSearchServiceTest {
 
     static AuditSearchService build() {
         audit = mock(AuditLogRepository.class); staff = mock(StaffAccountRepository.class); customers = mock(CustomerRepository.class); cards = mock(CardRepository.class);
-        StaffAccount hussain = mock(StaffAccount.class); when(hussain.getFullName()).thenReturn("Hussain Ali"); when(hussain.getId()).thenReturn(5L);
-        when(staff.findById(5L)).thenReturn(Optional.of(hussain)); when(staff.findAll()).thenReturn(List.of(hussain));
-        Customer c = mock(Customer.class); when(c.getId()).thenReturn(33L); when(c.getCustomerRef()).thenReturn("730184926051");
-        when(customers.findByCustomerRef("730184926051")).thenReturn(Optional.of(c)); when(customers.findById(33L)).thenReturn(Optional.of(c));
-        Card card = mock(Card.class); when(card.getId()).thenReturn(44L); when(card.getLast4()).thenReturn("4821");
-        when(cards.findByCardRef("CRD-123")).thenReturn(Optional.of(card)); when(cards.findById(44L)).thenReturn(Optional.of(card));
+        StaffAccount hussain = mock(StaffAccount.class); when(hussain.getFullName()).thenReturn("Hussain Ali"); when(hussain.getId()).thenReturn(uid(5));
+        when(staff.findById(uid(5))).thenReturn(Optional.of(hussain)); when(staff.findAll()).thenReturn(List.of(hussain));
+        Customer c = mock(Customer.class); when(c.getId()).thenReturn(uid(33)); when(c.getCustomerRef()).thenReturn("730184926051");
+        when(customers.findByCustomerRef("730184926051")).thenReturn(Optional.of(c)); when(customers.findById(uid(33))).thenReturn(Optional.of(c));
+        Card card = mock(Card.class); when(card.getId()).thenReturn(uid(44)); when(card.getLast4()).thenReturn("4821");
+        when(cards.findByCardRef("CRD-123")).thenReturn(Optional.of(card)); when(cards.findById(uid(44))).thenReturn(Optional.of(card));
         return new AuditSearchService(audit, staff, customers, cards);
     }
 
@@ -32,7 +34,7 @@ class AuditSearchServiceTest {
         when(audit.search(any(), any(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any())).thenReturn(list);
     }
 
-    static AuditLog entry(Long staffId, ActorRole role, String action, Long customerId, Long cardId) {
+    static AuditLog entry(UUID staffId, ActorRole role, String action, UUID customerId, UUID cardId) {
         AuditLog e = mock(AuditLog.class);
         when(e.getStaffId()).thenReturn(staffId); when(e.getStaffRole()).thenReturn(role); when(e.getAction()).thenReturn(action);
         when(e.getCustomerId()).thenReturn(customerId); when(e.getCardId()).thenReturn(cardId);
@@ -62,7 +64,7 @@ class AuditSearchServiceTest {
         verify(audit, never()).search(any(), any(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any());
         check("none of the refused searches reached the database", true);
 
-        AuditLog lookup = entry(5L, ActorRole.SUPPORT_AGENT, "CUSTOMER_LOOKUP", 33L, 44L);
+        AuditLog lookup = entry(uid(5), ActorRole.SUPPORT_AGENT, "CUSTOMER_LOOKUP", uid(33), uid(44));
         AuditLog blocked = entry(null, ActorRole.SYSTEM, "CARD_BLOCKED_AUTO", null, null);
         returns(List.of(lookup, blocked));
         r = s.search(from, to, null, null, "");
@@ -83,27 +85,27 @@ class AuditSearchServiceTest {
         check("small result is not marked as cut", !r.cut());
 
         s = build();
-        AuditLog login = entry(5L, ActorRole.SUPPORT_AGENT, "LOGIN_SUCCESS", null, null);
+        AuditLog login = entry(uid(5), ActorRole.SUPPORT_AGENT, "LOGIN_SUCCESS", null, null);
         returns(List.of(login));
-        s.search(from, to, 5L, "LOGIN_SUCCESS", "crd-123");
-        ArgumentCaptor<Long> staffId = ArgumentCaptor.forClass(Long.class), cardId = ArgumentCaptor.forClass(Long.class);
+        s.search(from, to, uid(5), "LOGIN_SUCCESS", "crd-123");
+        ArgumentCaptor<UUID> staffId = ArgumentCaptor.forClass(UUID.class), cardId = ArgumentCaptor.forClass(UUID.class);
         ArgumentCaptor<String> action = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<Boolean> aS = ArgumentCaptor.forClass(Boolean.class), aA = ArgumentCaptor.forClass(Boolean.class), aC = ArgumentCaptor.forClass(Boolean.class), aK = ArgumentCaptor.forClass(Boolean.class);
         verify(audit).search(any(), any(), aS.capture(), staffId.capture(), aA.capture(), action.capture(), aC.capture(), any(), aK.capture(), cardId.capture(), anyBoolean(), any());
         check("staff + action + card filters: switches off and values passed (the card ref is matched in upper case)",
-                !aS.getValue() && staffId.getValue() == 5L && !aA.getValue() && action.getValue().equals("LOGIN_SUCCESS") && aC.getValue() && !aK.getValue() && cardId.getValue() == 44L);
+                !aS.getValue() && uid(5).equals(staffId.getValue()) && !aA.getValue() && action.getValue().equals("LOGIN_SUCCESS") && aC.getValue() && !aK.getValue() && uid(44).equals(cardId.getValue()));
 
         s = build();
-        AuditLog other = entry(5L, ActorRole.SUPPORT_AGENT, "X", null, null);
+        AuditLog other = entry(uid(5), ActorRole.SUPPORT_AGENT, "X", null, null);
         returns(List.of(other));
         s.search(from, to, null, null, "730184926051");
-        ArgumentCaptor<Long> customerId = ArgumentCaptor.forClass(Long.class); ArgumentCaptor<Boolean> aCu = ArgumentCaptor.forClass(Boolean.class), aCa = ArgumentCaptor.forClass(Boolean.class);
+        ArgumentCaptor<UUID> customerId = ArgumentCaptor.forClass(UUID.class); ArgumentCaptor<Boolean> aCu = ArgumentCaptor.forClass(Boolean.class), aCa = ArgumentCaptor.forClass(Boolean.class);
         verify(audit).search(any(), any(), anyBoolean(), any(), anyBoolean(), any(), aCu.capture(), customerId.capture(), aCa.capture(), any(), anyBoolean(), any());
-        check("customer ref filter: customer switch off with its internal id, card switch on", !aCu.getValue() && customerId.getValue() == 33L && aCa.getValue());
+        check("customer ref filter: customer switch off with its internal id, card switch on", !aCu.getValue() && uid(33).equals(customerId.getValue()) && aCa.getValue());
 
         s = build();
         List<AuditLog> many = new ArrayList<>();
-        for (int i = 0; i < AuditSearchService.LIMIT + 1; i++) many.add(entry(5L, ActorRole.SUPPORT_AGENT, "X", null, null));
+        for (int i = 0; i < AuditSearchService.LIMIT + 1; i++) many.add(entry(uid(5), ActorRole.SUPPORT_AGENT, "X", null, null));
         returns(many);
         r = s.search(from, to, null, null, null);
         check("201 rows read: 200 shown and the list is marked as cut", r.rows().size() == AuditSearchService.LIMIT && r.cut());
@@ -116,9 +118,9 @@ class AuditSearchServiceTest {
         returns(List.of(automatic));
         s.search(from, to, AuditSearchService.SYSTEM, null, null);
         ArgumentCaptor<Boolean> sysAll = ArgumentCaptor.forClass(Boolean.class), sysOnly = ArgumentCaptor.forClass(Boolean.class);
-        ArgumentCaptor<Long> sysStaffId = ArgumentCaptor.forClass(Long.class);
+        ArgumentCaptor<UUID> sysStaffId = ArgumentCaptor.forClass(UUID.class);
         verify(audit).search(any(), any(), sysAll.capture(), sysStaffId.capture(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any(), sysOnly.capture(), any());
-        check("System filter: asks for the lines without a staff member, and not for one account", sysOnly.getValue() && sysAll.getValue() && sysStaffId.getValue() == 0L);
+        check("System filter: asks for the lines without a staff member, and not for one account", sysOnly.getValue() && sysAll.getValue() && uid(0).equals(sysStaffId.getValue()));
 
         check("device names: Chrome on Windows, Edge on Windows, Firefox on Linux, Safari on iOS",
                 AuditSearchService.deviceLabel("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36").equals("Chrome on Windows")

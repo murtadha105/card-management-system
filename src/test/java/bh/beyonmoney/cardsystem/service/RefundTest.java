@@ -1,5 +1,9 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
+import static bh.beyonmoney.cardsystem.TestIds.uid;
+
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
@@ -59,8 +63,8 @@ class RefundTest {
     }
 
     private static CardTransaction payment() throws Exception {
-        CardTransaction t = CardTransaction.heldPurchase(11L, new BigDecimal("85.750"), "Noon Online", LocalDateTime.now());
-        set(t, "id", 500L);
+        CardTransaction t = CardTransaction.heldPurchase(uid(11), new BigDecimal("85.750"), "Noon Online", LocalDateTime.now());
+        set(t, "id", uid(500));
         set(t, "txReference", "TXN-1");
         return t;
     }
@@ -74,28 +78,28 @@ class RefundTest {
         CardTransactionRepository tx = mock(CardTransactionRepository.class);
         CardRepository cards = mock(CardRepository.class);
         WalletRepository wallets = mock(WalletRepository.class);
-        when(wallets.credit(anyLong(), any())).thenReturn(1);
+        when(wallets.credit(any(), any())).thenReturn(1);
         Card card = mock(Card.class);
-        when(card.getWalletId()).thenReturn(22L);
-        when(cards.findById(11L)).thenReturn(Optional.of(card));
+        when(card.getWalletId()).thenReturn(uid(22));
+        when(cards.findById(uid(11))).thenReturn(Optional.of(card));
         HeldPayment h = mock(HeldPayment.class);
-        when(h.getId()).thenReturn(9L);
-        when(h.getTransactionId()).thenReturn(500L);
-        when(held.findById(9L)).thenReturn(Optional.of(h));
-        when(tx.findById(500L)).thenReturn(Optional.of(payment()));
+        when(h.getId()).thenReturn(uid(9));
+        when(h.getTransactionId()).thenReturn(uid(500));
+        when(held.findById(uid(9))).thenReturn(Optional.of(h));
+        when(tx.findById(uid(500))).thenReturn(Optional.of(payment()));
         when(tx.save(any())).thenAnswer(i -> {
             CardTransaction t = i.getArgument(0);
-            set(t, "id", 777L);
+            set(t, "id", uid(777));
             return t;
         });
-        when(held.markRefunded(9L)).thenReturn(1);
+        when(held.markRefunded(uid(9))).thenReturn(1);
         HeldPaymentService service = new HeldPaymentService(held, tx, cards, wallets, mock(SettingsService.class), mock(AuditService.class));
 
-        BigDecimal amount = service.refund(9L);
+        BigDecimal amount = service.refund(uid(9));
 
-        verify(wallets).credit(22L, new BigDecimal("85.750"));
-        verify(held).linkRefund(9L, 777L);
-        verify(tx).changeStatus(500L, "NEEDS_REVIEW", "REFUNDED");
+        verify(wallets).credit(uid(22), new BigDecimal("85.750"));
+        verify(held).linkRefund(uid(9), uid(777));
+        verify(tx).changeStatus(uid(500), "NEEDS_REVIEW", "REFUNDED");
         assertEquals(0, new BigDecimal("85.750").compareTo(amount));
     }
 
@@ -105,17 +109,17 @@ class RefundTest {
         HeldPaymentRepository held = mock(HeldPaymentRepository.class);
         WalletRepository wallets = mock(WalletRepository.class);
         HeldPayment h = mock(HeldPayment.class);
-        when(h.getId()).thenReturn(9L);
-        when(h.getTransactionId()).thenReturn(500L);
-        when(held.findById(9L)).thenReturn(Optional.of(h));
-        when(held.markRefunded(9L)).thenReturn(0);
+        when(h.getId()).thenReturn(uid(9));
+        when(h.getTransactionId()).thenReturn(uid(500));
+        when(held.findById(uid(9))).thenReturn(Optional.of(h));
+        when(held.markRefunded(uid(9))).thenReturn(0);
         HeldPaymentService service = new HeldPaymentService(held, mock(CardTransactionRepository.class), mock(CardRepository.class),
                 wallets, mock(SettingsService.class), mock(AuditService.class));
 
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.refund(9L));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.refund(uid(9)));
 
         assertTrue(e.getMessage().contains("not waiting for a refund"));
-        verify(wallets, never()).credit(anyLong(), any());
+        verify(wallets, never()).credit(any(), any());
     }
 
     // ------------------------------------------------------------------ the request side (RequestService)
@@ -146,27 +150,27 @@ class RefundTest {
                 mock(WalletRepository.class), tx, mock(SettingsService.class), mock(CardNumberGenerator.class), history, held, heldService);
 
         agent = mock(StaffAccount.class);
-        when(agent.getId()).thenReturn(5L);
+        when(agent.getId()).thenReturn(uid(5));
         when(staffRepo.findByEmail("agent@x")).thenReturn(Optional.of(agent));
 
         chat = mock(ChatSession.class);
         when(chat.getStatus()).thenReturn(ChatStatus.ACTIVE);
         when(chat.isRecordFound()).thenReturn(true);
-        when(chat.getAgentId()).thenReturn(5L);
-        when(chat.getCustomerId()).thenReturn(33L);
-        when(chat.getId()).thenReturn(44L);
+        when(chat.getAgentId()).thenReturn(uid(5));
+        when(chat.getCustomerId()).thenReturn(uid(33));
+        when(chat.getId()).thenReturn(uid(44));
         when(chats.findByChatNumber("CHT-1")).thenReturn(Optional.of(chat));
 
         card = mock(Card.class);
-        when(card.getId()).thenReturn(11L);
-        when(card.getCustomerId()).thenReturn(33L);
-        when(cards.findById(11L)).thenReturn(Optional.of(card));
+        when(card.getId()).thenReturn(uid(11));
+        when(card.getCustomerId()).thenReturn(uid(33));
+        when(cards.findById(uid(11))).thenReturn(Optional.of(card));
         when(tx.findByTxReference("TXN-1")).thenReturn(Optional.of(payment()));
 
         heldPayment = mock(HeldPayment.class);
-        when(heldPayment.getId()).thenReturn(9L);
+        when(heldPayment.getId()).thenReturn(uid(9));
         when(heldPayment.getStatus()).thenReturn(HeldPaymentStatus.NEEDS_REVIEW);
-        when(held.findByTransactionId(500L)).thenReturn(Optional.of(heldPayment));
+        when(held.findByTransactionId(uid(500))).thenReturn(Optional.of(heldPayment));
         when(requests.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -181,10 +185,10 @@ class RefundTest {
 
         assertEquals(RequestType.REFUND, created.getRequestType());
         assertEquals(RequestTeam.CARDS_TEAM, created.getOwnerTeam());
-        assertEquals(Long.valueOf(9L), created.getHeldPaymentId());
-        assertEquals(Long.valueOf(5L), created.getCreatedBy());
-        assertEquals(Long.valueOf(11L), created.getCardId());
-        assertEquals(Long.valueOf(33L), created.getCustomerId());
+        assertEquals(uid(9), created.getHeldPaymentId());
+        assertEquals(uid(5), created.getCreatedBy());
+        assertEquals(uid(11), created.getCardId());
+        assertEquals(uid(33), created.getCustomerId());
     }
 
     @Test
@@ -192,10 +196,10 @@ class RefundTest {
     void createRefundWritesHistoryAndAudit() {
         rs.createRefund("CHT-1", "agent@x", "TXN-1", "Customer says the merchant never got it");
 
-        verify(history).record(any(), isNull(), eq(RequestStatus.PENDING), eq(5L), contains("CHT-1"));
+        verify(history).record(any(), isNull(), eq(RequestStatus.PENDING), eq(uid(5)), contains("CHT-1"));
         verify(audit).logAs(eq(agent), eq(AuditAction.REQUEST_CREATED), contains("REFUND"),
-                argThat(ctx -> Long.valueOf(33L).equals(ctx.customerId()) && Long.valueOf(11L).equals(ctx.cardId())
-                        && Long.valueOf(44L).equals(ctx.chatId())));
+                argThat(ctx -> uid(33).equals(ctx.customerId()) && uid(11).equals(ctx.cardId())
+                        && uid(44).equals(ctx.chatId())));
     }
 
     @Test
@@ -225,7 +229,7 @@ class RefundTest {
     @Test
     @DisplayName("A payment of another customer is refused")
     void paymentOfAnotherCustomerIsRefused() {
-        when(card.getCustomerId()).thenReturn(99L);
+        when(card.getCustomerId()).thenReturn(uid(99));
 
         assertThrows(IllegalArgumentException.class, () -> rs.createRefund("CHT-1", "agent@x", "TXN-1", "Customer says it never arrived"));
     }
@@ -239,7 +243,7 @@ class RefundTest {
     @Test
     @DisplayName("The chat of another agent is refused")
     void chatOfAnotherAgentIsRefused() {
-        when(chat.getAgentId()).thenReturn(6L);
+        when(chat.getAgentId()).thenReturn(uid(6));
 
         assertThrows(IllegalArgumentException.class, () -> rs.createRefund("CHT-1", "agent@x", "TXN-1", "Customer says it never arrived"));
     }
@@ -258,7 +262,7 @@ class RefundTest {
 
     private StaffAccount cardsEmployee() {
         StaffAccount cardsStaff = mock(StaffAccount.class);
-        when(cardsStaff.getId()).thenReturn(8L);
+        when(cardsStaff.getId()).thenReturn(uid(8));
         when(staffRepo.findByEmail("cards@x")).thenReturn(Optional.of(cardsStaff));
         return cardsStaff;
     }
@@ -267,10 +271,10 @@ class RefundTest {
         CardRequest r = mock(CardRequest.class);
         when(r.getRequestType()).thenReturn(RequestType.REFUND);
         when(r.getOwnerTeam()).thenReturn(RequestTeam.CARDS_TEAM);
-        when(r.getHeldPaymentId()).thenReturn(9L);
-        when(r.getId()).thenReturn(1L);
+        when(r.getHeldPaymentId()).thenReturn(uid(9));
+        when(r.getId()).thenReturn(uid(1));
         when(r.getRequestNo()).thenReturn("REQ-1");
-        when(r.getCardId()).thenReturn(11L);
+        when(r.getCardId()).thenReturn(uid(11));
         when(requests.findByRequestNo("REQ-1")).thenReturn(Optional.of(r));
         return r;
     }
@@ -280,13 +284,13 @@ class RefundTest {
     void executeRefundClosesTheRequest() {
         StaffAccount cardsStaff = cardsEmployee();
         refundRequest();
-        when(requests.decide(eq(1L), eq(8L), eq(RequestStatus.IN_REVIEW), eq(RequestStatus.EXECUTED), anyString(), any())).thenReturn(1);
-        when(heldService.refund(9L)).thenReturn(new BigDecimal("85.750"));
+        when(requests.decide(eq(uid(1)), eq(uid(8)), eq(RequestStatus.IN_REVIEW), eq(RequestStatus.EXECUTED), anyString(), any())).thenReturn(1);
+        when(heldService.refund(uid(9))).thenReturn(new BigDecimal("85.750"));
 
         String done = rs.execute("REQ-1", RequestTeam.CARDS_TEAM, "cards@x", null, null);
 
-        verify(heldService).refund(9L);
-        verify(history).record(eq(1L), eq(RequestStatus.IN_REVIEW), eq(RequestStatus.EXECUTED), eq(8L), contains("85.750"));
+        verify(heldService).refund(uid(9));
+        verify(history).record(eq(uid(1)), eq(RequestStatus.IN_REVIEW), eq(RequestStatus.EXECUTED), eq(uid(8)), contains("85.750"));
         verify(audit).logAs(eq(cardsStaff), eq(AuditAction.REQUEST_EXECUTED), contains("85.750"), any(AuditContext.class));
         assertTrue(done.contains("85.750"));
         assertTrue(done.contains("REQ-1"));
@@ -297,12 +301,12 @@ class RefundTest {
     void executeWithoutOpeningFirstIsRefused() {
         cardsEmployee();
         refundRequest();
-        when(requests.decide(eq(1L), eq(8L), any(), any(), anyString(), any())).thenReturn(0);
+        when(requests.decide(eq(uid(1)), eq(uid(8)), any(), any(), anyString(), any())).thenReturn(0);
         reset(heldService);
 
         String message = refusedWith(() -> rs.execute("REQ-1", RequestTeam.CARDS_TEAM, "cards@x", null, null));
 
-        verify(heldService, never()).refund(anyLong());
+        verify(heldService, never()).refund(any());
         assertTrue(message.contains("open this request first"));
     }
 
@@ -311,8 +315,8 @@ class RefundTest {
     void refundRefusedByTheServiceReachesTheEmployee() {
         cardsEmployee();
         refundRequest();
-        when(requests.decide(eq(1L), eq(8L), any(), any(), anyString(), any())).thenReturn(1);
-        when(heldService.refund(9L)).thenThrow(new IllegalArgumentException("This payment is not waiting for a refund"));
+        when(requests.decide(eq(uid(1)), eq(uid(8)), any(), any(), anyString(), any())).thenReturn(1);
+        when(heldService.refund(uid(9))).thenThrow(new IllegalArgumentException("This payment is not waiting for a refund"));
 
         String message = refusedWith(() -> rs.execute("REQ-1", RequestTeam.CARDS_TEAM, "cards@x", null, null));
 

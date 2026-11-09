@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
 import bh.beyonmoney.cardsystem.repository.CustomerRepository;
@@ -48,7 +50,7 @@ public class RequestStatusService {
      * request came from. Nothing typed here is stored or written to the audit log.
      */
     @Transactional(readOnly = true)
-    public Long verify(String mobile, String method, String secret, String clientKey) {
+    public UUID verify(String mobile, String method, String secret, String clientKey) {
         String mobileDigits = normalizeMobile(mobile);
         String clientLimit = "client:" + clientKey;
         String mobileLimit = "mobile:" + mobileDigits;
@@ -70,7 +72,7 @@ public class RequestStatusService {
 
     /** The latest requests of a customer, newest first, in the customer's words. */
     @Transactional(readOnly = true)
-    public List<CustomerRequestView> requestsOf(Long customerId) {
+    public List<CustomerRequestView> requestsOf(UUID customerId) {
         DateTimeFormatter when = DateTimeFormatter.ofPattern("dd MMM HH:mm", Locale.ENGLISH);
         return requests.findByCustomerIdOrderByCreatedAtDesc(customerId).stream()
                 .limit(SHOWN)

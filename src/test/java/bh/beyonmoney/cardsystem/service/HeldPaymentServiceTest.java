@@ -1,5 +1,9 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
+import static bh.beyonmoney.cardsystem.TestIds.uid;
+
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
 import bh.beyonmoney.cardsystem.repository.HeldPaymentRepository;
@@ -73,41 +77,41 @@ class HeldPaymentServiceTest {
         card = mock(Card.class);
         wallet = mock(Wallet.class);
 
-        when(card.getId()).thenReturn(11L);
-        when(card.getWalletId()).thenReturn(22L);
+        when(card.getId()).thenReturn(uid(11));
+        when(card.getWalletId()).thenReturn(uid(22));
         when(card.getStatus()).thenReturn(status);
-        when(wallet.getId()).thenReturn(22L);
+        when(wallet.getId()).thenReturn(uid(22));
         when(wallet.getBalance()).thenReturn(new BigDecimal("500.000"));
         when(cards.findByCardRef("CARD-1")).thenReturn(Optional.of(card));
-        when(cards.findById(11L)).thenReturn(Optional.of(card));
-        when(wallets.findById(22L)).thenReturn(Optional.of(wallet));
-        when(wallets.charge(anyLong(), any())).thenReturn(chargeResult);
-        when(wallets.credit(anyLong(), any())).thenReturn(1);
+        when(cards.findById(uid(11))).thenReturn(Optional.of(card));
+        when(wallets.findById(uid(22))).thenReturn(Optional.of(wallet));
+        when(wallets.charge(any(), any())).thenReturn(chargeResult);
+        when(wallets.credit(any(), any())).thenReturn(1);
         when(settings.intValue("held_release_minutes", 60)).thenReturn(1);
         return new HeldPaymentService(held, tx, cards, wallets, settings, audit);
     }
 
     private CardTransaction original() throws Exception {
-        CardTransaction t = CardTransaction.heldPurchase(11L, new BigDecimal("85.750"), "Noon Online", LocalDateTime.now());
-        set(t, "id", 500L);
+        CardTransaction t = CardTransaction.heldPurchase(uid(11), new BigDecimal("85.750"), "Noon Online", LocalDateTime.now());
+        set(t, "id", uid(500));
         set(t, "txReference", "TXN-1");
         return t;
     }
 
-    private HeldPayment due(long id, ProcessorOutcome outcome) {
+    private HeldPayment due(UUID id, ProcessorOutcome outcome) {
         HeldPayment h = mock(HeldPayment.class);
         when(h.getId()).thenReturn(id);
-        when(h.getTransactionId()).thenReturn(500L);
+        when(h.getTransactionId()).thenReturn(uid(500));
         when(h.getProcessorOutcome()).thenReturn(outcome);
         return h;
     }
 
     private void arrangeDue(HeldPayment... items) throws Exception {
         when(held.findByStatusAndReleaseDueAtLessThanEqual(eq(HeldPaymentStatus.HOLD), any())).thenReturn(List.of(items));
-        when(tx.findById(500L)).thenReturn(Optional.of(original()));
+        when(tx.findById(uid(500))).thenReturn(Optional.of(original()));
         when(tx.save(any())).thenAnswer(i -> {
             CardTransaction t = i.getArgument(0);
-            set(t, "id", 777L);
+            set(t, "id", uid(777));
             return t;
         });
     }
@@ -120,13 +124,13 @@ class HeldPaymentServiceTest {
         HeldPaymentService s = build(CardStatus.ACTIVE, 1);
         when(tx.save(any())).thenAnswer(i -> {
             CardTransaction t = i.getArgument(0);
-            set(t, "id", 600L);
+            set(t, "id", uid(600));
             return t;
         });
 
         s.create("CARD-1", "  Noon Online ", new BigDecimal("85.750"), ProcessorOutcome.NOT_RETURNED);
 
-        verify(wallets).charge(22L, new BigDecimal("85.750"));
+        verify(wallets).charge(uid(22), new BigDecimal("85.750"));
         ArgumentCaptor<CardTransaction> saved = ArgumentCaptor.forClass(CardTransaction.class);
         verify(tx).save(saved.capture());
         assertEquals(TxStatus.HOLD, saved.getValue().getStatus());
@@ -140,7 +144,7 @@ class HeldPaymentServiceTest {
         HeldPaymentService s = build(CardStatus.ACTIVE, 1);
         when(tx.save(any())).thenAnswer(i -> {
             CardTransaction t = i.getArgument(0);
-            set(t, "id", 600L);
+            set(t, "id", uid(600));
             return t;
         });
         LocalDateTime before = LocalDateTime.now();
@@ -149,7 +153,7 @@ class HeldPaymentServiceTest {
 
         ArgumentCaptor<HeldPayment> row = ArgumentCaptor.forClass(HeldPayment.class);
         verify(held).save(row.capture());
-        assertEquals(600L, row.getValue().getTransactionId());
+        assertEquals(uid(600), row.getValue().getTransactionId());
         assertEquals(ProcessorOutcome.NOT_RETURNED, row.getValue().getProcessorOutcome());
         assertEquals(HeldPaymentStatus.HOLD, row.getValue().getStatus());
         assertFalse(row.getValue().getReleaseDueAt().isBefore(before.plusMinutes(1)));
@@ -162,7 +166,7 @@ class HeldPaymentServiceTest {
         HeldPaymentService s = build(CardStatus.ACTIVE, 1);
         when(tx.save(any())).thenAnswer(i -> {
             CardTransaction t = i.getArgument(0);
-            set(t, "id", 600L);
+            set(t, "id", uid(600));
             return t;
         });
 
@@ -181,7 +185,7 @@ class HeldPaymentServiceTest {
 
         assertFalse(r.approved());
         assertTrue(r.message().startsWith("Declined: the card is"));
-        verify(wallets, never()).charge(anyLong(), any());
+        verify(wallets, never()).charge(any(), any());
         verify(tx, never()).save(any());
     }
 
@@ -222,21 +226,21 @@ class HeldPaymentServiceTest {
     @DisplayName("Due payment the processor returns: wallet credited and a REFUND transaction linked to the original")
     void duePaymentIsReturnedToTheWallet() throws Exception {
         HeldPaymentService s = build(CardStatus.ACTIVE, 1);
-        arrangeDue(due(1L, ProcessorOutcome.RETURNS));
-        when(held.markReleased(eq(1L), any())).thenReturn(1);
+        arrangeDue(due(uid(1), ProcessorOutcome.RETURNS));
+        when(held.markReleased(eq(uid(1)), any())).thenReturn(1);
 
         int moved = s.processDue();
 
-        verify(wallets).credit(22L, new BigDecimal("85.750"));
+        verify(wallets).credit(uid(22), new BigDecimal("85.750"));
         ArgumentCaptor<CardTransaction> refund = ArgumentCaptor.forClass(CardTransaction.class);
         verify(tx).save(refund.capture());
         assertEquals(TxType.REFUND, refund.getValue().getTxType());
-        assertEquals(Long.valueOf(500L), refund.getValue().getRelatedTxId());
+        assertEquals(uid(500), refund.getValue().getRelatedTxId());
         assertEquals(TxStatus.SUCCESSFUL, refund.getValue().getStatus());
-        verify(held).linkRefund(1L, 777L);
-        verify(tx).changeStatus(500L, "HOLD", "RELEASED");
+        verify(held).linkRefund(uid(1), uid(777));
+        verify(tx).changeStatus(uid(500), "HOLD", "RELEASED");
         verify(audit).log(isNull(), eq(ActorRole.SYSTEM), eq(AuditAction.HELD_RELEASED), contains("TXN-1"),
-                argThat(c -> Long.valueOf(11L).equals(c.cardId())));
+                argThat(c -> uid(11).equals(c.cardId())));
         assertEquals(1, moved);
     }
 
@@ -244,16 +248,16 @@ class HeldPaymentServiceTest {
     @DisplayName("Due payment the processor did not return: NEEDS_REVIEW, no money moves, a system audit line is written")
     void notReturnedPaymentNeedsReview() throws Exception {
         HeldPaymentService s = build(CardStatus.ACTIVE, 1);
-        arrangeDue(due(2L, ProcessorOutcome.NOT_RETURNED));
-        when(held.markNeedsReview(2L)).thenReturn(1);
+        arrangeDue(due(uid(2), ProcessorOutcome.NOT_RETURNED));
+        when(held.markNeedsReview(uid(2))).thenReturn(1);
 
         int moved = s.processDue();
 
-        verify(wallets, never()).credit(anyLong(), any());
+        verify(wallets, never()).credit(any(), any());
         verify(tx, never()).save(any());
-        verify(tx).changeStatus(500L, "HOLD", "NEEDS_REVIEW");
+        verify(tx).changeStatus(uid(500), "HOLD", "NEEDS_REVIEW");
         verify(audit).log(isNull(), eq(ActorRole.SYSTEM), eq(AuditAction.HELD_NEEDS_REVIEW), contains("TXN-1"),
-                argThat(c -> Long.valueOf(11L).equals(c.cardId())));
+                argThat(c -> uid(11).equals(c.cardId())));
         assertEquals(1, moved);
     }
 
@@ -261,12 +265,12 @@ class HeldPaymentServiceTest {
     @DisplayName("A payment already moved by someone else (0 rows updated): nothing happens")
     void alreadyMovedPaymentIsSkipped() throws Exception {
         HeldPaymentService s = build(CardStatus.ACTIVE, 1);
-        arrangeDue(due(3L, ProcessorOutcome.RETURNS));
-        when(held.markReleased(eq(3L), any())).thenReturn(0);
+        arrangeDue(due(uid(3), ProcessorOutcome.RETURNS));
+        when(held.markReleased(eq(uid(3)), any())).thenReturn(0);
 
         int moved = s.processDue();
 
-        verify(wallets, never()).credit(anyLong(), any());
+        verify(wallets, never()).credit(any(), any());
         verify(tx, never()).save(any());
         verify(audit, never()).log(any(), any(), any(), anyString(), any());
         assertEquals(0, moved);
@@ -276,9 +280,9 @@ class HeldPaymentServiceTest {
     @DisplayName("Two due payments, one of each kind: both are handled")
     void bothKindsAreHandledTogether() throws Exception {
         HeldPaymentService s = build(CardStatus.ACTIVE, 1);
-        arrangeDue(due(4L, ProcessorOutcome.RETURNS), due(5L, ProcessorOutcome.NOT_RETURNED));
-        when(held.markReleased(eq(4L), any())).thenReturn(1);
-        when(held.markNeedsReview(5L)).thenReturn(1);
+        arrangeDue(due(uid(4), ProcessorOutcome.RETURNS), due(uid(5), ProcessorOutcome.NOT_RETURNED));
+        when(held.markReleased(eq(uid(4)), any())).thenReturn(1);
+        when(held.markNeedsReview(uid(5))).thenReturn(1);
 
         assertEquals(2, s.processDue());
     }

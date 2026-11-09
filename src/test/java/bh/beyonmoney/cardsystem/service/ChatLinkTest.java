@@ -1,5 +1,9 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
+import static bh.beyonmoney.cardsystem.TestIds.uid;
+
 import bh.beyonmoney.cardsystem.repository.ChatSessionRepository;
 import bh.beyonmoney.cardsystem.repository.CustomerRepository;
 import bh.beyonmoney.cardsystem.repository.StaffAccountRepository;
@@ -45,7 +49,7 @@ class ChatLinkTest {
     @DisplayName("The CPR matches but the customer typed another mobile number: the chat is still linked to the record")
     void linkedByCprEvenWithAnotherMobile() {
         Customer customer = mock(Customer.class);
-        when(customer.getId()).thenReturn(77L);
+        when(customer.getId()).thenReturn(uid(77));
         when(customer.getMobile()).thenReturn("33112233");
         when(customers.findByCpr("900101010")).thenReturn(Optional.of(customer));
 
@@ -53,7 +57,7 @@ class ChatLinkTest {
 
         ChatSession chat = startedChat();
         assertTrue(chat.isRecordFound());
-        assertEquals(Long.valueOf(77L), chat.getCustomerId());
+        assertEquals(uid(77), chat.getCustomerId());
         assertEquals("33998877", chat.getTypedPhone());
     }
 

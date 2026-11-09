@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.service.AuditSearchService;
 import bh.beyonmoney.cardsystem.service.AuditService;
 import bh.beyonmoney.cardsystem.service.StaffAuditRow;
@@ -77,7 +79,7 @@ public class OperationsController {
     @GetMapping("/operations/audit/search")
     public String audit(@RequestParam(required = false) String from,
                         @RequestParam(required = false) String to,
-                        @RequestParam(required = false) Long staff,
+                        @RequestParam(required = false) UUID staff,
                         @RequestParam(required = false) String action,
                         @RequestParam(required = false) String who,
                         Model model) {

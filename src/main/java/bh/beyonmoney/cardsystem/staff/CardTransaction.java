@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.staff;
 
-import bh.beyonmoney.cardsystem.config.RandomId;
+import java.util.UUID;
+
+import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
@@ -13,11 +15,11 @@ import java.time.LocalDateTime;
 public class CardTransaction {
 
     @Id
-    @RandomId
-    private Long id;
+    @UuidV7
+    private UUID id;
 
     @Column(name = "card_id", nullable = false)
-    private Long cardId;
+    private UUID cardId;
 
     @Generated(event = EventType.INSERT)
     @Column(name = "tx_reference", nullable = false, length = 30, insertable = false, updatable = false)
@@ -41,7 +43,7 @@ public class CardTransaction {
     private String terminalId;
 
     @Column(name = "related_tx_id")
-    private Long relatedTxId;
+    private UUID relatedTxId;
 
     @Column(name = "occurred_at", nullable = false)
     private LocalDateTime occurredAt;
@@ -52,7 +54,7 @@ public class CardTransaction {
     protected CardTransaction() { }
 
     /** A successful transaction made by the system itself (for example the replacement fee). */
-    public CardTransaction(Long cardId, TxType txType, BigDecimal amount, String merchant, LocalDateTime occurredAt) {
+    public CardTransaction(UUID cardId, TxType txType, BigDecimal amount, String merchant, LocalDateTime occurredAt) {
         this.cardId = cardId;
         this.txType = txType;
         this.amount = amount;
@@ -62,14 +64,14 @@ public class CardTransaction {
     }
 
     /** A successful ATM transaction (a withdrawal at an ATM terminal). */
-    public CardTransaction(Long cardId, TxType txType, BigDecimal amount, String merchant,
+    public CardTransaction(UUID cardId, TxType txType, BigDecimal amount, String merchant,
                            String terminalId, LocalDateTime occurredAt) {
         this(cardId, txType, amount, merchant, occurredAt);
         this.terminalId = terminalId;
     }
 
     /** A purchase that left the wallet but has not reached the merchant (see HeldPayment). */
-    public static CardTransaction heldPurchase(Long cardId, BigDecimal amount, String merchant,
+    public static CardTransaction heldPurchase(UUID cardId, BigDecimal amount, String merchant,
                                                LocalDateTime occurredAt) {
         CardTransaction held = new CardTransaction(cardId, TxType.PURCHASE, amount, merchant, occurredAt);
         held.status = TxStatus.HOLD;
@@ -77,7 +79,7 @@ public class CardTransaction {
     }
 
     /** An ATM withdrawal that was refused, so no money left the wallet. Kept for the Fraud team. */
-    public static CardTransaction declinedWithdrawal(Long cardId, BigDecimal amount, String merchant,
+    public static CardTransaction declinedWithdrawal(UUID cardId, BigDecimal amount, String merchant,
                                                      String terminalId, LocalDateTime occurredAt) {
         CardTransaction declined = new CardTransaction(cardId, TxType.ATM_WITHDRAWAL, amount, merchant,
                 terminalId, occurredAt);
@@ -93,15 +95,15 @@ public class CardTransaction {
         return refund;
     }
 
-    public Long getId() { return id; }
-    public Long getCardId() { return cardId; }
+    public UUID getId() { return id; }
+    public UUID getCardId() { return cardId; }
     public String getTxReference() { return txReference; }
     public TxType getTxType() { return txType; }
     public BigDecimal getAmount() { return amount; }
     public TxStatus getStatus() { return status; }
     public String getMerchant() { return merchant; }
     public String getTerminalId() { return terminalId; }
-    public Long getRelatedTxId() { return relatedTxId; }
+    public UUID getRelatedTxId() { return relatedTxId; }
     public LocalDateTime getOccurredAt() { return occurredAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

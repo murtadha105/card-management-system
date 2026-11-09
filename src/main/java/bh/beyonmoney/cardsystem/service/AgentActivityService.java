@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.CardRequestRepository;
 import bh.beyonmoney.cardsystem.repository.ChatRatingRepository;
 import bh.beyonmoney.cardsystem.repository.ChatSessionRepository;
@@ -67,12 +69,12 @@ public class AgentActivityService {
     }
 
     /** One support agent in the list on the left. */
-    public record AgentRow(Long id, String name, int chats, int requests, String rating) { }
+    public record AgentRow(UUID id, String name, int chats, int requests, String rating) { }
 
     /** One finished chat in the list on the right. */
     public record ChatRow(String chatNumber, String customer, String topic, String requestNos, String rating, String endedAt) { }
 
-    public record Overview(List<AgentRow> agents, Long selectedId, String selectedName, List<ChatRow> chats, String rangeLabel) { }
+    public record Overview(List<AgentRow> agents, UUID selectedId, String selectedName, List<ChatRow> chats, String rangeLabel) { }
 
     /** A finished chat opened for reading. */
     public record Transcript(String chatNumber, String customer, String agent, String topic, String requestNos,
@@ -81,15 +83,15 @@ public class AgentActivityService {
     // ------------------------------------------------------------------ the list page
 
     @Transactional(readOnly = true)
-    public Overview overview(LocalDate from, LocalDate to, Long selectedId) {
+    public Overview overview(LocalDate from, LocalDate to, UUID selectedId) {
         List<ChatSession> finished = chats.findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(
                         ChatStatus.ENDED, from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
                 .filter(c -> c.getAgentId() != null && c.getAcceptedAt() != null)
                 .toList();
-        Set<Long> chatIds = finished.stream().map(ChatSession::getId).collect(Collectors.toSet());
+        Set<UUID> chatIds = finished.stream().map(ChatSession::getId).collect(Collectors.toSet());
 
-        Map<Long, Integer> starsByChat = starsByChat(chatIds);
-        Map<Long, List<CardRequest>> requestsByChat = requestsByChat(chatIds);
+        Map<UUID, Integer> starsByChat = starsByChat(chatIds);
+        Map<UUID, List<CardRequest>> requestsByChat = requestsByChat(chatIds);
 
         List<AgentRow> agents = new ArrayList<>();
         for (StaffAccount agent : supportAgents()) {
@@ -109,7 +111,7 @@ public class AgentActivityService {
                     .sorted(Comparator.comparing(ChatSession::getEndedAt).reversed())
                     .limit(CHAT_LIMIT)
                     .toList();
-            Map<Long, String> topics = ratingsService.serviceByChat(mine.stream().map(ChatSession::getId).collect(Collectors.toSet()));
+            Map<UUID, String> topics = ratingsService.serviceByChat(mine.stream().map(ChatSession::getId).collect(Collectors.toSet()));
             rows = mine.stream().map(c -> new ChatRow(
                     c.getChatNumber(),
                     c.getTypedName(),
@@ -138,7 +140,7 @@ public class AgentActivityService {
         auditService.logCurrentUser(AuditAction.CHAT_VIEWED, "Opened chat " + chat.getChatNumber() + " to read it",
                 AuditContext.of(chat.getCustomerId(), null, null, chat.getId()));
 
-        Set<Long> ids = Set.of(chat.getId());
+        Set<UUID> ids = Set.of(chat.getId());
         String agent = chat.getAgentId() == null ? "" : staff.findById(chat.getAgentId()).map(StaffAccount::getFullName).orElse("");
         List<MessageView> text = messages.history(chatNumber).stream()
                 .map(m -> new MessageView(m.sender(), m.author(), maskCardNumbers(m.text()), m.time()))
@@ -172,7 +174,7 @@ public class AgentActivityService {
         return staff.findAll().stream().filter(s -> s.getRole() == Role.SUPPORT_AGENT).toList();
     }
 
-    private Map<Long, Integer> starsByChat(Set<Long> chatIds) {
+    private Map<UUID, Integer> starsByChat(Set<UUID> chatIds) {
         if (chatIds.isEmpty()) {
             return Map.of();
         }
@@ -180,11 +182,11 @@ public class AgentActivityService {
                 .collect(Collectors.toMap(ChatRating::getChatId, ChatRating::getStars, (a, b) -> a));
     }
 
-    private Map<Long, List<CardRequest>> requestsByChat(Set<Long> chatIds) {
+    private Map<UUID, List<CardRequest>> requestsByChat(Set<UUID> chatIds) {
         if (chatIds.isEmpty()) {
             return Map.of();
         }
-        Map<Long, List<CardRequest>> byChat = new HashMap<>();
+        Map<UUID, List<CardRequest>> byChat = new HashMap<>();
         requests.findByChatIdIn(chatIds).stream()
                 .sorted(Comparator.comparing(CardRequest::getCreatedAt, Comparator.nullsFirst(Comparator.naturalOrder())))
                 .forEach(r -> byChat.computeIfAbsent(r.getChatId(), k -> new ArrayList<>()).add(r));
@@ -202,7 +204,7 @@ public class AgentActivityService {
         return stars == null ? "no rating" : "rating " + stars + " / 5";
     }
 
-    private static String averageText(List<ChatSession> mine, Map<Long, Integer> starsByChat) {
+    private static String averageText(List<ChatSession> mine, Map<UUID, Integer> starsByChat) {
         List<Integer> given = mine.stream().map(c -> starsByChat.get(c.getId())).filter(s -> s != null).toList();
         if (given.isEmpty()) {
             return "no ratings";

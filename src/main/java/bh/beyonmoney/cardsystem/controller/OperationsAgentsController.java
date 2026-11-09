@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.service.AgentActivityService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -25,7 +27,7 @@ public class OperationsAgentsController {
     @GetMapping("/operations/agents")
     public String agents(@RequestParam(required = false) String from,
                          @RequestParam(required = false) String to,
-                         @RequestParam(required = false) Long agent,
+                         @RequestParam(required = false) UUID agent,
                          Model model) {
         LocalDate toDate = parse(to, LocalDate.now());
         LocalDate fromDate = parse(from, toDate.minusDays(6));

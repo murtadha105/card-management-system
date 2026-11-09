@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import static bh.beyonmoney.cardsystem.TestIds.uid;
+
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
 import bh.beyonmoney.cardsystem.repository.HeldPaymentRepository;
@@ -55,18 +57,18 @@ class ShopServiceTest {
         CardRepository cards = mock(CardRepository.class);
         Card card = mock(Card.class);
         Wallet wallet = mock(Wallet.class);
-        when(card.getId()).thenReturn(11L);
-        when(card.getWalletId()).thenReturn(22L);
+        when(card.getId()).thenReturn(uid(11));
+        when(card.getWalletId()).thenReturn(uid(22));
         when(card.getStatus()).thenReturn(status);
-        when(wallet.getId()).thenReturn(22L);
+        when(wallet.getId()).thenReturn(uid(22));
         when(wallet.getBalance()).thenReturn(new BigDecimal("500.000"));
         when(card.getDailyTotalLimit()).thenReturn(new BigDecimal("1500.000"));
-        when(tx.sumSpentSince(anyLong(), any())).thenReturn(spentToday);
+        when(tx.sumSpentSince(any(), any())).thenReturn(spentToday);
         when(cards.findByCardRefForUpdate("CARD-1")).thenReturn(Optional.of(card));
-        when(wallets.findById(22L)).thenReturn(Optional.of(wallet));
-        when(wallets.charge(anyLong(), any())).thenReturn(1);
+        when(wallets.findById(uid(22))).thenReturn(Optional.of(wallet));
+        when(wallets.charge(any(), any())).thenReturn(1);
         when(settings.intValue("duplicate_payment_seconds", 45)).thenReturn(45);
-        when(tx.existsByCardIdAndTxTypeAndMerchantAndAmountAndOccurredAtAfter(anyLong(), any(), anyString(), any(), any())).thenReturn(duplicate);
+        when(tx.existsByCardIdAndTxTypeAndMerchantAndAmountAndOccurredAtAfter(any(), any(), anyString(), any(), any())).thenReturn(duplicate);
         return new ShopService(held, cards, wallets, tx, mock(HeldPaymentRepository.class), settings);
     }
 
@@ -83,7 +85,7 @@ class ShopServiceTest {
             assertFalse(r.approved(), mode.toString());
             assertTrue(r.message().contains("duplicate"), mode.toString());
             assertTrue(r.message().contains("45 seconds"), mode.toString());
-            verify(wallets, never()).charge(anyLong(), any());
+            verify(wallets, never()).charge(any(), any());
             verify(tx, never()).save(any());
             verify(held, never()).create(anyString(), anyString(), any(), any());
         }
@@ -98,7 +100,7 @@ class ShopServiceTest {
         s.pay("CARD-1", AMOUNT, ShopService.Mode.SUCCESS);
 
         ArgumentCaptor<LocalDateTime> since = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(tx).existsByCardIdAndTxTypeAndMerchantAndAmountAndOccurredAtAfter(eq(11L), eq(TxType.PURCHASE), eq("Noon Online"), eq(AMOUNT), since.capture());
+        verify(tx).existsByCardIdAndTxTypeAndMerchantAndAmountAndOccurredAtAfter(eq(uid(11)), eq(TxType.PURCHASE), eq("Noon Online"), eq(AMOUNT), since.capture());
         assertFalse(since.getValue().isBefore(before.minusSeconds(46)));
         assertTrue(since.getValue().isBefore(LocalDateTime.now().minusSeconds(44)));
     }
@@ -166,7 +168,7 @@ class ShopServiceTest {
 
             assertFalse(r.approved(), mode.toString());
             assertTrue(r.message().contains("up to 1000 BHD"), r.message());
-            verify(wallets, never()).charge(anyLong(), any());
+            verify(wallets, never()).charge(any(), any());
             verify(held, never()).create(anyString(), anyString(), any(), any());
         }
     }

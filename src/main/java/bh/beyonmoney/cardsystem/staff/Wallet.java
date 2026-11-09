@@ -1,6 +1,8 @@
 package bh.beyonmoney.cardsystem.staff;
 
-import bh.beyonmoney.cardsystem.config.RandomId;
+import java.util.UUID;
+
+import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Immutable;
 
@@ -13,11 +15,11 @@ import java.time.LocalDateTime;
 public class Wallet {
 
     @Id
-    @RandomId
-    private Long id;
+    @UuidV7
+    private UUID id;
 
     @Column(name = "customer_id", nullable = false)
-    private Long customerId;
+    private UUID customerId;
 
     @Column(name = "wallet_ref", nullable = false, length = 30)
     private String walletRef;
@@ -30,8 +32,8 @@ public class Wallet {
 
     protected Wallet() { }
 
-    public Long getId() { return id; }
-    public Long getCustomerId() { return customerId; }
+    public UUID getId() { return id; }
+    public UUID getCustomerId() { return customerId; }
     public String getWalletRef() { return walletRef; }
     public BigDecimal getBalance() { return balance; }
     public LocalDateTime getCreatedAt() { return createdAt; }

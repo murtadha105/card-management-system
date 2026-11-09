@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import static bh.beyonmoney.cardsystem.TestIds.uid;
+
 import bh.beyonmoney.cardsystem.repository.*;
 import bh.beyonmoney.cardsystem.staff.*;
 import java.time.LocalDate;
@@ -16,26 +18,26 @@ class RatingsServiceTest {
     static String refusedWith(Runnable r) { try { r.run(); return null; } catch (IllegalArgumentException e) { return e.getMessage(); } }
 
     static List<ChatRating> allRatings = new ArrayList<>();
-    static Map<Long, ChatSession> chatsById = new HashMap<>();
+    static Map<UUID, ChatSession> chatsById = new HashMap<>();
     static List<CardRequest> allRequests = new ArrayList<>();
 
-    static void rating(long chatId, int stars, LocalDateTime at) {
+    static void rating(UUID chatId, int stars, LocalDateTime at) {
         ChatRating r = mock(ChatRating.class);
         when(r.getChatId()).thenReturn(chatId); when(r.getStars()).thenReturn(stars); when(r.getRatedAt()).thenReturn(at);
         allRatings.add(r);
     }
-    static void chat(long id, Long agentId) {
+    static void chat(UUID id, UUID agentId) {
         ChatSession c = mock(ChatSession.class);
         when(c.getId()).thenReturn(id); when(c.getAgentId()).thenReturn(agentId); when(c.getStatus()).thenReturn(ChatStatus.ENDED);
         chatsById.put(id, c);
     }
-    static void request(long chatId, RequestType type, RequestTeam team) {
+    static void request(UUID chatId, RequestType type, RequestTeam team) {
         CardRequest r = mock(CardRequest.class);
         when(r.getChatId()).thenReturn(chatId); when(r.getRequestType()).thenReturn(type); when(r.getOwnerTeam()).thenReturn(team);
         when(r.getCreatedAt()).thenReturn(LocalDateTime.of(2026, 10, 20, 10, 0));
         allRequests.add(r);
     }
-    static StaffAccount agent(long id, String name, Role role) {
+    static StaffAccount agent(UUID id, String name, Role role) {
         StaffAccount s = mock(StaffAccount.class); when(s.getId()).thenReturn(id); when(s.getFullName()).thenReturn(name); when(s.getRole()).thenReturn(role); return s;
     }
     static LocalDateTime d(int month, int day) { return LocalDateTime.of(2026, month, day, 12, 0); }
@@ -46,17 +48,17 @@ class RatingsServiceTest {
             LocalDateTime from = i.getArgument(0), to = i.getArgument(1);
             return allRatings.stream().filter(r -> !r.getRatedAt().isBefore(from) && r.getRatedAt().isBefore(to)).toList(); });
         ChatSessionRepository cs = mock(ChatSessionRepository.class);
-        when(cs.findByIdIn(any())).thenAnswer(i -> { Collection<Long> ids = i.getArgument(0); return chatsById.values().stream().filter(c -> ids.contains(c.getId())).toList(); });
+        when(cs.findByIdIn(any())).thenAnswer(i -> { Collection<UUID> ids = i.getArgument(0); return chatsById.values().stream().filter(c -> ids.contains(c.getId())).toList(); });
         List<ChatSession> ended = new ArrayList<>();
-        for (int i = 0; i < endedChats; i++) { ChatSession c = mock(ChatSession.class); when(c.getAgentId()).thenReturn(i % 5 < 3 ? 5L : 6L); ended.add(c); }
+        for (int i = 0; i < endedChats; i++) { ChatSession c = mock(ChatSession.class); when(c.getAgentId()).thenReturn(i % 5 < 3 ? uid(5) : uid(6)); ended.add(c); }
         when(cs.findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(eq(ChatStatus.ENDED), any(), any())).thenReturn(ended);
         CardRequestRepository rq = mock(CardRequestRepository.class);
-        when(rq.findByChatIdIn(any())).thenAnswer(i -> { Collection<Long> ids = i.getArgument(0); return allRequests.stream().filter(r -> ids.contains(r.getChatId())).toList(); });
+        when(rq.findByChatIdIn(any())).thenAnswer(i -> { Collection<UUID> ids = i.getArgument(0); return allRequests.stream().filter(r -> ids.contains(r.getChatId())).toList(); });
         AuditLogRepository al = mock(AuditLogRepository.class);
-        AuditLog freeze = mock(AuditLog.class); when(freeze.getChatId()).thenReturn(4L);
+        AuditLog freeze = mock(AuditLog.class); when(freeze.getChatId()).thenReturn(uid(4));
         when(al.findByActionAndChatIdIn(eq("CARD_FROZEN"), any())).thenReturn(List.of(freeze));
         StaffAccountRepository sr = mock(StaffAccountRepository.class);
-        StaffAccount hussain = agent(5L, "Hussain Ali", Role.SUPPORT_AGENT), ahmed = agent(6L, "Ahmed Hasan", Role.SUPPORT_AGENT), khalid = agent(9L, "Khalid", Role.CARDS_TEAM);
+        StaffAccount hussain = agent(uid(5), "Hussain Ali", Role.SUPPORT_AGENT), ahmed = agent(uid(6), "Ahmed Hasan", Role.SUPPORT_AGENT), khalid = agent(uid(9), "Khalid", Role.CARDS_TEAM);
         when(sr.findAll()).thenReturn(List.of(hussain, ahmed, khalid));
         return new RatingsService(rr, cs, rq, al, sr);
     }
@@ -66,13 +68,13 @@ class RatingsServiceTest {
     void everythingHolds() throws Exception {
         RESULTS.clear();
         // current period 26 Oct to 1 Nov, previous period 19 to 25 Oct
-        chat(1, 5L); request(1, RequestType.REFUND, RequestTeam.CARDS_TEAM); rating(1, 5, d(10, 30)); rating(1, 4, d(10, 31));
-        chat(2, 5L); request(2, RequestType.UNBLOCK, RequestTeam.FRAUD_MANAGER); rating(2, 2, d(10, 28));
-        chat(3, 6L); request(3, RequestType.CLOSE_REPLACE, RequestTeam.CARDS_TEAM); rating(3, 5, d(10, 27)); rating(3, 5, d(10, 29)); rating(3, 3, d(10, 30));
-        chat(4, 6L); rating(4, 4, d(11, 1));
-        chat(5, 5L); rating(5, 1, d(10, 31));
-        chat(6, 5L); request(6, RequestType.REFUND, RequestTeam.CARDS_TEAM); rating(6, 4, d(10, 22));
-        chat(7, 6L); request(7, RequestType.UNBLOCK, RequestTeam.CARDS_TEAM); rating(7, 5, d(10, 23));
+        chat(uid(1), uid(5)); request(uid(1), RequestType.REFUND, RequestTeam.CARDS_TEAM); rating(uid(1), 5, d(10, 30)); rating(uid(1), 4, d(10, 31));
+        chat(uid(2), uid(5)); request(uid(2), RequestType.UNBLOCK, RequestTeam.FRAUD_MANAGER); rating(uid(2), 2, d(10, 28));
+        chat(uid(3), uid(6)); request(uid(3), RequestType.CLOSE_REPLACE, RequestTeam.CARDS_TEAM); rating(uid(3), 5, d(10, 27)); rating(uid(3), 5, d(10, 29)); rating(uid(3), 3, d(10, 30));
+        chat(uid(4), uid(6)); rating(uid(4), 4, d(11, 1));
+        chat(uid(5), uid(5)); rating(uid(5), 1, d(10, 31));
+        chat(uid(6), uid(5)); request(uid(6), RequestType.REFUND, RequestTeam.CARDS_TEAM); rating(uid(6), 4, d(10, 22));
+        chat(uid(7), uid(6)); request(uid(7), RequestType.UNBLOCK, RequestTeam.CARDS_TEAM); rating(uid(7), 5, d(10, 23));
         LocalDate from = LocalDate.of(2026, 10, 26), to = LocalDate.of(2026, 11, 1);
 
         RatingsService s = build(16);
@@ -112,7 +114,7 @@ class RatingsServiceTest {
         check("employees: both are below the 4.5 target and both have a low sample (fewer than 10 ratings)", e.rows().stream().allMatch(x -> x.needsReview() && x.lowSample()));
         check("employee kpis: 2 / 2 rated, 2 below target, 2 low sample", e.kpis().get(2).value().equals("2 / 2") && e.kpis().get(3).value().equals("2") && e.kpis().get(3).note().equals("Target ≥ 4.5 · 2 low sample"));
         check("coaching focus is the lowest employee and warns about the small sample", e.focusTitle().equals("Coaching focus · Hussain Ali") && e.focusText().contains("fell to 3.0") && e.focusText().contains("direction"));
-        RatingsReport oneEmployee = s.employees(from, to, 6L, null);
+        RatingsReport oneEmployee = s.employees(from, to, uid(6), null);
         check("employee filter: only Ahmed's 4 ratings", oneEmployee.rows().size() == 1 && oneEmployee.responses() == 4);
 
         String csv = s.csv(e);
@@ -124,23 +126,23 @@ class RatingsServiceTest {
         // the customer's rating
         ChatSessionRepository chats = mock(ChatSessionRepository.class); ChatRatingRepository ratings = mock(ChatRatingRepository.class);
         ChatRatingService rs = new ChatRatingService(chats, ratings);
-        ChatSession ended = mock(ChatSession.class); when(ended.getId()).thenReturn(9L); when(ended.getStatus()).thenReturn(ChatStatus.ENDED); when(ended.getAgentId()).thenReturn(5L); when(ended.getAcceptedAt()).thenReturn(java.time.LocalDateTime.now());
+        ChatSession ended = mock(ChatSession.class); when(ended.getId()).thenReturn(uid(9)); when(ended.getStatus()).thenReturn(ChatStatus.ENDED); when(ended.getAgentId()).thenReturn(uid(5)); when(ended.getAcceptedAt()).thenReturn(java.time.LocalDateTime.now());
         when(chats.findByChatNumber("CHT-1")).thenReturn(Optional.of(ended));
         check("offered after the chat ended with an agent and no rating yet", rs.canRate(ended));
-        when(ratings.existsByChatId(9L)).thenReturn(true);
+        when(ratings.existsByChatId(uid(9))).thenReturn(true);
         check("not offered again once rated", !rs.canRate(ended));
-        when(ratings.existsByChatId(9L)).thenReturn(false);
+        when(ratings.existsByChatId(uid(9))).thenReturn(false);
         ChatSession noAgent = mock(ChatSession.class); when(noAgent.getStatus()).thenReturn(ChatStatus.ENDED); when(noAgent.getAgentId()).thenReturn(null);
         check("not offered for a chat that ended without an agent", !rs.canRate(noAgent));
-        ChatSession rejected = mock(ChatSession.class); when(rejected.getStatus()).thenReturn(ChatStatus.ENDED); when(rejected.getAgentId()).thenReturn(5L); when(rejected.getAcceptedAt()).thenReturn(null);
+        ChatSession rejected = mock(ChatSession.class); when(rejected.getStatus()).thenReturn(ChatStatus.ENDED); when(rejected.getAgentId()).thenReturn(uid(5)); when(rejected.getAcceptedAt()).thenReturn(null);
         check("not offered for a chat the agent rejected", !rs.canRate(rejected));
         when(chats.findByChatNumber("CHT-4")).thenReturn(Optional.of(rejected));
         check("a rejected chat cannot be rated", refusedWith(() -> rs.rate("CHT-4", 5, null)) != null);
-        ChatSession active = mock(ChatSession.class); when(active.getStatus()).thenReturn(ChatStatus.ACTIVE); when(active.getAgentId()).thenReturn(5L);
+        ChatSession active = mock(ChatSession.class); when(active.getStatus()).thenReturn(ChatStatus.ACTIVE); when(active.getAgentId()).thenReturn(uid(5));
         check("not offered while the chat is active", !rs.canRate(active));
 
         rs.rate("CHT-1", 5, "  Very helpful  ");
-        verify(ratings).saveAndFlush(argThat(x -> x.getChatId() == 9L && x.getStars() == 5 && "Very helpful".equals(x.getComment())));
+        verify(ratings).saveAndFlush(argThat(x -> uid(9).equals(x.getChatId()) && x.getStars() == 5 && "Very helpful".equals(x.getComment())));
         check("a rating is saved with the trimmed comment", true);
         check("0 and 6 stars are refused", refusedWith(() -> rs.rate("CHT-1", 0, null)) != null && refusedWith(() -> rs.rate("CHT-1", 6, null)) != null);
         check("a comment over 500 characters is refused", refusedWith(() -> rs.rate("CHT-1", 4, "x".repeat(501))) != null);
@@ -148,9 +150,9 @@ class RatingsServiceTest {
         when(chats.findByChatNumber("CHT-2")).thenReturn(Optional.of(active)); when(chats.findByChatNumber("CHT-3")).thenReturn(Optional.of(noAgent));
         check("... active", refusedWith(() -> rs.rate("CHT-2", 4, null)) != null);
         check("... no agent", refusedWith(() -> rs.rate("CHT-3", 4, null)) != null);
-        when(ratings.existsByChatId(9L)).thenReturn(true);
+        when(ratings.existsByChatId(uid(9))).thenReturn(true);
         check("rating twice is refused", String.valueOf(refusedWith(() -> rs.rate("CHT-1", 4, null))).contains("already rated"));
-        when(ratings.existsByChatId(9L)).thenReturn(false);
+        when(ratings.existsByChatId(uid(9))).thenReturn(false);
         when(ratings.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("dup"));
         check("two submits at the same moment: the database rule gives the same clear answer", String.valueOf(refusedWith(() -> rs.rate("CHT-1", 4, null))).contains("already rated"));
 

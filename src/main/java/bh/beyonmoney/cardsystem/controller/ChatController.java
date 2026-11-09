@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.service.AttemptLimiter;
 import bh.beyonmoney.cardsystem.service.ChatAccess;
 import bh.beyonmoney.cardsystem.service.ChatRatingService;
@@ -62,7 +64,7 @@ public class ChatController {
      */
     @GetMapping("/chat/start")
     public String startPage(@RequestParam(required = false) String tab, HttpSession session, Model model) {
-        Long customerId = requestStatusSession.customerId(session);
+        UUID customerId = requestStatusSession.customerId(session);
         model.addAttribute("statusRequests", customerId == null ? null : requestStatusService.requestsOf(customerId));
         model.addAttribute("startTab", "status".equals(tab) ? "status" : "start");
         return "chat-start";

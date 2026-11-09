@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.repository.AuditLogRepository;
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CustomerRepository;
@@ -34,7 +36,7 @@ public class AuditSearchService {
 
     public static final int LIMIT = 200;
     /** The staff filter value that means "the system": the actions nobody did by hand. */
-    public static final long SYSTEM = -1L;
+    public static final UUID SYSTEM = new UUID(0L, 0L);
     private static final Pattern CARD_REF = Pattern.compile("(?i)CRD-\\d+");
     private static final Pattern CUSTOMER_REF = Pattern.compile("\\d{12}");
 
@@ -68,7 +70,7 @@ public class AuditSearchService {
      * empty list and a notice, so the manager never reads a result that ignores what was asked.
      */
     @Transactional(readOnly = true)
-    public AuditSearchResult search(LocalDate from, LocalDate to, Long staffId, String action, String who) {
+    public AuditSearchResult search(LocalDate from, LocalDate to, UUID staffId, String action, String who) {
         if (from.isAfter(to)) {
             return new AuditSearchResult(List.of(), "The From date is after the To date.", false);
         }
@@ -79,8 +81,8 @@ public class AuditSearchService {
         }
 
         String cleanWho = who == null ? "" : who.trim();
-        Long customerId = null;
-        Long cardId = null;
+        UUID customerId = null;
+        UUID cardId = null;
         if (!cleanWho.isEmpty()) {
             if (CARD_REF.matcher(cleanWho).matches()) {
                 cardId = cards.findByCardRef(cleanWho.toUpperCase(Locale.ROOT)).map(Card::getId).orElse(null);
@@ -99,15 +101,15 @@ public class AuditSearchService {
         }
 
         // The staff filter is a member of staff, nobody (all), or the system itself (the automatic actions).
-        boolean systemOnly = staffId != null && staffId == SYSTEM;
+        boolean systemOnly = SYSTEM.equals(staffId);
         boolean allStaff = staffId == null || systemOnly;
 
         // One more row than the limit is read, to know whether the list was cut.
         List<AuditLog> found = auditLog.search(from.atStartOfDay(), to.plusDays(1).atStartOfDay(),
-                allStaff, allStaff ? 0L : staffId,
+                allStaff, allStaff ? SYSTEM : staffId,
                 allActions, allActions ? "" : action,
-                customerId == null, customerId == null ? 0L : customerId,
-                cardId == null, cardId == null ? 0L : cardId,
+                customerId == null, customerId == null ? SYSTEM : customerId,
+                cardId == null, cardId == null ? SYSTEM : cardId,
                 systemOnly,
                 PageRequest.of(0, LIMIT + 1));
         boolean cut = found.size() > LIMIT;
@@ -115,9 +117,9 @@ public class AuditSearchService {
     }
 
     private List<AuditSearchResult.Row> rows(List<AuditLog> entries) {
-        Map<Long, String> names = new HashMap<>();
-        Map<Long, String> customerRefs = new HashMap<>();
-        Map<Long, String> cardLast4 = new HashMap<>();
+        Map<UUID, String> names = new HashMap<>();
+        Map<UUID, String> customerRefs = new HashMap<>();
+        Map<UUID, String> cardLast4 = new HashMap<>();
         DateTimeFormatter time = DateTimeFormatter.ofPattern("HH:mm:ss");
         DateTimeFormatter date = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH);
 

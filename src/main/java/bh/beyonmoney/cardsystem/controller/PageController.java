@@ -1,4 +1,6 @@
 package bh.beyonmoney.cardsystem.controller;
+
+import java.util.UUID;
 import bh.beyonmoney.cardsystem.staff.*;
 import bh.beyonmoney.cardsystem.service.AccessRequestService;
 import bh.beyonmoney.cardsystem.service.AuditService;
@@ -99,7 +101,7 @@ public class PageController {
     }
 
     @PostMapping("/admin/staff/{id}")
-    public String updateStaff(@PathVariable Long id,
+    public String updateStaff(@PathVariable UUID id,
                               @RequestParam String fullName,
                               @RequestParam String phone,
                               RedirectAttributes redirect) {
@@ -113,7 +115,7 @@ public class PageController {
     }
 
     @PostMapping("/admin/staff/{id}/unlock")
-    public String unlock(@PathVariable Long id, RedirectAttributes redirect) {
+    public String unlock(@PathVariable UUID id, RedirectAttributes redirect) {
         if (loginAttemptService.unlock(id)) {
             redirect.addFlashAttribute("success", "Account unlocked");
         } else {
@@ -123,7 +125,7 @@ public class PageController {
     }
 
     @PostMapping("/admin/staff/{id}/disable")
-    public String disable(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect)
+    public String disable(@PathVariable UUID id, Authentication authentication, RedirectAttributes redirect)
     {
         try{
             staffManagementService.disable(id,authentication.getName());
@@ -144,7 +146,7 @@ public class PageController {
                               RedirectAttributes redirect) {
         try {
             StaffAccount staff = staffManagementService.create(fullName, email, phone, role);
-            Long adminId = staffRepository.findByEmail(authentication.getName()).orElseThrow().getId();
+            UUID adminId = staffRepository.findByEmail(authentication.getName()).orElseThrow().getId();
             if (sendInvite(staff, adminId)) {
                 redirect.addFlashAttribute("success", "Account created and the setup link was emailed");
             } else {
@@ -157,7 +159,7 @@ public class PageController {
         }
         return "redirect:/admin";
     }
-        private boolean sendInvite(StaffAccount staff, Long adminId)
+        private boolean sendInvite(StaffAccount staff, UUID adminId)
         {
          String token = tokenService.createToken(staff.getId(),TokenType.INVITE,adminId);
          String link = baseUrl + "/set-password?token="+token;
@@ -179,7 +181,7 @@ public class PageController {
 
 
     @PostMapping("/admin/staff/{id}/enable")
-    public String enable(@PathVariable Long id,RedirectAttributes redirect)
+    public String enable(@PathVariable UUID id,RedirectAttributes redirect)
     {
         try {
             staffManagementService.enable(id);
@@ -191,7 +193,7 @@ public class PageController {
         return "redirect:/admin";
     }
     @PostMapping("/admin/staff/{id}/resend-invite")
-    public String resendInvite(@PathVariable Long id,
+    public String resendInvite(@PathVariable UUID id,
                                Authentication authentication,
                                RedirectAttributes redirect) {
         StaffAccount staff = staffRepository.findById(id).orElse(null);
@@ -199,7 +201,7 @@ public class PageController {
             redirect.addFlashAttribute("error", "Only pending accounts can be sent an invite");
             return "redirect:/admin";
         }
-        Long adminId = staffRepository.findByEmail(authentication.getName()).orElseThrow().getId();
+        UUID adminId = staffRepository.findByEmail(authentication.getName()).orElseThrow().getId();
         if (sendInvite(staff, adminId)) {
             redirect.addFlashAttribute("success", "Invite sent again");
         } else {

@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.repository;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.staff.CardRequest;
 import bh.beyonmoney.cardsystem.staff.ReplaceReason;
 import bh.beyonmoney.cardsystem.staff.RequestStatus;
@@ -12,14 +14,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface CardRequestRepository extends Repository<CardRequest, Long> {
+public interface CardRequestRepository extends Repository<CardRequest, UUID> {
 
     CardRequest saveAndFlush(CardRequest request);
 
     Optional<CardRequest> findByRequestNo(String requestNo);
 
     /** The requests created in some chats (the ratings pages find the service of a rated chat). */
-    List<CardRequest> findByChatIdIn(java.util.Collection<Long> chatIds);
+    List<CardRequest> findByChatIdIn(java.util.Collection<UUID> chatIds);
 
     /** The Operations dashboard: requests created since a moment, and requests in some statuses (the open ones). */
     List<CardRequest> findByCreatedAtGreaterThanEqual(java.time.LocalDateTime since);
@@ -27,23 +29,23 @@ public interface CardRequestRepository extends Repository<CardRequest, Long> {
     List<CardRequest> findByStatusIn(java.util.Collection<RequestStatus> statuses);
 
     /** True while a refund request for this held payment is still open. */
-    boolean existsByHeldPaymentIdAndStatusIn(Long heldPaymentId, java.util.Collection<RequestStatus> statuses);
+    boolean existsByHeldPaymentIdAndStatusIn(UUID heldPaymentId, java.util.Collection<RequestStatus> statuses);
 
-    List<CardRequest> findByChatIdOrderByCreatedAtDesc(Long chatId);
+    List<CardRequest> findByChatIdOrderByCreatedAtDesc(UUID chatId);
 
     List<CardRequest> findByOwnerTeamAndStatusOrderByCreatedAtAsc(RequestTeam ownerTeam, RequestStatus status);
 
     List<CardRequest> findByOwnerTeamOrderByCreatedAtDesc(RequestTeam ownerTeam);
 
 
-    List<CardRequest> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
-    List<CardRequest> findByCreatedByOrderByCreatedAtDesc(Long createdBy);
+    List<CardRequest> findByCustomerIdOrderByCreatedAtDesc(UUID customerId);
+    List<CardRequest> findByCreatedByOrderByCreatedAtDesc(UUID createdBy);
 
     @Modifying
     @Query("update CardRequest r set r.status = :to, r.decidedBy = :staffId "
             + "where r.id = :id and r.status = :from and r.ownerTeam = :team")
-    int claim(@Param("id") Long id,
-              @Param("staffId") Long staffId,
+    int claim(@Param("id") UUID id,
+              @Param("staffId") UUID staffId,
               @Param("team") RequestTeam team,
               @Param("from") RequestStatus from,
               @Param("to") RequestStatus to);
@@ -51,13 +53,13 @@ public interface CardRequestRepository extends Repository<CardRequest, Long> {
     /** The employee who decides may choose why the card is replaced (it decides the fee). */
     @Modifying
     @Query("update CardRequest r set r.reasonCategory = :category where r.id = :id")
-    int setCategory(@Param("id") Long id, @Param("category") ReplaceReason category);
+    int setCategory(@Param("id") UUID id, @Param("category") ReplaceReason category);
 
     @Modifying
     @Query("update CardRequest r set r.status = :to, r.decisionReason = :reason, r.decidedAt = :now "
             + "where r.id = :id and r.status = :from and r.decidedBy = :staffId")
-    int decide(@Param("id") Long id,
-               @Param("staffId") Long staffId,
+    int decide(@Param("id") UUID id,
+               @Param("staffId") UUID staffId,
                @Param("from") RequestStatus from,
                @Param("to") RequestStatus to,
                @Param("reason") String reason,

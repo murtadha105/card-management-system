@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.service.RatingsService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -43,7 +45,7 @@ public class OperationsRatingsController {
     @GetMapping("/operations/ratings/employees")
     public String employees(@RequestParam(required = false) String from,
                             @RequestParam(required = false) String to,
-                            @RequestParam(required = false) Long employee,
+                            @RequestParam(required = false) UUID employee,
                             @RequestParam(required = false) String rating,
                             Model model) {
         LocalDate[] range = range(from, to, model);
@@ -69,7 +71,7 @@ public class OperationsRatingsController {
     @GetMapping("/operations/ratings/employees.csv")
     public ResponseEntity<byte[]> employeesCsv(@RequestParam(required = false) String from,
                                                @RequestParam(required = false) String to,
-                                               @RequestParam(required = false) Long employee,
+                                               @RequestParam(required = false) UUID employee,
                                                @RequestParam(required = false) String rating) {
         LocalDate[] range = range(from, to, null);
         return csv("employee-ratings", ratingsService.csv(ratingsService.employees(range[0], range[1], employee, rating)));

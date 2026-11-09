@@ -1,5 +1,7 @@
 package bh.beyonmoney.cardsystem.service;
 
+import java.util.UUID;
+
 import bh.beyonmoney.cardsystem.staff.AccountStatus;
 import bh.beyonmoney.cardsystem.staff.ActorRole;
 import bh.beyonmoney.cardsystem.staff.AuditAction;
@@ -70,7 +72,7 @@ public LoginAttemptService(StaffAccountRepository repository, AuditService audit
         });
     }
     @Transactional
-    public boolean unlock(Long id) {
+    public boolean unlock(UUID id) {
         return repository.findById(id).map(staff -> {
             if (staff.getStatus() != AccountStatus.LOCKED) {
                 return false;
