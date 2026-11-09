@@ -16,6 +16,12 @@
             <a class="btn-primary" th:href="@{/admin/audit/all}">All activity</a>
         </div>
 
+        <div class="table-search">
+            <input type="search" data-table-search placeholder="Search by name, email or role" aria-label="Search this list">
+            <select data-table-filter="1" data-all-label="All roles" aria-label="Filter this list"></select>
+            <p class="card-sub" data-table-search-none hidden>No matching results.</p>
+        </div>
+
         <table class="table">
             <thead>
             <tr>
@@ -31,7 +37,7 @@
                     <strong th:text="${s.fullName}">Name</strong><br>
                     <span th:text="${s.email}">email@example.com</span>
                 </td>
-                <td th:text="${s.role}">SUPPORT_AGENT</td>
+                <td th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(s.role, '_', ' ')))}">Support agent</td>
                 <td th:text="${s.lastActivity}">No activity yet</td>
                 <td><a class="btn-light" th:href="@{/admin/audit/staff/{id}(id=${s.staffId})}">View audit logs</a></td>
             </tr>
@@ -49,5 +55,6 @@
     </main>
 
 </div>
+<script th:src="@{/js/audit-search.js}"></script>
 </body>
 </html>

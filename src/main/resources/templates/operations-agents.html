@@ -27,7 +27,7 @@
         <div class="ag-grid">
             <div class="card-box">
                 <h2>Support agents</h2>
-                <p class="msg msg-ok" th:if="${#lists.isEmpty(o.agents)}">There are no support agents yet.</p>
+                <p class="msg msg-empty" th:if="${#lists.isEmpty(o.agents)}">There are no support agents yet.</p>
                 <a class="ag-item" th:each="a : ${o.agents}"
                    th:classappend="${a.id == o.selectedId} ? 'ag-item-active'"
                    th:href="@{/operations/agents(from=${fromDate}, to=${toDate}, agent=${a.id})}">
@@ -38,7 +38,7 @@
 
             <div class="card-box" th:if="${o.selectedName != null}">
                 <h2><span th:text="${o.selectedName}">Hussain Ali</span> · finished chats (read-only)</h2>
-                <p class="msg msg-ok" th:if="${#lists.isEmpty(o.chats)}">No finished chats in these dates.</p>
+                <p class="msg msg-empty" th:if="${#lists.isEmpty(o.chats)}">No finished chats in these dates.</p>
                 <div class="ag-item ag-chat" th:each="c : ${o.chats}">
                     <div>
                         <strong th:text="${c.chatNumber + ' · ' + c.customer}">CH-0000000000 · Jassim Al-Mahmood</strong>

@@ -26,7 +26,7 @@ public class StaffManagementService {
     }
     @Transactional
     public void disable(UUID id, String currentEmail)
-    {   StaffAccount staff = repository.findById(id).orElseThrow();
+    {   StaffAccount staff = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Staff account not found"));
         if(staff.getEmail().equals(currentEmail))
         {throw new IllegalArgumentException("You cannot disable your own account");
 
@@ -42,7 +42,7 @@ public class StaffManagementService {
     @Transactional
     public void enable(UUID id)
     {
-        StaffAccount staff = repository.findById(id).orElseThrow();
+        StaffAccount staff = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Staff account not found"));
         if(staff.getStatus() != AccountStatus.DISABLED)
         {
             throw new IllegalArgumentException("Only disabled accounts can be enabled");
@@ -56,6 +56,10 @@ public class StaffManagementService {
     @Transactional
     public StaffAccount create(String fullName,String email,String phone,Role role)
     {
+        String cleanName = fullName == null ? "" : fullName.trim();
+        if (cleanName.length() < 2 || cleanName.length() > 100) {
+            throw new IllegalArgumentException("Enter the full name (2 to 100 characters)");
+        }
         String cleanEmail = email.trim().toLowerCase();
         String cleanPhone = normalizePhone(phone);
         if (repository.findByPhone(cleanPhone).isPresent()) {
@@ -73,7 +77,7 @@ public class StaffManagementService {
             throw new IllegalArgumentException("Enter a valid mobile number, for example 33123456 or +97333123456");
         }
         StaffAccount staff = new StaffAccount(
-                fullName.trim(),
+                cleanName,
                 cleanEmail,
                 encoder.encode(UUID.randomUUID().toString()),
                 role);

@@ -73,8 +73,8 @@ class RequestStatusServiceTest {
         RequestStatusService s2 = new RequestStatusService(customers, requests, cards, new AttemptLimiter());
         for (int i = 0; i < 4; i++) refusedWith(() -> s2.verify("33100010", "cpr", "000000000", "6.6.6.6"));
         s2.verify("33100010", "cpr", "990000010", "6.6.6.6");
-        for (int i = 0; i < 4; i++) refusedWith(() -> s2.verify("33100010", "cpr", "000000000", "6.6.6.6"));
-        check("4 wrong, 1 right, 4 wrong, and the next wrong one is still just a wrong answer (the right one cleared the count)", RequestStatusService.NOT_FOUND.equals(refusedWith(() -> s2.verify("33100010", "cpr", "000000000", "6.6.6.6"))));
+        for (int i = 0; i < 1; i++) refusedWith(() -> s2.verify("33100010", "cpr", "000000000", "6.6.6.6"));
+        check("a right answer does not clear the address count: 4 wrong, 1 right, 1 wrong, and the address is stopped", !RequestStatusService.NOT_FOUND.equals(refusedWith(() -> s2.verify("33100010", "cpr", "000000000", "6.6.6.6"))));
 
         // ---------- what the customer reads
         List<CardRequest> list = new ArrayList<>();

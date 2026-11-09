@@ -4,8 +4,6 @@ import java.util.UUID;
 
 import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
-import org.hibernate.annotations.Generated;
-import org.hibernate.generator.EventType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -21,8 +19,7 @@ public class CardTransaction {
     @Column(name = "card_id", nullable = false)
     private UUID cardId;
 
-    @Generated(event = EventType.INSERT)
-    @Column(name = "tx_reference", nullable = false, length = 30, insertable = false, updatable = false)
+    @Column(name = "tx_reference", nullable = false, length = 30, updatable = false)
     private String txReference;
 
     @Enumerated(EnumType.STRING)
@@ -93,6 +90,13 @@ public class CardTransaction {
                 original.merchant, occurredAt);
         refund.relatedTxId = original.id;
         return refund;
+    }
+
+    @PrePersist
+    private void assignReference() {
+        if (txReference == null) {
+            txReference = bh.beyonmoney.cardsystem.service.ReferenceGenerator.next("TXN-");
+        }
     }
 
     public UUID getId() { return id; }

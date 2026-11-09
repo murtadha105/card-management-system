@@ -37,7 +37,7 @@
         </div>
 
         <div id="team-list">
-        <p class="msg msg-ok" th:if="${#lists.isEmpty(rows)}">No requests in this list.</p>
+        <p class="msg msg-empty" th:if="${#lists.isEmpty(rows)}">No requests in this list.</p>
 
         <table class="table" th:unless="${#lists.isEmpty(rows)}">
             <thead>

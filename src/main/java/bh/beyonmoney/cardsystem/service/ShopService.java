@@ -2,7 +2,6 @@ package bh.beyonmoney.cardsystem.service;
 
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
-import bh.beyonmoney.cardsystem.repository.HeldPaymentRepository;
 import bh.beyonmoney.cardsystem.repository.WalletRepository;
 import bh.beyonmoney.cardsystem.staff.Card;
 import bh.beyonmoney.cardsystem.staff.CardStatus;
@@ -16,8 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
 
 /**
  * The demo merchant ("Noon Online"). The buttons of the page decide what the processor does:
@@ -34,27 +31,21 @@ public class ShopService {
 
     public enum Mode { SUCCESS, HELD_RETURNS, HELD_NOT_RETURNED }
 
-    /** One held payment as the demo page shows it. */
-    public record HeldRow(String reference, String amount, String status, String note) { }
-
     private final HeldPaymentService heldPaymentService;
     private final CardRepository cardRepository;
     private final WalletRepository walletRepository;
     private final CardTransactionRepository transactions;
-    private final HeldPaymentRepository heldPayments;
     private final SettingsService settingsService;
 
     public ShopService(HeldPaymentService heldPaymentService,
                        CardRepository cardRepository,
                        WalletRepository walletRepository,
                        CardTransactionRepository transactions,
-                       HeldPaymentRepository heldPayments,
                        SettingsService settingsService) {
         this.heldPaymentService = heldPaymentService;
         this.cardRepository = cardRepository;
         this.walletRepository = walletRepository;
         this.transactions = transactions;
-        this.heldPayments = heldPayments;
         this.settingsService = settingsService;
     }
 
@@ -82,7 +73,7 @@ public class ShopService {
         }
 
         if (card.getStatus() != CardStatus.ACTIVE) {
-            return new PurchaseResult(false, "Declined: the card is " + card.getStatus() + ".", wallet.getBalance());
+            return new PurchaseResult(false, BlockRuleService.CARD_NOT_USABLE, wallet.getBalance());
         }
 
         // Every button is checked, because a stuck payment also takes the money from the wallet.
@@ -106,26 +97,4 @@ public class ShopService {
                 wallet.getBalance().subtract(amount));
     }
 
-    /** The latest held payments of the card, so the page shows what happened to them. */
-    @Transactional(readOnly = true)
-    public List<HeldRow> heldFor(String cardRef) {
-        Card card = cardRepository.findByCardRef(cardRef)
-                .orElseThrow(() -> new IllegalArgumentException("Card not found"));
-        DateTimeFormatter time = DateTimeFormatter.ofPattern("HH:mm");
-        return heldPayments.findForCard(card.getId()).stream()
-                .limit(5)
-                .map(h -> {
-                    CardTransaction tx = transactions.findById(h.getTransactionId()).orElseThrow();
-                    String note = switch (h.getStatus()) {
-                        case HOLD -> "Due at " + h.getReleaseDueAt().format(time) + ", processor "
-                                + (h.getProcessorOutcome() == ProcessorOutcome.RETURNS
-                                ? "will return it" : "will not return it");
-                        case RELEASED -> "Returned to the wallet";
-                        case NEEDS_REVIEW -> "Not returned, waiting for a refund request";
-                        case REFUNDED -> "Refunded by the Cards team";
-                    };
-                    return new HeldRow(tx.getTxReference(), tx.getAmount().toPlainString(), h.getStatus().name(), note);
-                })
-                .toList();
-    }
 }

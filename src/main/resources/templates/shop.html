@@ -15,7 +15,7 @@
     <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
     <p class="msg msg-ok" th:if="${result}" th:text="${result}">Done</p>
 
-    <div class="atm-grid">
+    <div class="atm-grid atm-grid-single">
         <div class="card-box">
             <h2>1. Card</h2>
             <form method="post" th:action="@{/shop/select}">
@@ -31,7 +31,7 @@
             <form th:action="@{/shop/pay}" method="post">
                 <input type="hidden" name="cardRef" th:value="${selected}">
                 <div class="atm-other">
-                    <input type="text" name="amount" value="25.000" inputmode="decimal" aria-label="Amount in BHD">
+                    <input type="text" name="amount" value="0.000" inputmode="decimal" aria-label="Amount in BHD">
                 </div>
                 <p class="card-sub">Amount in BHD: at least 0.100, up to 3 decimal places.</p>
                 <div class="atm-buttons">
@@ -43,18 +43,7 @@
             <p class="card-sub">A stuck payment is taken from the wallet but does not reach the merchant.
                 The processor decides after <strong th:text="${holdMinutes}">60</strong> minutes.</p>
         </div>
-
-        <div class="card-box">
-            <h2>Held payments of this card</h2>
-            <p class="card-sub" th:if="${selected == null}">Select a card to see its held payments.</p>
-            <p class="card-sub" th:if="${selected != null and #lists.isEmpty(held)}">None yet.</p>
-            <div class="detail-row" th:each="h : ${held}">
-                <span><strong th:text="${h.reference}">TXN-1</strong> · <span th:text="${h.amount + ' BHD'}">0 BHD</span></span>
-                <span th:text="${h.status}">HOLD</span>
-            </div>
-            <p class="card-sub" th:each="h : ${held}" th:text="${h.reference + ': ' + h.note}">Note</p>
         </div>
-    </div>
 
     <p class="atm-foot"><a th:href="@{/atm}">ATM simulator</a> · <a th:href="@{/login}">Staff login</a></p>
 </div>

@@ -124,7 +124,7 @@
                                     <input type="radio" name="action" value="CLOSE_ONLY">
                                     <span><strong>Close only.</strong> The card is closed for good, no new card.</span>
                                 </label>
-                                <label class="decision-option" th:if="${r.cardStatus != 'CLOSED' and r.cardStatus != 'REPLACED'}">
+                                <label class="decision-option" th:if="${r.cardStatus != 'REPLACED'}">
                                     <input type="radio" name="action" value="CLOSE_REPLACE" th:checked="${r.type == 'CLOSE_REPLACE'}">
                                     <span><strong>Close and replace.</strong> The card is closed and a new one is issued once.</span>
                                 </label>
@@ -170,7 +170,7 @@
                         </form>
                     </div>
 
-                    <div th:if="${r.status == 'WAITING_FOR_BALANCE' and r.mine}" class="team-actions">
+                    <div th:if="${r.status == 'WAITING_FOR_BALANCE'}" class="team-actions">
                         <button type="button" class="btn-primary-btn" id="open-issue" th:disabled="${!r.enoughBalance}">Issue replacement</button>
                         <p class="card-sub" th:unless="${r.enoughBalance}">The wallet does not cover the fee yet.</p>
 
@@ -196,9 +196,13 @@
                                 dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
                             })();
                         </script>
+                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/reject'}" method="post" class="team-reject">
+                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting">
+                            <button type="submit" class="btn-outline">Reject</button>
+                        </form>
                     </div>
 
-                    <p class="card-sub" th:if="${(r.status == 'IN_REVIEW' or r.status == 'WAITING_FOR_BALANCE') and !r.mine}">This request was opened by a colleague.</p>
+                    <p class="card-sub" th:if="${r.status == 'IN_REVIEW' and !r.mine}">This request was opened by a colleague.</p>
                 </div>
 
                 <div class="card-box">

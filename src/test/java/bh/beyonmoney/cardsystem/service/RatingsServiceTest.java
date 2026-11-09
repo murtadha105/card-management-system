@@ -50,7 +50,7 @@ class RatingsServiceTest {
         ChatSessionRepository cs = mock(ChatSessionRepository.class);
         when(cs.findByIdIn(any())).thenAnswer(i -> { Collection<UUID> ids = i.getArgument(0); return chatsById.values().stream().filter(c -> ids.contains(c.getId())).toList(); });
         List<ChatSession> ended = new ArrayList<>();
-        for (int i = 0; i < endedChats; i++) { ChatSession c = mock(ChatSession.class); when(c.getAgentId()).thenReturn(i % 5 < 3 ? uid(5) : uid(6)); ended.add(c); }
+        for (int i = 0; i < endedChats; i++) { ChatSession c = mock(ChatSession.class); when(c.getAgentId()).thenReturn(i % 5 < 3 ? uid(5) : uid(6)); when(c.getAcceptedAt()).thenReturn(java.time.LocalDateTime.now()); ended.add(c); }
         when(cs.findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(eq(ChatStatus.ENDED), any(), any())).thenReturn(ended);
         CardRequestRepository rq = mock(CardRequestRepository.class);
         when(rq.findByChatIdIn(any())).thenAnswer(i -> { Collection<UUID> ids = i.getArgument(0); return allRequests.stream().filter(r -> ids.contains(r.getChatId())).toList(); });

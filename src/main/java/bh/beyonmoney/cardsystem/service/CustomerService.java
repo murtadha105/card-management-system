@@ -55,19 +55,6 @@ public class CustomerService {
         this.auditService = auditService;
     }
 
-    public Optional<String> findRef(String cpr, String mobile) {
-        String cprValue = normalize(SearchType.CPR, cpr);
-        String mobileValue = normalize(SearchType.MOBILE, mobile);
-
-        Optional<String> ref = customerRepository.findByCpr(cprValue)
-                .filter(c -> c.getMobile().equals(mobileValue))
-                .map(Customer::getCustomerRef);
-
-        auditService.logCurrentUser(AuditAction.CUSTOMER_LOOKUP,
-                "Lookup by CPR and mobile: " + (ref.isPresent() ? "found " + ref.get() : "not found"));
-        return ref;
-    }
-
     private CustomerView.TxLine toTxLine(CardTransaction t) {
         String where = t.getMerchant() != null ? t.getMerchant() : t.getTerminalId();
         String note = "";

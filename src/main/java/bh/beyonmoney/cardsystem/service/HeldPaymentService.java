@@ -64,7 +64,7 @@ public class HeldPaymentService {
             throw new IllegalArgumentException("Enter the merchant name (up to 100 characters)");
         }
         if (card.getStatus() != CardStatus.ACTIVE) {
-            return new PurchaseResult(false, "Declined: the card is " + card.getStatus() + ".", wallet.getBalance());
+            return new PurchaseResult(false, BlockRuleService.CARD_NOT_USABLE, wallet.getBalance());
         }
         // The balance check and the debit are one atomic update, like the ATM.
         if (walletRepository.charge(wallet.getId(), amount) == 0) {

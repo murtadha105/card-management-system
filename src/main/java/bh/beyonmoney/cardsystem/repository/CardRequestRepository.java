@@ -65,4 +65,15 @@ public interface CardRequestRepository extends Repository<CardRequest, UUID> {
                @Param("reason") String reason,
                @Param("now") LocalDateTime now);
 
+    /** For a request waiting for the balance: anyone in the team may finish it, and only the first one succeeds. */
+    @Modifying
+    @Query("update CardRequest r set r.status = :to, r.decidedBy = :staffId, r.decisionReason = :reason, r.decidedAt = :now "
+            + "where r.id = :id and r.status = :from")
+    int decideForTeam(@Param("id") UUID id,
+                      @Param("staffId") UUID staffId,
+                      @Param("from") RequestStatus from,
+                      @Param("to") RequestStatus to,
+                      @Param("reason") String reason,
+                      @Param("now") LocalDateTime now);
+
 }

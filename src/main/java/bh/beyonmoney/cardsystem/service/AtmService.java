@@ -25,6 +25,8 @@ import java.util.List;
 @Service
 public class AtmService {
 
+    public static final String WHOLE_AMOUNT = "Enter a whole amount in BHD, for example 450.";
+
     private static final String TERMINAL = "ATM-DEMO-01";
 
     private final CardRepository cardRepository;
@@ -66,11 +68,12 @@ public class AtmService {
                 .orElseThrow(() -> new IllegalArgumentException("Card not found"));
         Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
 
-        if (amount == null || amount.signum() <= 0 || amount.scale() > 3) {
-            throw new IllegalArgumentException("Enter a valid amount");
-        }
         if (card.getStatus() != CardStatus.ACTIVE) {
-            return new AtmResult(false, false, "Declined: the card is " + card.getStatus() + ".", wallet.getBalance());
+            return new AtmResult(false, false, BlockRuleService.CARD_NOT_USABLE, wallet.getBalance());
+        }
+        // An ATM pays out whole dinars only.
+        if (amount == null || amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException(WHOLE_AMOUNT);
         }
         // Both limits are for the whole day. Going over one declines the withdrawal only, the card stays active.
         LocalDateTime startOfDay = LocalDate.now().atStartOfDay();

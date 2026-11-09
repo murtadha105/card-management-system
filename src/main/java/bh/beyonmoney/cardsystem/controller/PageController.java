@@ -74,7 +74,7 @@ public class PageController {
                 case "ROLE_FRAUD_MANAGER":
                     return "redirect:/fraud";
                 case "ROLE_SUPPORT_AGENT":
-                    return "redirect:/agent";
+                    return "redirect:/agent/chats";
                 case "ROLE_OPERATIONS_MANAGER":
                     return "redirect:/operations";
                 case "ROLE_SYSTEM_ADMIN":

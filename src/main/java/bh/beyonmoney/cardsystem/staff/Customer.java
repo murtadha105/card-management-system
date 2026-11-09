@@ -44,6 +44,13 @@ public class Customer {
 
     protected Customer() { }
 
+    @PrePersist
+    private void assignReference() {
+        if (customerRef == null) {
+            customerRef = bh.beyonmoney.cardsystem.service.ReferenceGenerator.nextCustomerRef();
+        }
+    }
+
     public UUID getId() { return id; }
     public String getCustomerRef() { return customerRef; }
     public String getCpr() { return cpr; }

@@ -12,7 +12,7 @@
     <div th:if="${requests != null}">
         <p class="cs-intro">Your latest requests. When a request is finished you also get a message in the chat, if it is still open.</p>
 
-        <p class="msg msg-ok" th:if="${#lists.isEmpty(requests)}">You have no requests yet.</p>
+        <p class="msg msg-empty" th:if="${#lists.isEmpty(requests)}">You have no requests yet.</p>
 
         <div class="cs-card" th:each="r : ${requests}">
             <div class="cs-card-top">

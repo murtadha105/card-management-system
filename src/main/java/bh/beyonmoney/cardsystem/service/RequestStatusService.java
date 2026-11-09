@@ -65,7 +65,7 @@ public class RequestStatusService {
             limiter.recordFailure(mobileLimit);
             throw new IllegalArgumentException(NOT_FOUND);
         }
-        limiter.clear(clientLimit);
+        // The address counter is not cleared: one valid login must not buy more guesses at other customers.
         limiter.clear(mobileLimit);
         return customer.getId();
     }

@@ -3,7 +3,6 @@ package bh.beyonmoney.cardsystem.controller;
 import bh.beyonmoney.cardsystem.service.AuditService;
 import bh.beyonmoney.cardsystem.service.ChatService;
 import bh.beyonmoney.cardsystem.service.ChatWorkspace;
-import bh.beyonmoney.cardsystem.service.CustomerService;
 import bh.beyonmoney.cardsystem.service.VerificationOutcome;
 import bh.beyonmoney.cardsystem.service.VerificationService;
 import bh.beyonmoney.cardsystem.service.VerifiedCustomers;
@@ -12,8 +11,6 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,50 +20,19 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class VerificationController {
 
-    private final CustomerService customerService;
     private final ChatService chatService;
     private final VerificationService verificationService;
     private final VerifiedCustomers verifiedCustomers;
     private final AuditService auditService;
 
-    public VerificationController(CustomerService customerService,
-                                  ChatService chatService,
+    public VerificationController(ChatService chatService,
                                   VerificationService verificationService,
                                   VerifiedCustomers verifiedCustomers,
                                   AuditService auditService) {
-        this.customerService = customerService;
         this.chatService = chatService;
         this.verificationService = verificationService;
         this.verifiedCustomers = verifiedCustomers;
         this.auditService = auditService;
-    }
-
-    @GetMapping("/agent/customers/{ref}/verify")
-    public String page(@PathVariable String ref, Model model) {
-        model.addAttribute("facts", customerService.verificationFacts(ref)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
-        return "verify";
-    }
-
-    @PostMapping("/agent/customers/{ref}/verify")
-    public String submit(@PathVariable String ref,
-                         @RequestParam String dob,
-                         @RequestParam String address,
-                         @RequestParam String email,
-                         @RequestParam String lastTransaction,
-                         @RequestParam String mobile,
-                         HttpSession session,
-                         Model model) {
-        VerificationOutcome outcome =
-                evaluate(ref, null, dob, address, email, lastTransaction, mobile, session);
-
-        if (outcome == VerificationOutcome.VERIFIED) {
-            return "redirect:/agent/customers/" + ref;
-        }
-        model.addAttribute("facts", customerService.verificationFacts(ref)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
-        model.addAttribute("outcome", outcome.name());
-        return "verify";
     }
 
     @PostMapping("/agent/chats/{chatNumber}/verify")

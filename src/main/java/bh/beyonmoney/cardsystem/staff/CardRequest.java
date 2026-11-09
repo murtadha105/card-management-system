@@ -4,8 +4,6 @@ import java.util.UUID;
 
 import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
-import org.hibernate.annotations.Generated;
-import org.hibernate.generator.EventType;
 
 import java.time.LocalDateTime;
 
@@ -17,8 +15,7 @@ public class CardRequest {
     @UuidV7
     private UUID id;
 
-    @Generated(event = EventType.INSERT)
-    @Column(name = "request_no", nullable = false, length = 20, insertable = false, updatable = false)
+    @Column(name = "request_no", nullable = false, length = 20, updatable = false)
     private String requestNo;
 
     @Enumerated(EnumType.STRING)
@@ -89,6 +86,13 @@ public class CardRequest {
                 RequestTeam.CARDS_TEAM, reason, null, createdBy);
         request.heldPaymentId = heldPaymentId;
         return request;
+    }
+
+    @PrePersist
+    private void assignReference() {
+        if (requestNo == null) {
+            requestNo = bh.beyonmoney.cardsystem.service.ReferenceGenerator.next("REQ-");
+        }
     }
 
     public UUID getId() { return id; }

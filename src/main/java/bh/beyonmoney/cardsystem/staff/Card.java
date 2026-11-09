@@ -4,8 +4,6 @@ import java.util.UUID;
 
 import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
-import org.hibernate.annotations.Generated;
-import org.hibernate.generator.EventType;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,8 +17,7 @@ public class Card {
     @UuidV7
     private UUID id;
 
-    @Generated(event = EventType.INSERT)
-    @Column(name = "card_ref", nullable = false, length = 20, insertable = false, updatable = false)
+    @Column(name = "card_ref", nullable = false, length = 20, updatable = false)
     private String cardRef;
 
     @Column(name = "customer_id", nullable = false)
@@ -49,6 +46,9 @@ public class Card {
     @Column(name = "daily_total_limit", insertable = false, updatable = false)
     private BigDecimal dailyTotalLimit;
 
+    @Column(name = "counters_reset_at", insertable = false, updatable = false)
+    private LocalDateTime countersResetAt;
+
     @Column(name = "expiry_date", nullable = false)
     private LocalDate expiryDate;
 
@@ -73,6 +73,13 @@ public class Card {
         this.expiryDate = expiryDate;
     }
 
+    @PrePersist
+    private void assignReference() {
+        if (cardRef == null) {
+            cardRef = bh.beyonmoney.cardsystem.service.ReferenceGenerator.next("CRD-");
+        }
+    }
+
     public UUID getId() { return id; }
     public String getCardRef() { return cardRef; }
     public UUID getCustomerId() { return customerId; }
@@ -83,6 +90,7 @@ public class Card {
     public CardStatus getStatus() { return status; }
     public BigDecimal getDailyAtmLimit() { return dailyAtmLimit; }
     public BigDecimal getDailyTotalLimit() { return dailyTotalLimit; }
+    public LocalDateTime getCountersResetAt() { return countersResetAt; }
     public LocalDate getExpiryDate() { return expiryDate; }
     public UUID getReplacedById() { return replacedById; }
     public LocalDateTime getCreatedAt() { return createdAt; }

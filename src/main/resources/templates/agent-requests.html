@@ -23,7 +23,7 @@
             <a class="ws-tab" th:classappend="${filter == 'all'} ? 'ws-tab-active'" th:href="@{/agent/requests(status='all')}">All</a>
         </div>
 
-        <p class="msg msg-ok" th:if="${#lists.isEmpty(rows)}">No requests in this list.</p>
+        <p class="msg msg-empty" th:if="${#lists.isEmpty(rows)}">No requests in this list.</p>
 
         <table class="table" th:unless="${#lists.isEmpty(rows)}">
             <thead>

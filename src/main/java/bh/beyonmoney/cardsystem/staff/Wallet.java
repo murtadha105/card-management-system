@@ -32,6 +32,13 @@ public class Wallet {
 
     protected Wallet() { }
 
+    @PrePersist
+    private void assignReference() {
+        if (walletRef == null) {
+            walletRef = bh.beyonmoney.cardsystem.service.ReferenceGenerator.next("WLT-");
+        }
+    }
+
     public UUID getId() { return id; }
     public UUID getCustomerId() { return customerId; }
     public String getWalletRef() { return walletRef; }

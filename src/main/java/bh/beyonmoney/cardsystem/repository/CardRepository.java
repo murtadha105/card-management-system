@@ -11,6 +11,7 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface CardRepository extends Repository<Card, UUID> {
@@ -35,6 +36,11 @@ public interface CardRepository extends Repository<Card, UUID> {
     @Query(value = "UPDATE card SET status = 'REPLACED', replaced_by_id = :newId "
             + "WHERE id = :id AND status = 'CLOSED' AND replaced_by_id IS NULL", nativeQuery = true)
     int markReplaced(@Param("id") UUID id, @Param("newId") UUID newId);
+
+    /** Back to ACTIVE after an unblock or unfreeze: the PIN and withdrawal rules start counting from now. */
+    @Modifying
+    @Query(value = "UPDATE card SET status = 'ACTIVE', counters_reset_at = :now WHERE id = :id AND status = :from", nativeQuery = true)
+    int reactivate(@Param("id") UUID id, @Param("from") String from, @Param("now") LocalDateTime now);
 
     @Modifying
     @Query(value = "UPDATE card SET status = :to WHERE id = :id AND status = :from", nativeQuery = true)

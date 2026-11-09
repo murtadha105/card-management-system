@@ -33,6 +33,11 @@
             </div>
         </div>
 
+        <form class="chat-cancel" id="chat-cancel" th:if="${chat.status.name() == 'WAITING'}" method="post"
+              th:action="@{/chat/{n}/cancel(n=${chat.chatNumber})}">
+            <button type="submit" class="btn-outline">Cancel chat</button>
+        </form>
+        <p class="chat-safety">Never share your full card number or PIN in this chat.</p>
         <form class="chat-bar" id="chat-form" autocomplete="off">
             <button type="button" class="chat-attach" disabled title="Attachments are added later">Attach file</button>
             <input type="text" id="chat-input" maxlength="1000" placeholder="Type your message"

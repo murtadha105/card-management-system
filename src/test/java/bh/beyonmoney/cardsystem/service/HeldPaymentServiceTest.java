@@ -184,7 +184,7 @@ class HeldPaymentServiceTest {
         PurchaseResult r = s.create("CARD-1", "Noon", new BigDecimal("10.000"), ProcessorOutcome.RETURNS);
 
         assertFalse(r.approved());
-        assertTrue(r.message().startsWith("Declined: the card is"));
+        assertEquals(BlockRuleService.CARD_NOT_USABLE, r.message());
         verify(wallets, never()).charge(any(), any());
         verify(tx, never()).save(any());
     }

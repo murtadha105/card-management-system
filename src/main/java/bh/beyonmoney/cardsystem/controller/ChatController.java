@@ -112,6 +112,17 @@ public class ChatController {
         return "chat";
     }
 
+    /** The customer stops waiting for an agent. A chat that was already accepted is left as it is. */
+    @PostMapping("/chat/{chatNumber}/cancel")
+    public String cancel(@PathVariable String chatNumber, HttpServletRequest request, RedirectAttributes redirect) {
+        ChatSession chat = ownChat(chatNumber, request, redirect);
+        if (chat == null) {
+            return "redirect:/chat/start";
+        }
+        chatService.cancelWaiting(chat);
+        return "redirect:/chat/" + chatNumber;
+    }
+
     /** The optional rating after the chat ended. Skipping it simply means never posting this form. */
     @PostMapping("/chat/{chatNumber}/rating")
     public String rate(@PathVariable String chatNumber,

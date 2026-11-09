@@ -33,7 +33,7 @@
         </div>
 
         <div id="view-active" style="display: none;">
-        <p class="msg msg-ok" th:if="${#lists.isEmpty(active)}">You have no active chats. Accept a waiting chat to start one.</p>
+        <p class="msg msg-empty" th:if="${#lists.isEmpty(active)}">You have no active chats. Accept a waiting chat to start one.</p>
         <section class="card-box" th:if="${!#lists.isEmpty(active)}">
             <h2>My active chats (<span th:text="${#lists.size(active)}">1</span>)</h2>
             <p class="card-sub">Chats you accepted and have not ended. Open one to continue.</p>
@@ -64,7 +64,7 @@
             <div id="chat-list"
                  th:attr="data-csrf=${_csrf.token}, data-feed=@{/agent/chats/waiting}, data-base=@{/agent/chats/}">
 
-                <p class="msg msg-ok" id="chat-none" th:if="${#lists.isEmpty(waiting)}">
+                <p class="msg msg-empty" id="chat-none" th:if="${#lists.isEmpty(waiting)}">
                     No customers are waiting right now. This page updates by itself.
                 </p>
 
@@ -103,7 +103,7 @@
                     Chats that have ended. You can read them, but you cannot reply or open them again.
                 </p>
 
-                <p class="msg msg-ok" th:if="${#lists.isEmpty(ended)}">No archived chats yet.</p>
+                <p class="msg msg-empty" th:if="${#lists.isEmpty(ended)}">No archived chats yet.</p>
 
                 <div class="chat-row" th:each="e : ${ended}">
                     <div class="chat-row-info">
@@ -190,7 +190,7 @@
             if (tabCount) { tabCount.textContent = rows.length; }
             list.textContent = '';
             if (rows.length === 0) {
-                list.appendChild(el('p', 'msg msg-ok',
+                list.appendChild(el('p', 'msg msg-empty',
                     'No customers are waiting right now. This page updates by itself.'));
                 return;
             }

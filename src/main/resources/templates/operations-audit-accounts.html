@@ -19,6 +19,12 @@
             <a class="btn-primary" th:href="@{/operations/audit/search}">Search all activity</a>
         </div>
 
+        <div class="table-search">
+            <input type="search" data-table-search placeholder="Search by name" aria-label="Search this list">
+            <select data-table-filter="sections" data-all-label="All roles" aria-label="Filter this list"></select>
+            <p class="card-sub" data-table-search-none hidden>No matching results.</p>
+        </div>
+
         <div th:each="s : ${sections}" class="audit-section">
             <h2 class="section-title" th:text="${s.title + ' (' + #lists.size(s.rows) + ')'}">Support Agent (3)</h2>
             <table class="table">
@@ -59,5 +65,6 @@
     </main>
 
 </div>
+<script th:src="@{/js/audit-search.js}"></script>
 </body>
 </html>

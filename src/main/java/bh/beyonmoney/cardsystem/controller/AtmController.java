@@ -101,7 +101,10 @@ public class AtmController {
             return "redirect:/atm";
         }
         try {
-            AtmResult result = atmService.withdraw(cardRef, new BigDecimal(amount.trim()));
+            // Plain digits only, so a form like 1E+2 is refused and not read as 100. The service then refuses a null amount,
+            // after it has checked the card.
+            BigDecimal value = amount.trim().matches("\\d+") ? new BigDecimal(amount.trim()) : null;
+            AtmResult result = atmService.withdraw(cardRef, value);
             if (result.blocked()) {
                 session.removeAttribute(UNLOCKED_CARD);
                 redirect.addFlashAttribute("blockedMessage", result.message());
@@ -110,8 +113,6 @@ public class AtmController {
             } else {
                 redirect.addFlashAttribute("error", result.message());
             }
-        } catch (NumberFormatException e) {
-            redirect.addFlashAttribute("error", "Enter a valid amount.");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -121,7 +122,6 @@ public class AtmController {
     @PostMapping("/atm/eject")
     public String eject(@RequestParam String cardRef, HttpSession session, RedirectAttributes redirect) {
         session.removeAttribute(UNLOCKED_CARD);
-        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
         redirect.addFlashAttribute("result", "Card ejected. Take your card.");
         return "redirect:/atm";
     }

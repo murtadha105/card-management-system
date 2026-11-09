@@ -16,7 +16,13 @@
             <a class="btn-light" th:href="@{/admin/audit}">Back to accounts</a>
         </div>
 
-        <p class="msg msg-ok" th:if="${#lists.isEmpty(entries)}">No actions recorded yet.</p>
+        <p class="msg msg-empty" th:if="${#lists.isEmpty(entries)}">No actions recorded yet.</p>
+
+        <div class="table-search" th:unless="${#lists.isEmpty(entries)}">
+            <input type="search" data-table-search placeholder="Search by person, action or details" aria-label="Search this list">
+            <select data-table-filter="2" data-all-label="All actions" aria-label="Filter this list"></select>
+            <p class="card-sub" data-table-search-none hidden>No matching results.</p>
+        </div>
 
         <table class="table" th:unless="${#lists.isEmpty(entries)}">
             <thead>
@@ -46,5 +52,6 @@
     </main>
 
 </div>
+<script th:src="@{/js/audit-search.js}"></script>
 </body>
 </html>

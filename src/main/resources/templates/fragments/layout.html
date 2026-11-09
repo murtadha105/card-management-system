@@ -12,7 +12,9 @@
 
 <aside th:fragment="sidebar" class="sidebar">
     <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
-    <p class="sidebar-section">ADMINISTRATION</p>
+    <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <script th:src="@{/js/sidebar-toggle.js}"></script>
+    <p class="sidebar-section">Administration</p>
     <nav>
         <a th:href="@{/admin}" th:classappend="${activePage == 'staff'} ? 'active'">Staff accounts</a>
         <a th:href="@{/admin/settings}" th:classappend="${activePage == 'settings'} ? 'active'">Rules &amp; limits</a>
@@ -37,7 +39,9 @@
 
 <aside th:fragment="teamSidebar" class="sidebar">
     <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
-    <p class="sidebar-section" th:text="${#strings.toUpperCase(teamLabel)}">CARDS TEAM</p>
+    <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <script th:src="@{/js/sidebar-toggle.js}"></script>
+    <p class="sidebar-section" th:text="${teamLabel}">Cards team</p>
     <nav>
         <a th:href="@{${basePath}}" class="active">Requests</a>
     </nav>
@@ -55,7 +59,9 @@
 
 <aside th:fragment="opsSidebar" class="sidebar">
     <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
-    <p class="sidebar-section">OPERATIONS</p>
+    <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <script th:src="@{/js/sidebar-toggle.js}"></script>
+    <p class="sidebar-section">Operations</p>
     <nav>
         <a th:href="@{/operations}" th:classappend="${activePage == 'dashboard'} ? 'active'">Dashboard</a>
         <a th:href="@{/operations/agents}" th:classappend="${activePage == 'agents'} ? 'active'">Agent activity</a>
@@ -77,9 +83,10 @@
 
 <aside th:fragment="agentSidebar" class="sidebar">
     <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
-    <p class="sidebar-section">CUSTOMER SUPPORT</p>
+    <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <script th:src="@{/js/sidebar-toggle.js}"></script>
+    <p class="sidebar-section">Customer support</p>
     <nav>
-        <a th:href="@{/agent}" th:classappend="${activePage == null} ? 'active'">Customer lookup</a>
         <a th:href="@{/agent/chats}" th:classappend="${activePage == 'chats'} ? 'active'">Customer chats
             <span class="nav-count nav-count-live" title="Chats in progress"
                   th:if="${myActiveChats != null and !#lists.isEmpty(myActiveChats)}"

@@ -46,8 +46,13 @@
         </form>
 
         <p class="msg msg-error" th:if="${result.notice != ''}" th:text="${result.notice}">Notice</p>
-        <p class="msg msg-ok" th:if="${result.notice == '' and #lists.isEmpty(result.rows)}">No actions match these filters.</p>
+        <p class="msg msg-empty" th:if="${result.notice == '' and #lists.isEmpty(result.rows)}">No actions match these filters.</p>
         <p class="msg msg-ok" th:if="${result.cut}" th:text="${'Showing the latest ' + limit + ' actions. Narrow the dates to see fewer.'}">Cut</p>
+
+        <div class="table-search" th:unless="${#lists.isEmpty(result.rows)}">
+            <input type="search" data-table-search placeholder="Search by person, action or details" aria-label="Search this list">
+            <p class="card-sub" data-table-search-none hidden>No matching results.</p>
+        </div>
 
         <div class="audit-scroll" th:unless="${#lists.isEmpty(result.rows)}">
         <table class="table audit-table">
@@ -80,5 +85,6 @@
     </main>
 
 </div>
+<script th:src="@{/js/audit-search.js}"></script>
 </body>
 </html>

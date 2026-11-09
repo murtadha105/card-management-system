@@ -4,8 +4,6 @@ import java.util.UUID;
 
 import bh.beyonmoney.cardsystem.config.UuidV7;
 import jakarta.persistence.*;
-import org.hibernate.annotations.Generated;
-import org.hibernate.generator.EventType;
 import java.time.LocalDateTime;
 
 @Entity
@@ -16,8 +14,7 @@ public class ChatSession {
     @UuidV7
     private UUID id;
 
-    @Generated(event = EventType.INSERT)
-    @Column(name = "chat_number", nullable = false, length = 30, insertable = false, updatable = false)
+    @Column(name = "chat_number", nullable = false, length = 30, updatable = false)
     private String chatNumber;
 
     @Column(name = "customer_id")
@@ -71,6 +68,13 @@ public class ChatSession {
 
     public String getAccessKeyHash() { return accessKeyHash; }
     public void setAccessKeyHash(String accessKeyHash) { this.accessKeyHash = accessKeyHash; }
+
+    @PrePersist
+    private void assignReference() {
+        if (chatNumber == null) {
+            chatNumber = bh.beyonmoney.cardsystem.service.ReferenceGenerator.next("CHT-");
+        }
+    }
 
     public UUID getId() { return id; }
     public String getChatNumber() { return chatNumber; }

@@ -624,7 +624,7 @@ public class RequestService {
         if (decided == 0) {
             throw new IllegalArgumentException("You must open this request first");
         }
-        if (cardRepository.changeStatus(card.getId(), from, CardStatus.ACTIVE.name()) == 0) {
+        if (cardRepository.reactivate(card.getId(), from, LocalDateTime.now()) == 0) {
             throw new IllegalArgumentException("The card status changed meanwhile. Refresh and try again");
         }
         history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, staff.getId(),
@@ -653,9 +653,8 @@ public class RequestService {
         if (from != RequestStatus.IN_REVIEW && from != RequestStatus.WAITING_FOR_BALANCE) {
             throw new IllegalArgumentException("You must open this request first");
         }
-        if (from == RequestStatus.IN_REVIEW
-                && (card.getStatus() == CardStatus.CLOSED || card.getStatus() == CardStatus.REPLACED)) {
-            throw new IllegalArgumentException("The card is already closed or replaced");
+        if (from == RequestStatus.IN_REVIEW && card.getStatus() == CardStatus.REPLACED) {
+            throw new IllegalArgumentException("This card was already replaced");
         }
         if (from == RequestStatus.WAITING_FOR_BALANCE && card.getStatus() != CardStatus.CLOSED) {
             throw new IllegalArgumentException("This card is no longer waiting for a replacement");
@@ -671,7 +670,7 @@ public class RequestService {
 
         if (!enough) {
             decide(request, staff, RequestStatus.IN_REVIEW, RequestStatus.WAITING_FOR_BALANCE, "Waiting for balance");
-            closeCard(card);
+            closeIfOpen(card);
             history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.WAITING_FOR_BALANCE, staff.getId(),
                     "Card closed. The replacement waits until the wallet has " + fee.toPlainString() + " BHD");
             auditService.logAs(staff, AuditAction.REQUEST_WAITING_BALANCE,
@@ -683,7 +682,7 @@ public class RequestService {
 
         decide(request, staff, from, RequestStatus.EXECUTED, "Executed");
         if (from == RequestStatus.IN_REVIEW) {
-            closeCard(card);
+            closeIfOpen(card);
         }
         if (fee.signum() > 0 && walletRepository.charge(wallet.getId(), fee) == 0) {
             throw new IllegalArgumentException("The wallet balance changed meanwhile. Refresh and try again");
@@ -712,9 +711,29 @@ public class RequestService {
     }
 
     private void decide(CardRequest request, StaffAccount staff, RequestStatus from, RequestStatus to, String note) {
+        if (from == RequestStatus.WAITING_FOR_BALANCE) {
+            decideForTeam(request, staff, to, note);
+            return;
+        }
         int decided = requestRepository.decide(request.getId(), staff.getId(), from, to, note, LocalDateTime.now());
         if (decided == 0) {
             throw new IllegalArgumentException("You must open this request first");
+        }
+    }
+
+    /** A request waiting for the balance belongs to the team, so it never stays stuck behind one absent employee. */
+    private void decideForTeam(CardRequest request, StaffAccount staff, RequestStatus to, String note) {
+        int decided = requestRepository.decideForTeam(request.getId(), staff.getId(),
+                RequestStatus.WAITING_FOR_BALANCE, to, note, LocalDateTime.now());
+        if (decided == 0) {
+            throw new IllegalArgumentException("This request was already completed. Refresh the page");
+        }
+    }
+
+    /** A replacement can be asked for a card that was closed earlier, and that card is left as it is. */
+    private void closeIfOpen(Card card) {
+        if (card.getStatus() != CardStatus.CLOSED) {
+            closeCard(card);
         }
     }
 
@@ -741,12 +760,11 @@ public class RequestService {
         StaffAccount staff = staffRepository.findByEmail(staffEmail).orElseThrow();
         CardRequest request = requestFor(requestNo, team);
 
-        int decided = requestRepository.decide(request.getId(), staff.getId(),
-                RequestStatus.IN_REVIEW, RequestStatus.REJECTED, cleanReason, LocalDateTime.now());
-        if (decided == 0) {
-            throw new IllegalArgumentException("You must open this request first");
-        }
-        history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.REJECTED, staff.getId(), cleanReason);
+        // A waiting request can be rejected by the team too: the customer never topped up, the card stays closed.
+        RequestStatus from = request.getStatus() == RequestStatus.WAITING_FOR_BALANCE
+                ? RequestStatus.WAITING_FOR_BALANCE : RequestStatus.IN_REVIEW;
+        decide(request, staff, from, RequestStatus.REJECTED, cleanReason);
+        history.record(request.getId(), from, RequestStatus.REJECTED, staff.getId(), cleanReason);
         auditService.logAs(staff, AuditAction.REQUEST_REJECTED, "Rejected " + requestNo, about(request));
     }
 
@@ -804,8 +822,9 @@ public class RequestService {
                 }
             }
             case CLOSE_REPLACE -> {
-                if (status == CardStatus.CLOSED || status == CardStatus.REPLACED) {
-                    throw new IllegalArgumentException("This card is already closed or replaced");
+                // A closed card can still get a new one later. Only a card already replaced cannot.
+                if (status == CardStatus.REPLACED) {
+                    throw new IllegalArgumentException("This card was already replaced");
                 }
             }
         //    case REFUND -> throw new IllegalArgumentException("Refund requests are added with held payments")

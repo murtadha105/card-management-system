@@ -59,7 +59,7 @@
             </form>
             <form th:action="@{/atm/withdraw}" method="post" class="atm-other">
                 <input type="hidden" name="cardRef" th:value="${selected}">
-                <input type="text" name="amount" placeholder="Other amount" inputmode="decimal" th:disabled="${!unlocked}">
+                <input type="text" name="amount" placeholder="Other amount (whole BHD)" inputmode="numeric" pattern="[0-9]+" title="Enter a whole amount in BHD, for example 450." th:disabled="${!unlocked}">
                 <button type="submit" class="btn-outline" th:disabled="${!unlocked}">Withdraw</button>
             </form>
 

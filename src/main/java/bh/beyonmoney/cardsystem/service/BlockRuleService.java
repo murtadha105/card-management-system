@@ -38,7 +38,7 @@ import java.util.List;
 public class BlockRuleService {
 
     private static final String CARD_BLOCKED = "Your card has been blocked. Please contact customer support.";
-    private static final String CARD_NOT_USABLE = "This card cannot be used. Please contact customer support.";
+    public static final String CARD_NOT_USABLE = "This card cannot be used. Please contact customer support.";
 
     private final CardRepository cardRepository;
     private final PinAttemptRepository pinAttemptRepository;
@@ -64,7 +64,8 @@ public class BlockRuleService {
     /** R1: called when the ATM (or the simulator) reports the result of a PIN attempt. */
     @Transactional
     public PinCheckResult recordPinAttempt(String cardRef, boolean correct) {
-        Card card = cardRepository.findByCardRef(cardRef)
+        // The lock puts attempts on one card in a queue, so attempts sent together cannot each count as the first.
+        Card card = cardRepository.findByCardRefForUpdate(cardRef)
                 .orElseThrow(() -> new IllegalArgumentException("Card not found"));
         RuleSetting rule = ruleSettingRepository.findByRuleCode(RuleCode.R1).orElseThrow();
 
@@ -81,7 +82,7 @@ public class BlockRuleService {
         }
 
         int wrong = (int) pinAttemptRepository.countByCardIdAndCorrectFalseAndAttemptedAtAfter(
-                card.getId(), pinCountStart(card.getId(), now.minusMinutes(rule.getWindowMinutes())));
+                card.getId(), pinCountStart(card, now.minusMinutes(rule.getWindowMinutes())));
 
         // The customer sees no attempt count, so someone guessing the PIN does not know how many tries are left.
         if (!rule.isActive() || wrong < rule.getAttemptLimit()) {
@@ -99,23 +100,20 @@ public class BlockRuleService {
 
     /**
      * Wrong PINs count only in a row: from the latest of the window start, the last correct PIN and the last
-     * block. Attempts on a blocked card are never saved, so anything after the last block came after the unblock.
+     * unblock or unfreeze.
      */
-    private LocalDateTime pinCountStart(UUID cardId, LocalDateTime windowStart) {
-        LocalDateTime start = notBeforeLastBlock(cardId, windowStart);
-        return pinAttemptRepository.findTopByCardIdAndCorrectTrueOrderByAttemptedAtDesc(cardId)
+    private LocalDateTime pinCountStart(Card card, LocalDateTime windowStart) {
+        LocalDateTime start = notBeforeReset(card, windowStart);
+        return pinAttemptRepository.findTopByCardIdAndCorrectTrueOrderByAttemptedAtDesc(card.getId())
                 .map(PinAttempt::getAttemptedAt)
                 .filter(lastCorrect -> lastCorrect.isAfter(start))
                 .orElse(start);
     }
 
-    /** A rule counts nothing from before the card's last block, so an unblocked card starts again. */
-    private LocalDateTime notBeforeLastBlock(UUID cardId, LocalDateTime start) {
-        return blockEventRepository.findByCardIdOrderByBlockedAtDesc(cardId).stream()
-                .findFirst()
-                .map(BlockEvent::getBlockedAt)
-                .filter(lastBlock -> lastBlock.isAfter(start))
-                .orElse(start);
+    /** A rule counts nothing from before an employee last unblocked or unfroze the card. */
+    private LocalDateTime notBeforeReset(Card card, LocalDateTime start) {
+        LocalDateTime resetAt = card.getCountersResetAt();
+        return resetAt != null && resetAt.isAfter(start) ? resetAt : start;
     }
 
     /**
@@ -131,7 +129,7 @@ public class BlockRuleService {
         }
         LocalDateTime now = LocalDateTime.now();
         List<CardTransaction> recent = withdrawalsSince(card,
-                notBeforeLastBlock(card.getId(), now.minusMinutes(r2.getWindowMinutes())));
+                notBeforeReset(card, now.minusMinutes(r2.getWindowMinutes())));
         if (recent.size() < r2.getAttemptLimit()) {
             return null;
         }

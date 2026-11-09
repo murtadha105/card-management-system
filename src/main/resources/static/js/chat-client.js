@@ -52,6 +52,8 @@
     }
 
     function setState(status) {
+        var cancel = document.getElementById('chat-cancel');
+        if (cancel && status !== 'WAITING') { cancel.hidden = true; }
         if (stateLabel) {
             if (status === 'WAITING') {
                 stateLabel.textContent = 'Waiting for an agent';

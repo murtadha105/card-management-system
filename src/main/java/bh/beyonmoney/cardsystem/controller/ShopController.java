@@ -41,9 +41,6 @@ public class ShopController {
         model.addAttribute("cards", cards);
         model.addAttribute("selected", selected);
         model.addAttribute("holdMinutes", shopService.holdMinutes());
-        if (selected != null) {
-            model.addAttribute("held", shopService.heldFor(selected));
-        }
         return "shop";
     }
 
@@ -60,6 +57,10 @@ public class ShopController {
                       RedirectAttributes redirect) {
         redirect.addFlashAttribute(SELECTED_CARD, cardRef);
         try {
+            // Plain numbers only, so a form like 1E+2 is refused and not read as 100.
+            if (!amount.trim().matches("\\d+(\\.\\d+)?")) {
+                throw new NumberFormatException();
+            }
             PurchaseResult result = shopService.pay(cardRef, new BigDecimal(amount.trim()), mode);
             redirect.addFlashAttribute(result.approved() ? "result" : "error", result.message());
         } catch (NumberFormatException e) {

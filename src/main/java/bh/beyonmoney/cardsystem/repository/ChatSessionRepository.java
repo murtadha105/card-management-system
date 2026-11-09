@@ -47,6 +47,13 @@ public interface ChatSessionRepository extends Repository<ChatSession, UUID> {
                @Param("now") LocalDateTime now);
 
     @Modifying
+    @Query("update ChatSession c set c.status = :to, c.endedAt = :now where c.id = :id and c.status = :from")
+    int cancel(@Param("id") UUID id,
+               @Param("from") ChatStatus from,
+               @Param("to") ChatStatus to,
+               @Param("now") LocalDateTime now);
+
+    @Modifying
     @Query("update ChatSession c set c.status = :to, c.agentId = :agentId, c.endedAt = :now "
          + "where c.id = :id and c.status = :from")
     int reject(@Param("id") UUID id,

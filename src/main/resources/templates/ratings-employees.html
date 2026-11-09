@@ -44,7 +44,7 @@
         <div class="card-box rt-table-box">
             <h2>Employee performance</h2>
             <p class="card-sub">Customer feedback on closed chats · compare scores alongside the sample size. Highest average first.</p>
-            <p class="msg msg-ok" th:if="${#lists.isEmpty(r.rows)}">No ratings match these filters.</p>
+            <p class="msg msg-empty" th:if="${#lists.isEmpty(r.rows)}">No ratings match these filters.</p>
             <table class="table" th:unless="${#lists.isEmpty(r.rows)}">
                 <thead>
                 <tr><th>Employee · role</th><th>Avg. rating</th><th>Ratings</th><th>Chats</th><th>CSAT</th><th>1–2 stars</th><th>Vs prev.</th><th>Status</th></tr>

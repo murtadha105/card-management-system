@@ -37,7 +37,7 @@ public class AuditSearchService {
     public static final int LIMIT = 200;
     /** The staff filter value that means "the system": the actions nobody did by hand. */
     public static final UUID SYSTEM = new UUID(0L, 0L);
-    private static final Pattern CARD_REF = Pattern.compile("(?i)CRD-\\d+");
+    private static final Pattern CARD_REF = Pattern.compile("(?i)CRD-[0-9A-Z]+");
     private static final Pattern CUSTOMER_REF = Pattern.compile("\\d{12}");
 
     private final AuditLogRepository auditLog;

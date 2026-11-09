@@ -136,7 +136,7 @@ public class RatingsService {
         Map<UUID, StaffAccount> agents = employees().stream().collect(Collectors.toMap(StaffAccount::getId, a -> a));
         Map<UUID, Long> closedChats = chats.findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(
                         ChatStatus.ENDED, w.from(), w.to()).stream()
-                .filter(c -> c.getAgentId() != null)
+                .filter(c -> c.getAgentId() != null && c.getAcceptedAt() != null)
                 .collect(Collectors.groupingBy(ChatSession::getAgentId, Collectors.counting()));
 
         List<RatingsReport.Row> rows = new ArrayList<>();
@@ -256,7 +256,7 @@ public class RatingsService {
 
     private int endedChats(Window w, UUID employeeId) {
         return (int) chats.findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(ChatStatus.ENDED, w.from(), w.to()).stream()
-                .filter(c -> c.getAgentId() != null && (employeeId == null || employeeId.equals(c.getAgentId()))).count();
+                .filter(c -> c.getAgentId() != null && c.getAcceptedAt() != null && (employeeId == null || employeeId.equals(c.getAgentId()))).count();
     }
 
     private RatingsReport.Row row(String name, String detail, List<Rated> list, List<Rated> before, long chatCount) {

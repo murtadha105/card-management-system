@@ -4,7 +4,6 @@ import static bh.beyonmoney.cardsystem.TestIds.uid;
 
 import bh.beyonmoney.cardsystem.repository.CardRepository;
 import bh.beyonmoney.cardsystem.repository.CardTransactionRepository;
-import bh.beyonmoney.cardsystem.repository.HeldPaymentRepository;
 import bh.beyonmoney.cardsystem.repository.WalletRepository;
 import bh.beyonmoney.cardsystem.staff.Card;
 import bh.beyonmoney.cardsystem.staff.CardStatus;
@@ -69,7 +68,7 @@ class ShopServiceTest {
         when(wallets.charge(any(), any())).thenReturn(1);
         when(settings.intValue("duplicate_payment_seconds", 45)).thenReturn(45);
         when(tx.existsByCardIdAndTxTypeAndMerchantAndAmountAndOccurredAtAfter(any(), any(), anyString(), any(), any())).thenReturn(duplicate);
-        return new ShopService(held, cards, wallets, tx, mock(HeldPaymentRepository.class), settings);
+        return new ShopService(held, cards, wallets, tx, settings);
     }
 
     private static final BigDecimal AMOUNT = new BigDecimal("25.000");
@@ -147,7 +146,7 @@ class ShopServiceTest {
         PurchaseResult r = s.pay("CARD-1", AMOUNT, ShopService.Mode.SUCCESS);
 
         assertFalse(r.approved());
-        assertTrue(r.message().startsWith("Declined: the card is"));
+        assertEquals(BlockRuleService.CARD_NOT_USABLE, r.message());
     }
 
     @Test

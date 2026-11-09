@@ -185,6 +185,18 @@ public class ChatService {
                         chat.getAcceptedAt() == null ? "" : chat.getAcceptedAt().format(format)));
     }
 
+    /** The customer gives up while still waiting. If an agent accepted first, the update finds nothing to change. */
+    @Transactional
+    public boolean cancelWaiting(ChatSession chat) {
+        if (chatRepository.cancel(chat.getId(), ChatStatus.WAITING, ChatStatus.ENDED, LocalDateTime.now()) == 0) {
+            return false;
+        }
+        auditService.log(null, ActorRole.SYSTEM, AuditAction.CHAT_ENDED,
+                "Chat " + chat.getChatNumber() + " cancelled by the customer while waiting",
+                AuditContext.of(chat.getCustomerId(), null, null, chat.getId()));
+        return true;
+    }
+
     @Transactional
     public boolean end(String chatNumber, String agentEmail, String reason) {
         StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();

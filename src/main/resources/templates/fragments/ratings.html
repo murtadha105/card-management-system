@@ -22,7 +22,7 @@
             <span><i class="dot rt-dot-before"></i> Previous period</span>
             <span th:if="${r.trend.showTarget}">Target ≥ 4.5 / 5</span>
         </div>
-        <p class="msg msg-ok" th:if="${r.responses == 0}">No ratings in this period.</p>
+        <p class="msg msg-empty" th:if="${r.responses == 0}">No ratings in this period.</p>
         <svg class="rt-trend" th:unless="${r.responses == 0}" viewBox="0 0 640 190" preserveAspectRatio="xMidYMid meet"
              role="img" aria-label="Average rating per day">
             <g>

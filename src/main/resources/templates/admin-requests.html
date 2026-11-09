@@ -31,7 +31,7 @@
                th:classappend="${tab == 'rejected'} ? 'tab-active'">Rejected</a>
         </div>
 
-        <p class="msg msg-ok" th:if="${#lists.isEmpty(requests)}"
+        <p class="msg msg-empty" th:if="${#lists.isEmpty(requests)}"
            th:text="${tab == 'pending'} ? 'No pending requests.' : 'Nothing here yet.'">No requests.</p>
         <table class="table" th:unless="${#lists.isEmpty(requests)}">
             <thead>
