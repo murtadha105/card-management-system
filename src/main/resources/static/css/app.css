@@ -2819,3 +2819,35 @@ a, button, input, select, textarea, label { touch-action: manipulation; }
 @media (max-width: 1200px) {
     .content .table { display: block; overflow-x: auto; }
 }
+
+/* "Why was it blocked?" shown over the chat */
+.blocked-dialog { width: min(980px, 94vw); max-height: 88vh; overflow: auto; padding: 24px; }
+.blocked-dialog .blocked-close { float: right; }
+.blocked-dialog .page-head { margin-top: 0; }
+
+/* Rules & limits: the two rule rows line up in the same columns */
+@media (min-width: 1000px) {
+    .inline-form:has(input[name="windowMinutes"]) {
+        display: grid;
+        grid-template-columns: 80px 230px 190px auto;
+        align-items: center;
+        column-gap: 20px;
+    }
+    .inline-form:has(input[name="windowMinutes"]) label { justify-content: space-between; }
+    .inline-form:has(input[name="windowMinutes"]) .btn-light { justify-self: start; }
+}
+
+/* ===== Chat transactions table (10 Nov) ===== */
+.tx-table td { vertical-align: top; }
+.tx-table td:nth-child(1),
+.tx-table td:nth-child(3),
+.tx-table td:nth-child(4) { white-space: nowrap; }
+.tx-table td:nth-child(4) { text-align: right; }
+.tx-table th:nth-child(4) { text-align: right; }
+.tx-table td:nth-child(5) { min-width: 260px; }
+.tx-table small.mono { display: inline-block; margin-top: 2px; color: var(--muted, #64748b); word-break: break-all; }
+.tx-table .tx-note {
+  margin: 8px 0 0; padding: 8px 10px; font-size: 13px; line-height: 1.45;
+  background: #fff8e6; border-left: 3px solid #f59e0b; border-radius: 6px; color: #5b4300;
+}
+.tx-table .refund-open { margin-top: 10px; }

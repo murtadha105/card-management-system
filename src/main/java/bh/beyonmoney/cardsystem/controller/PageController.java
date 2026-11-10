@@ -65,6 +65,12 @@ public class PageController {
         return "login";
     }
 
+    /** The site address on its own: signed-in staff go to their home page, everyone else to the sign-in page. */
+    @GetMapping("/")
+    public String root() {
+        return "redirect:/home";
+    }
+
     @GetMapping("/home")
     public String home(Authentication authentication) {
         for (GrantedAuthority a : authentication.getAuthorities()) {

@@ -13,7 +13,9 @@
     </div>
 
     <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
-    <p class="msg msg-ok" th:if="${result}" th:text="${result}">Done</p>
+    <!-- Only a payment that reached the merchant is green; a held payment is shown red. -->
+    <p th:if="${result}" th:text="${result}"
+       th:class="${#strings.contains(result, 'has not received')} ? 'msg msg-error' : 'msg msg-ok'">Done</p>
 
     <div class="atm-grid atm-grid-single">
         <div class="card-box">
@@ -31,7 +33,7 @@
             <form th:action="@{/shop/pay}" method="post">
                 <input type="hidden" name="cardRef" th:value="${selected}">
                 <div class="atm-other">
-                    <input type="text" name="amount" value="0.000" inputmode="decimal" aria-label="Amount in BHD">
+                    <input type="text" name="amount" placeholder="0.000" required inputmode="decimal" autocomplete="off" aria-label="Amount in BHD" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{3}).+/, '$1')">
                 </div>
                 <p class="card-sub">Amount in BHD: at least 0.100, up to 3 decimal places.</p>
                 <div class="atm-buttons">

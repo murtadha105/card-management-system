@@ -161,7 +161,7 @@ public class RequestService {
             saved = requestRepository.saveAndFlush(CardRequest.forRefund(
                     card.getId(), chat.getCustomerId(), chat.getId(), cleanReason, agent.getId(), held.getId()));
         } catch (DataIntegrityViolationException e) {
-            throw new IllegalArgumentException("There is already an open refund request for this card");
+            throw new IllegalArgumentException("There is already an open refund request for this payment");
         }
 
         history.record(saved.getId(), null, RequestStatus.PENDING, agent.getId(),

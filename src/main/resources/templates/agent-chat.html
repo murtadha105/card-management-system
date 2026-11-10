@@ -241,7 +241,7 @@
                             </form>
 
                             <p class="msg msg-empty" th:if="${#lists.isEmpty(card.transactions)}">No transactions.</p>
-                            <table class="table" th:unless="${#lists.isEmpty(card.transactions)}">
+                            <table class="table tx-table" th:unless="${#lists.isEmpty(card.transactions)}">
                                 <thead>
                                 <tr><th scope="col">Time</th><th scope="col">Merchant / Terminal</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Result</th></tr>
                                 </thead>
@@ -255,10 +255,10 @@
                                     <td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(tx.type, '_', ' ')))}">PURCHASE</td>
                                     <td class="mono" th:text="${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 3, 'POINT')}">0.000</td>
                                     <td>
-                                        <span class="badge" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(tx.status, '_', ' ')))}"
+                                        <span class="badge badge-info" th:if="${tx.note == 'A refund request is open.'}">Refund requested</span>
+                                        <span class="badge" th:unless="${tx.note == 'A refund request is open.'}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(tx.status, '_', ' ')))}"
                                               th:classappend="${tx.status == 'SUCCESSFUL' or tx.status == 'RELEASED'} ? 'badge-ok' : (${tx.status == 'HOLD' or tx.status == 'NEEDS_REVIEW'} ? 'badge-warn' : (${tx.status == 'REFUNDED'} ? 'badge-info' : 'badge-locked'))">SUCCESSFUL</span>
-                                        <br th:if="${tx.note != ''}"><small th:if="${tx.note != ''}" th:text="${tx.note}">Note</small>
-                                        <br th:if="${tx.refundable and chat.status == 'ACTIVE'}">
+                                        <p class="tx-note" th:if="${tx.note != ''}" th:text="${tx.note}">Note</p>
                                         <button type="button" class="btn-outline refund-open"
                                                 th:if="${tx.refundable and chat.status == 'ACTIVE'}"
                                                 th:attr="data-ref=${tx.reference},data-amount=${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 3, 'POINT')}">Request refund</button>
@@ -523,6 +523,54 @@
             }
         }
         show(workspace.getAttribute('data-start') || 'details');
+    })();
+</script>
+<dialog id="blocked-dialog" class="decision-dialog blocked-dialog" aria-label="Why the card was blocked">
+    <button type="button" class="btn-outline blocked-close" id="blocked-close">Close</button>
+    <div id="blocked-body"></div>
+</dialog>
+<script>
+    (function () {
+        // "Why was it blocked?" opens over the chat, so the agent never leaves the conversation.
+        var dialog = document.getElementById('blocked-dialog');
+        var body = document.getElementById('blocked-body');
+        var currentCard = null;
+        document.getElementById('blocked-close').addEventListener('click', function () { dialog.close(); });
+        dialog.addEventListener('click', function (event) { if (event.target === dialog) { dialog.close(); } });
+        document.addEventListener('click', function (event) {
+            // A "Create ... request" button inside the pop-up fills the request form here instead of reloading.
+            var action = event.target.closest('#blocked-body a[href*="tab=requests"]');
+            if (action) {
+                event.preventDefault();
+                dialog.close();
+                var tab = document.querySelector('.ws-tab[data-tab="requests"]');
+                if (tab) { tab.click(); }
+                var card = document.getElementById('request-card');
+                var type = document.getElementById('request-type');
+                if (card && currentCard) { card.value = currentCard; card.dispatchEvent(new Event('change')); }
+                if (type) {
+                    type.value = /close/i.test(action.textContent) ? 'CLOSE_REPLACE' : 'UNBLOCK';
+                    type.dispatchEvent(new Event('change'));
+                }
+                var reason = document.querySelector('.request-form textarea');
+                if (reason) { reason.focus(); }
+                return;
+            }
+            var link = event.target.closest('a[href$="/blocked"]');
+            if (!link) { return; }
+            var found = link.getAttribute('href').match(/cards\/([^/]+)\/blocked/);
+            currentCard = found ? found[1] : null;
+            event.preventDefault();
+            fetch(link.href, { credentials: 'same-origin' })
+                .then(function (response) { return response.ok ? response.text() : Promise.reject(); })
+                .then(function (html) {
+                    var main = new DOMParser().parseFromString(html, 'text/html').querySelector('main');
+                    if (!main) { return Promise.reject(); }
+                    body.innerHTML = main.innerHTML;
+                    dialog.showModal();
+                })
+                .catch(function () { window.location.href = link.href; });
+        });
     })();
 </script>
 </body>
