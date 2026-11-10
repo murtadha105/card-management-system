@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: sidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Administration</p>
@@ -25,10 +25,10 @@
         <table class="table">
             <thead>
             <tr>
-                <th>Account</th>
-                <th>Role</th>
-                <th>Last activity</th>
-                <th></th>
+                <th scope="col">Account</th>
+                <th scope="col">Role</th>
+                <th scope="col">Last activity</th>
+                <th scope="col"></th>
             </tr>
             </thead>
             <tbody>

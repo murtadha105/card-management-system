@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: sidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Administration</p>
@@ -15,16 +15,16 @@
             </div>
         </div>
 
-        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
         <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
 
         <h2 class="section-title">Blocking rules</h2>
         <table class="table">
             <thead>
             <tr>
-                <th>Rule</th>
-                <th>What it watches</th>
-                <th>Settings</th>
+                <th scope="col">Rule</th>
+                <th scope="col">What it watches</th>
+                <th scope="col">Settings</th>
             </tr>
             </thead>
             <tbody>
@@ -60,9 +60,9 @@
         <table class="table">
             <thead>
             <tr>
-                <th>Setting</th>
-                <th>Description</th>
-                <th>Value</th>
+                <th scope="col">Setting</th>
+                <th scope="col">Description</th>
+                <th scope="col">Value</th>
             </tr>
             </thead>
             <tbody>

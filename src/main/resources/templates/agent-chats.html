@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: agentSidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Customer support / Customer chats</p>
@@ -18,7 +18,7 @@
             </div>
         </div>
 
-        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
 
         <div class="ws-tabs" id="chats-switch">
             <button type="button" class="ws-tab ws-tab-active" data-view="waiting">

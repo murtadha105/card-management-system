@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Operations / Ratings by topic</p>
@@ -49,7 +49,7 @@
             <p class="msg msg-empty" th:if="${#lists.isEmpty(r.rows)}">No ratings match these filters.</p>
             <table class="table" th:unless="${#lists.isEmpty(r.rows)}">
                 <thead>
-                <tr><th>Topic</th><th>Avg. rating</th><th>Responses</th><th>CSAT</th><th>1–2 stars</th><th>Vs prev.</th><th>Status</th></tr>
+                <tr><th scope="col">Topic</th><th scope="col">Avg. rating</th><th scope="col">Responses</th><th scope="col">CSAT</th><th scope="col">1–2 stars</th><th scope="col">Vs prev.</th><th scope="col">Status</th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="row : ${r.rows}">
@@ -62,7 +62,7 @@
                     <td th:text="${row.csat}">80%</td>
                     <td th:text="${row.low}" th:classappend="${row.low > 0} ? 'rt-amber'">3</td>
                     <td th:text="${row.change}" th:classappend="${row.changeTone == 'up'} ? 'ops-good' : (${row.changeTone == 'down'} ? 'ops-bad')">−0.1</td>
-                    <td><span class="badge" th:classappend="${row.needsReview} ? 'badge-locked' : 'badge-ok'" th:text="${row.status}">Needs review</span></td>
+                    <td><span class="badge" th:classappend="${row.lowSample} ? 'badge-disabled' : (${row.needsReview} ? 'badge-warn' : 'badge-ok')" th:text="${row.lowSample} ? 'Not enough data' : ${row.status}">Needs review</span></td>
                 </tr>
                 </tbody>
             </table>

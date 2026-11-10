@@ -12,7 +12,7 @@
         <span class="atm-badge">UAT · test data</span>
     </div>
 
-    <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+    <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
     <p class="msg msg-ok" th:if="${result}" th:text="${result}">Done</p>
 
     <div class="atm-grid atm-grid-single">

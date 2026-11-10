@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -61,6 +62,12 @@ public class BlockRuleService {
         this.auditService = auditService;
     }
 
+    /** Only an active card inside its expiry date can be used. */
+    public static boolean cannotBeUsed(Card card) {
+        return card.getStatus() != CardStatus.ACTIVE
+                || (card.getExpiryDate() != null && card.getExpiryDate().isBefore(LocalDate.now()));
+    }
+
     /** R1: called when the ATM (or the simulator) reports the result of a PIN attempt. */
     @Transactional
     public PinCheckResult recordPinAttempt(String cardRef, boolean correct) {
@@ -70,7 +77,7 @@ public class BlockRuleService {
         RuleSetting rule = ruleSettingRepository.findByRuleCode(RuleCode.R1).orElseThrow();
 
         // A card that is not active cannot be used anyway, so the attempt is not counted.
-        if (card.getStatus() != CardStatus.ACTIVE) {
+        if (cannotBeUsed(card)) {
             return new PinCheckResult(false, 0, rule.getAttemptLimit(), false, CARD_NOT_USABLE);
         }
 

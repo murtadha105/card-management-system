@@ -6,11 +6,11 @@
 
     <aside th:replace="~{fragments/layout :: sidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <p class="breadcrumb">Staff accounts / New account</p>
         <h1>Create staff account</h1>
         <p class="page-sub">Each account has exactly one role. The employee sets the password from an emailed link; you never see it.</p>
-        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
         <div class="two-col">
 
             <form class="card-box" th:action="@{/admin/staff}" method="post">

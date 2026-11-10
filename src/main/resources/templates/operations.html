@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Operations</p>
@@ -56,7 +56,7 @@
                     <span><i class="dot dot-held"></i> Held payment <b th:text="${d.totalHeld}">0</b></span>
                     <span><i class="dot dot-lost"></i> Lost / stolen <b th:text="${d.totalLost}">0</b></span>
                 </div>
-                <div class="ops-plot" th:classappend="${d.compactChart} ? 'ops-compact'">
+                <div class="ops-plot" th:classappend="${d.compactChart} ? 'ops-compact'" th:attr="data-max=${d.axisMax}">
                     <div class="ops-axis">
                         <span th:text="${d.axisMax}">4</span>
                         <span th:text="${d.axisMax / 2}">2</span>
@@ -65,7 +65,7 @@
                     <div class="ops-area">
                         <div class="ops-lines"><i></i><i></i><i></i></div>
                         <div class="ops-cols">
-                            <div class="ops-col" th:each="b : ${d.days}" th:classappend="${b.today} ? 'ops-today'"
+                            <div class="ops-col" th:each="b : ${d.days}" th:classappend="${b.today} ? 'ops-today'" th:attr="data-auto=${b.autoBlocked},data-held=${b.heldPayment},data-lost=${b.lostStolen}"
                                  th:title="${b.date + ': ' + b.total + (b.total == 1 ? ' case' : ' cases') + ' (Auto-blocked ' + b.autoBlocked + ', Held payment ' + b.heldPayment + ', Lost / stolen ' + b.lostStolen + ')'}">
                                 <div class="ops-bar">
                                     <div class="seg seg-lost" th:if="${b.lostStolen > 0}" th:style="'height:' + (${b.lostStolen} * 100.0 / ${d.axisMax}) + '%'"></div>
@@ -97,8 +97,8 @@
         <table class="table ops-table">
             <thead>
             <tr>
-                <th>Department</th><th>Open</th><th>Resolved</th><th>Rejected</th>
-                <th>Avg. response</th><th>Avg. resolution</th><th>Overdue</th>
+                <th scope="col">Department</th><th scope="col">Open</th><th scope="col">Resolved</th><th scope="col">Rejected</th>
+                <th scope="col">Avg. response</th><th scope="col">Avg. resolution</th><th scope="col">Overdue</th>
             </tr>
             </thead>
             <tbody>
@@ -117,8 +117,8 @@
         <table class="table ops-table">
             <thead>
             <tr>
-                <th>Problem type</th><th>Open</th><th>Resolved</th><th>Rejected</th>
-                <th>Avg. response</th><th>Avg. resolution</th><th>Overdue</th>
+                <th scope="col">Problem type</th><th scope="col">Open</th><th scope="col">Resolved</th><th scope="col">Rejected</th>
+                <th scope="col">Avg. response</th><th scope="col">Avg. resolution</th><th scope="col">Overdue</th>
             </tr>
             </thead>
             <tbody>
@@ -141,5 +141,6 @@
     </main>
 
 </div>
+<script th:src="@{/js/ops-chart.js}"></script>
 </body>
 </html>

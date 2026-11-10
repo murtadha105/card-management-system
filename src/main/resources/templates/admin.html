@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: sidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Administration</p>
@@ -16,17 +16,23 @@
             <a class="btn-primary" th:href="@{/admin/staff/new}">Add staff member</a>
         </div>
 
-        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
         <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
+
+        <div class="table-search">
+            <input type="search" data-table-search placeholder="Search by name, email or role" aria-label="Search staff accounts">
+            <select data-table-filter="3" data-all-label="All statuses" aria-label="Filter by status"></select>
+            <p class="card-sub" data-table-search-none hidden>No matching staff accounts.</p>
+        </div>
 
         <table class="table">
             <thead>
             <tr>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Email</th>
-                <th>Status</th>
-                <th></th>
+                <th scope="col">Name</th>
+                <th scope="col">Role</th>
+                <th scope="col">Email</th>
+                <th scope="col">Status</th>
+                <th scope="col"></th>
             </tr>
             </thead>
             <tbody>
@@ -37,7 +43,7 @@
                 <td>
                     <span class="badge"
                           th:classappend="${s.status.name() == 'ACTIVE'} ? 'badge-active' : (${s.status.name() == 'LOCKED'} ? 'badge-locked' : 'badge-disabled')"
-                          th:text="${s.status}">Status</span>
+                          th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(s.status, '_', ' ')))}">Status</span>
                 </td>
                 <td><div class="row-actions">
                     <form th:if="${s.status.name() == 'LOCKED'}"
@@ -124,5 +130,34 @@
     </main>
 
 </div>
+<dialog id="disable-dialog" class="decision-dialog">
+    <h3>Disable this account?</h3>
+    <p class="card-sub"><strong id="disable-name">This employee</strong> will no longer be able to sign in. You can enable the account again later.</p>
+    <div class="dialog-actions">
+        <button type="button" class="btn-outline" id="disable-cancel">Cancel</button>
+        <button type="button" class="btn-primary-btn" id="disable-confirm">Disable account</button>
+    </div>
+</dialog>
+<script>
+    (function () {
+        var dialog = document.getElementById('disable-dialog');
+        var pending = null;
+        document.querySelectorAll('form[action$="/disable"]').forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                pending = form;
+                document.getElementById('disable-name').textContent = form.closest('tr').cells[0].textContent.trim();
+                dialog.showModal();
+            });
+        });
+        document.getElementById('disable-cancel').addEventListener('click', function () { dialog.close(); });
+        dialog.addEventListener('click', function (event) { if (event.target === dialog) { dialog.close(); } });
+        document.getElementById('disable-confirm').addEventListener('click', function () {
+            dialog.close();
+            if (pending) { pending.submit(); }
+        });
+    })();
+</script>
+<script th:src="@{/js/audit-search.js}"></script>
 </body>
 </html>

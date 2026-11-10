@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: agentSidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">
@@ -195,7 +195,7 @@
                     </p>
 
                     <p class="msg msg-ok" th:if="${cardOk}" th:text="${cardOk}">Done</p>
-                    <p class="msg msg-error" th:if="${cardError}" th:text="${cardError}">Error</p>
+                    <p role="alert" class="msg msg-error" th:if="${cardError}" th:text="${cardError}">Error</p>
 
                     <div th:if="${customer != null}">
                         <h2 th:text="${customer.fullName}">Customer name</h2>
@@ -211,9 +211,9 @@
                             <div class="ws-card-head">
                                 <span>
                                     <strong class="mono" th:text="${card.maskedNumber}">•••• 1001</strong>
-                                    <small><span th:text="${card.type}">PHYSICAL</span> · exp <span th:text="${card.expiry}">09/28</span></small>
+                                    <small><span th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(card.type, '_', ' ')))}">PHYSICAL</span> · exp <span th:text="${card.expiry}">09/28</span></small>
                                 </span>
-                                <span class="badge" th:text="${card.status}"
+                                <span class="badge" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(card.status, '_', ' ')))}"
                                       th:classappend="${card.status == 'ACTIVE'} ? 'badge-ok' : (${card.status == 'FROZEN'} ? 'badge-warn' : (${card.status == 'CLOSED' or card.status == 'REPLACED'} ? 'badge-disabled' : 'badge-locked'))">ACTIVE</span>
                             </div>
                             <p class="card-sub">
@@ -243,7 +243,7 @@
                             <p class="msg msg-empty" th:if="${#lists.isEmpty(card.transactions)}">No transactions.</p>
                             <table class="table" th:unless="${#lists.isEmpty(card.transactions)}">
                                 <thead>
-                                <tr><th>Time</th><th>Merchant / Terminal</th><th>Type</th><th>Amount</th><th>Result</th></tr>
+                                <tr><th scope="col">Time</th><th scope="col">Merchant / Terminal</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Result</th></tr>
                                 </thead>
                                 <tbody>
                                 <tr th:each="tx : ${card.transactions}">
@@ -252,10 +252,10 @@
                                         <span th:text="${tx.merchantOrTerminal}">Merchant</span><br>
                                         <small class="mono" th:text="${tx.reference}">TXN-00000000</small>
                                     </td>
-                                    <td th:text="${tx.type}">PURCHASE</td>
+                                    <td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(tx.type, '_', ' ')))}">PURCHASE</td>
                                     <td class="mono" th:text="${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 3, 'POINT')}">0.000</td>
                                     <td>
-                                        <span class="badge" th:text="${tx.status}"
+                                        <span class="badge" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(tx.status, '_', ' ')))}"
                                               th:classappend="${tx.status == 'SUCCESSFUL' or tx.status == 'RELEASED'} ? 'badge-ok' : (${tx.status == 'HOLD' or tx.status == 'NEEDS_REVIEW'} ? 'badge-warn' : (${tx.status == 'REFUNDED'} ? 'badge-info' : 'badge-locked'))">SUCCESSFUL</span>
                                         <br th:if="${tx.note != ''}"><small th:if="${tx.note != ''}" th:text="${tx.note}">Note</small>
                                         <br th:if="${tx.refundable and chat.status == 'ACTIVE'}">
@@ -274,7 +274,7 @@
                     <h2>Requests</h2>
 
                     <p class="msg msg-ok" th:if="${requestOk}" th:text="${requestOk}">Request sent</p>
-                    <p class="msg msg-error" th:if="${requestError}" th:text="${requestError}">Error</p>
+                    <p role="alert" class="msg msg-error" th:if="${requestError}" th:text="${requestError}">Error</p>
 
                     <p class="msg msg-empty" th:unless="${chat.recordFound and verified}">
                         Requests can be created after the customer is verified.
@@ -288,7 +288,7 @@
                         <p class="msg msg-empty" th:if="${#lists.isEmpty(requests)}">This customer has no requests yet.</p>
                         <table class="table request-table" th:unless="${#lists.isEmpty(requests)}">
                             <thead>
-                            <tr><th>Request</th><th>Card</th><th>Team</th><th>Status</th></tr>
+                            <tr><th scope="col">Request</th><th scope="col">Card</th><th scope="col">Team</th><th scope="col">Status</th></tr>
                             </thead>
                             <tbody>
                             <tr th:each="r : ${requests}">
@@ -302,7 +302,7 @@
                                 <td class="mono" th:text="${r.cardMasked}">•••• 1001</td>
                                 <td th:text="${r.team == 'FRAUD_MANAGER' ? 'Fraud team' : 'Cards team'}">Cards team</td>
                                 <td>
-                                    <span class="badge" th:text="${r.status}"
+                                    <span class="badge" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(r.status, '_', ' ')))}"
                                           th:classappend="${r.status == 'EXECUTED'} ? 'badge-ok' : (${r.status == 'REJECTED'} ? 'badge-locked' : (${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'))">PENDING</span>
                                 </td>
                             </tr>
@@ -334,7 +334,7 @@
 
                         <label for="request-card">Card
                             <select id="request-card" name="cardRef" required>
-                                <option th:each="card : ${customer.cards}" th:value="${card.cardRef}"
+                                <option th:each="card : ${customer.cards}" th:value="${card.cardRef}" th:attr="data-status=${card.status}"
                                         th:text="${card.maskedNumber + ' · ' + card.type + ' · ' + card.status}">•••• 1001</option>
                             </select>
                         </label>
@@ -505,6 +505,22 @@
             };
             requestType.addEventListener('change', syncCategory);
             syncCategory();
+            // A card that is already closed can only be replaced.
+            var requestCard = document.getElementById('request-card');
+            if (requestCard) {
+                var unblock = requestType.querySelector('option[value="UNBLOCK"]');
+                var replace = requestType.querySelector('option[value="CLOSE_REPLACE"]');
+                var syncType = function () {
+                    var chosen = requestCard.options[requestCard.selectedIndex];
+                    var closed = chosen && chosen.getAttribute('data-status') === 'CLOSED';
+                    unblock.disabled = closed;
+                    replace.textContent = closed ? 'Replace card' : 'Close and replace (lost or stolen card)';
+                    if (closed) { requestType.value = 'CLOSE_REPLACE'; }
+                    syncCategory();
+                };
+                requestCard.addEventListener('change', syncType);
+                syncType();
+            }
         }
         show(workspace.getAttribute('data-start') || 'details');
     })();

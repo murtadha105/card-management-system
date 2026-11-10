@@ -25,11 +25,17 @@
         <div class="chat-messages" id="messages"
              th:attr="data-chat-number=${chat.chatNumber}, data-role='CUSTOMER', data-ws='/chat/ws/'">
             <div class="chat-empty" id="chat-empty">
-                <h2>Please wait for a support agent</h2>
-                <p>
-                    Your chat number is <span th:text="${chat.chatNumber}">CHT-0000000000</span>.
-                    You can write your message now. An agent will join shortly.
-                </p>
+                <th:block th:unless="${chat.status.name() == 'ENDED'}">
+                    <h2>Please wait for a support agent</h2>
+                    <p>
+                        Your chat number is <span th:text="${chat.chatNumber}">CHT-0000000000</span>.
+                        You can write your message now. An agent will join shortly.
+                    </p>
+                </th:block>
+                <th:block th:if="${chat.status.name() == 'ENDED'}">
+                    <h2>This chat has ended</h2>
+                    <p>You can start a new chat at any time.</p>
+                </th:block>
             </div>
         </div>
 

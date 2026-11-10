@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: sidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb"><a th:href="@{/admin/audit}">Audit log</a> / <span th:text="${heading}">Name</span></p>
@@ -27,12 +27,12 @@
         <table class="table" th:unless="${#lists.isEmpty(entries)}">
             <thead>
             <tr>
-                <th>Time</th>
-                <th>Who</th>
-                <th>Action</th>
-                <th>Details</th>
-                <th>IP address</th>
-                <th>Device</th>
+                <th scope="col">Time</th>
+                <th scope="col">Who</th>
+                <th scope="col">Action</th>
+                <th scope="col">Details</th>
+                <th scope="col">IP address</th>
+                <th scope="col">Device</th>
             </tr>
             </thead>
             <tbody>

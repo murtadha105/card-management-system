@@ -63,6 +63,11 @@ public class ShopService {
             throw new IllegalArgumentException(INVALID_AMOUNT);
         }
 
+        // The card comes first, so a blocked card is never told to wait and try again.
+        if (BlockRuleService.cannotBeUsed(card)) {
+            return new PurchaseResult(false, BlockRuleService.CARD_NOT_USABLE, wallet.getBalance());
+        }
+
         // The same payment again inside the window is most likely a double click, so it is refused.
         int waitSeconds = settingsService.intValue("duplicate_payment_seconds", 45);
         LocalDateTime since = LocalDateTime.now().minusSeconds(waitSeconds);
@@ -70,10 +75,6 @@ public class ShopService {
                 card.getId(), TxType.PURCHASE, MERCHANT, amount, since)) {
             return new PurchaseResult(false, "This looks like a duplicate payment, so it was not taken. "
                     + "If you want to pay again, wait " + waitSeconds + " seconds.", wallet.getBalance());
-        }
-
-        if (card.getStatus() != CardStatus.ACTIVE) {
-            return new PurchaseResult(false, BlockRuleService.CARD_NOT_USABLE, wallet.getBalance());
         }
 
         // Every button is checked, because a stuck payment also takes the money from the wallet.

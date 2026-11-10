@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Operations / Audit log</p>
@@ -30,9 +30,9 @@
             <table class="table">
                 <thead>
                 <tr>
-                    <th>Account</th>
-                    <th>Last activity</th>
-                    <th></th>
+                    <th scope="col">Account</th>
+                    <th scope="col">Last activity</th>
+                    <th scope="col"></th>
                 </tr>
                 </thead>
                 <tbody>
@@ -50,7 +50,7 @@
             <h2 class="section-title">System</h2>
             <table class="table">
                 <thead>
-                <tr><th>Account</th><th>Last activity</th><th></th></tr>
+                <tr><th scope="col">Account</th><th scope="col">Last activity</th><th scope="col"></th></tr>
                 </thead>
                 <tbody>
                 <tr>

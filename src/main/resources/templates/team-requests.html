@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: teamSidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb" th:text="${teamLabel}">Cards team</p>
@@ -19,7 +19,7 @@
         </div>
 
         <p class="msg msg-ok" th:if="${ok}" th:text="${ok}">Done</p>
-        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
 
         <p class="msg msg-ok" id="team-new" hidden></p>
 
@@ -42,10 +42,10 @@
         <table class="table" th:unless="${#lists.isEmpty(rows)}">
             <thead>
             <tr>
-                <th>Request</th>
-                <th>Customer · card</th>
-                <th>Status</th>
-                <th>Action</th>
+                <th scope="col">Request</th>
+                <th scope="col">Customer · card</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
             </tr>
             </thead>
             <tbody>
@@ -63,7 +63,7 @@
                           th:classappend="${r.cardStatus == 'ACTIVE'} ? 'badge-ok' : (${r.cardStatus == 'FROZEN'} ? 'badge-warn' : 'badge-locked')">BLOCKED_PIN</span>
                 </td>
                 <td>
-                    <span class="badge" th:text="${r.status}"
+                    <span class="badge" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(r.status, '_', ' ')))}"
                           th:classappend="${r.status == 'EXECUTED'} ? 'badge-ok' : (${r.status == 'REJECTED'} ? 'badge-locked' : (${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'))">PENDING</span>
                     <br th:if="${r.decision != '' and r.status == 'REJECTED'}">
                     <small th:if="${r.decision != '' and r.status == 'REJECTED'}" th:text="${'Reason: ' + r.decision}">Reason</small>

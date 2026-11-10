@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: agentSidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Customer support / My requests</p>
@@ -28,12 +28,12 @@
         <table class="table" th:unless="${#lists.isEmpty(rows)}">
             <thead>
             <tr>
-                <th>Request</th>
-                <th>Type</th>
-                <th>Customer · card</th>
-                <th>Routed to</th>
-                <th>Created</th>
-                <th>Status</th>
+                <th scope="col">Request</th>
+                <th scope="col">Type</th>
+                <th scope="col">Customer · card</th>
+                <th scope="col">Routed to</th>
+                <th scope="col">Created</th>
+                <th scope="col">Status</th>
             </tr>
             </thead>
             <tbody>
@@ -47,7 +47,7 @@
                 <td th:text="${r.team == 'FRAUD_MANAGER' ? 'Fraud team manager' : 'Cards team'}">Cards team</td>
                 <td th:text="${r.createdAt}">29 Oct 11:00</td>
                 <td>
-                    <span class="badge" th:text="${r.status}"
+                    <span class="badge" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(r.status, '_', ' ')))}"
                           th:classappend="${r.status == 'EXECUTED'} ? 'badge-ok' : (${r.status == 'REJECTED'} ? 'badge-locked' : (${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'))">PENDING</span>
                 </td>
             </tr>

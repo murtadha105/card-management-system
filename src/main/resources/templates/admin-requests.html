@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: sidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Administration</p>
@@ -15,7 +15,7 @@
             </div>
         </div>
 
-        <p class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
+        <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
         <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
 
         <div class="tabs">
@@ -36,22 +36,22 @@
         <table class="table" th:unless="${#lists.isEmpty(requests)}">
             <thead>
             <tr th:if="${tab == 'pending'}">
-                <th>Staff member</th>
-                <th>Request</th>
-                <th>System check</th>
-                <th>Note from staff</th>
-                <th>Requested</th>
-                <th>Decision</th>
+                <th scope="col">Staff member</th>
+                <th scope="col">Request</th>
+                <th scope="col">System check</th>
+                <th scope="col">Note from staff</th>
+                <th scope="col">Requested</th>
+                <th scope="col">Decision</th>
             </tr>
             <tr th:unless="${tab == 'pending'}">
-                <th>Staff member</th>
-                <th>Request</th>
-                <th>Note from staff</th>
-                <th>Requested</th>
-                <th>Result</th>
-                <th>Decided by</th>
-                <th>Decided at</th>
-                <th>Admin note</th>
+                <th scope="col">Staff member</th>
+                <th scope="col">Request</th>
+                <th scope="col">Note from staff</th>
+                <th scope="col">Requested</th>
+                <th scope="col">Result</th>
+                <th scope="col">Decided by</th>
+                <th scope="col">Decided at</th>
+                <th scope="col">Admin note</th>
             </tr>
             </thead>
             <tbody>

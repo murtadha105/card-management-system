@@ -95,7 +95,7 @@ public class RequestStatusService {
                 status != RequestStatus.PENDING,
                 finished,
                 status == RequestStatus.REJECTED ? "Not approved" : "Completed",
-                CustomerRequestTexts.message(r.getRequestType(), status),
+                CustomerRequestTexts.message(r.getRequestType(), status, r.getDecisionReason()),
                 finished && r.getDecidedAt() != null ? r.getDecidedAt().format(when) : "");
     }
 

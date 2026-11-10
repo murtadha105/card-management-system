@@ -20,7 +20,7 @@
                     <strong th:text="${r.title}">Refund of a payment</strong>
                     <small th:text="${r.requestNo + (r.card != '' ? ' · card ' + r.card : '') + ' · sent ' + r.sentAt}">REQ-0000000000 · card •••• 4867 · sent 02 Nov 13:04</small>
                 </div>
-                <span class="cs-tag" th:classappend="'cs-tag-' + ${r.tone}" th:text="${r.status}">In review</span>
+                <span class="cs-tag" th:classappend="'cs-tag-' + ${r.tone}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(r.status, '_', ' ')))}">In review</span>
             </div>
             <div class="cs-steps">
                 <div th:classappend="${r.received} ? 'cs-done'">Received</div>

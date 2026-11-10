@@ -58,7 +58,7 @@ public class RequestNoticeService {
         if (chat == null || chat.getStatus() != ChatStatus.ACTIVE) {
             return false;
         }
-        String text = CustomerRequestTexts.chatNotice(request.getRequestNo(), request.getRequestType(), request.getStatus());
+        String text = CustomerRequestTexts.chatNotice(request.getRequestNo(), request.getRequestType(), request.getStatus(), request.getDecisionReason());
         return messages.post(chat.getChatNumber(), MessageSender.SYSTEM, null, text)
                 .map(message -> {
                     hub.broadcastMessage(chat.getChatNumber(), message);

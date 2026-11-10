@@ -63,7 +63,7 @@ public class HeldPaymentService {
         if (cleanMerchant.isEmpty() || cleanMerchant.length() > 100) {
             throw new IllegalArgumentException("Enter the merchant name (up to 100 characters)");
         }
-        if (card.getStatus() != CardStatus.ACTIVE) {
+        if (BlockRuleService.cannotBeUsed(card)) {
             return new PurchaseResult(false, BlockRuleService.CARD_NOT_USABLE, wallet.getBalance());
         }
         // The balance check and the debit are one atomic update, like the ATM.

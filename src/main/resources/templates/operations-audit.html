@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: opsSidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb"><a th:href="@{/operations/audit}">Audit log</a> / Search</p>
@@ -58,12 +58,12 @@
         <table class="table audit-table">
             <thead>
             <tr>
-                <th>Time</th>
-                <th>Staff · role</th>
-                <th>Action</th>
-                <th>Customer · card</th>
-                <th>Details</th>
-                <th>Device · IP</th>
+                <th scope="col">Time</th>
+                <th scope="col">Staff · role</th>
+                <th scope="col">Action</th>
+                <th scope="col">Customer · card</th>
+                <th scope="col">Details</th>
+                <th scope="col">Device · IP</th>
             </tr>
             </thead>
             <tbody>

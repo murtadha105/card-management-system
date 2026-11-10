@@ -7,11 +7,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script defer th:src="@{/js/password-toggle.js}"></script>
 </head>
 <body>
 
 <aside th:fragment="sidebar" class="sidebar">
-    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
+    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money" width="62" height="40">
+    <a class="skip-link" href="#main">Skip to main content</a>
     <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <script th:src="@{/js/sidebar-toggle.js}"></script>
     <p class="sidebar-section">Administration</p>
@@ -32,13 +34,14 @@
             <span class="user-role">Signed in</span>
         </div>
         <form th:action="@{/logout}" method="post">
-            <button type="submit" class="logout-btn" title="Log out">⎋</button>
+            <button type="submit" class="logout-btn" title="Log out" aria-label="Log out">⎋</button>
         </form>
     </div>
 </aside>
 
 <aside th:fragment="teamSidebar" class="sidebar">
-    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
+    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money" width="62" height="40">
+    <a class="skip-link" href="#main">Skip to main content</a>
     <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <script th:src="@{/js/sidebar-toggle.js}"></script>
     <p class="sidebar-section" th:text="${teamLabel}">Cards team</p>
@@ -52,13 +55,14 @@
             <span class="user-role">Signed in</span>
         </div>
         <form th:action="@{/logout}" method="post">
-            <button type="submit" class="logout-btn" title="Log out">⎋</button>
+            <button type="submit" class="logout-btn" title="Log out" aria-label="Log out">⎋</button>
         </form>
     </div>
 </aside>
 
 <aside th:fragment="opsSidebar" class="sidebar">
-    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
+    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money" width="62" height="40">
+    <a class="skip-link" href="#main">Skip to main content</a>
     <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <script th:src="@{/js/sidebar-toggle.js}"></script>
     <p class="sidebar-section">Operations</p>
@@ -76,13 +80,14 @@
             <span class="user-role">Signed in</span>
         </div>
         <form th:action="@{/logout}" method="post">
-            <button type="submit" class="logout-btn" title="Log out">⎋</button>
+            <button type="submit" class="logout-btn" title="Log out" aria-label="Log out">⎋</button>
         </form>
     </div>
 </aside>
 
 <aside th:fragment="agentSidebar" class="sidebar">
-    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money">
+    <img class="sidebar-logo" th:src="@{/images/logo.png}" alt="Beyon Money" width="62" height="40">
+    <a class="skip-link" href="#main">Skip to main content</a>
     <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <script th:src="@{/js/sidebar-toggle.js}"></script>
     <p class="sidebar-section">Customer support</p>
@@ -101,7 +106,7 @@
             <span class="user-role">Signed in</span>
         </div>
         <form th:action="@{/logout}" method="post">
-            <button type="submit" class="logout-btn" title="Log out">⎋</button>
+            <button type="submit" class="logout-btn" title="Log out" aria-label="Log out">⎋</button>
         </form>
     </div>
 </aside>

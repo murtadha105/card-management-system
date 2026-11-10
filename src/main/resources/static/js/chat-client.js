@@ -66,6 +66,9 @@
         if (status === 'ENDED') {
             ended = true;
             if (input) { input.disabled = true; input.placeholder = 'This chat has ended'; }
+            // A chat that ends before any message keeps its placeholder, so it now says the chat is over.
+            var waiting = document.getElementById('chat-empty');
+            if (waiting) { waiting.innerHTML = '<h2>This chat has ended</h2><p>You can start a new chat at any time.</p>'; }
             if (sendButton) { sendButton.disabled = true; }
             // The chat ended while the customer's page was open: load it once more so the page can offer the
             // optional rating. A page that was already loaded as ended never reloads, so there is no loop.

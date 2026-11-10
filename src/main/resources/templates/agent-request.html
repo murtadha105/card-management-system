@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: agentSidebar}"></aside>
 
-    <main class="content">
+    <main class="content" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">
@@ -19,7 +19,7 @@
                     sent to the <span th:text="${r.team}">Cards team</span>
                 </p>
             </div>
-            <span class="badge" th:text="${r.status}"
+            <span class="badge" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(r.status, '_', ' ')))}"
                   th:classappend="${r.status == 'EXECUTED'} ? 'badge-ok' : (${r.status == 'REJECTED'} ? 'badge-locked' : (${r.status == 'IN_REVIEW'} ? 'badge-info' : 'badge-warn'))">PENDING</span>
         </div>
 

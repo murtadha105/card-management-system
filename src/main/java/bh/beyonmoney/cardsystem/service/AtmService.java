@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -68,7 +69,7 @@ public class AtmService {
                 .orElseThrow(() -> new IllegalArgumentException("Card not found"));
         Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
 
-        if (card.getStatus() != CardStatus.ACTIVE) {
+        if (BlockRuleService.cannotBeUsed(card)) {
             return new AtmResult(false, false, BlockRuleService.CARD_NOT_USABLE, wallet.getBalance());
         }
         // An ATM pays out whole dinars only.
@@ -82,10 +83,10 @@ public class AtmService {
         BigDecimal totalRemaining = card.getDailyTotalLimit()
                 .subtract(transactionRepository.sumSpentSince(card.getId(), startOfDay));
         if (amount.compareTo(atmRemaining.min(totalRemaining)) > 0) {
-            // The message names the limit that is lower, so the amount it offers can really be withdrawn.
-            String message = atmRemaining.compareTo(totalRemaining) <= 0
-                    ? dailyLimitMessage(card.getDailyAtmLimit(), atmRemaining)
-                    : DailyCardLimit.exceededMessage(card.getDailyTotalLimit(), totalRemaining);
+            // At the ATM the customer only hears about the ATM limit. The amount offered is the lower of both limits,
+            // cut to whole dinars, so it can really be withdrawn.
+            String message = dailyLimitMessage(card.getDailyAtmLimit(), atmRemaining,
+                    wholeDinars(atmRemaining.min(totalRemaining)));
             return new AtmResult(false, false, message, wallet.getBalance());
         }
         if (amount.compareTo(wallet.getBalance()) > 0) {
@@ -107,10 +108,22 @@ public class AtmService {
         return new AtmResult(true, false, "Approved " + amount.toPlainString() + " BHD.", balanceAfter);
     }
 
-    private String dailyLimitMessage(BigDecimal limit, BigDecimal remaining) {
-        if (remaining.signum() <= 0) {
+    /** An ATM pays whole dinars only: 299.500 left means 299 can be withdrawn. */
+    private BigDecimal wholeDinars(BigDecimal remaining) {
+        return remaining.setScale(0, RoundingMode.FLOOR);
+    }
+
+    /**
+     * The words match what stopped the withdrawal: the ATM limit itself names its amount, while a card whose
+     * total for the day is used up (cash and purchases together) is told so without a figure it never reached.
+     */
+    private String dailyLimitMessage(BigDecimal limit, BigDecimal atmRemaining, BigDecimal remaining) {
+        if (atmRemaining.signum() <= 0) {
             return "You have reached your daily ATM limit of " + plain(limit)
                     + " BHD. For a higher amount, please visit a branch.";
+        }
+        if (remaining.signum() <= 0) {
+            return "You have reached your daily withdrawal limit for today. For a higher amount, please visit a branch.";
         }
         return "This amount exceeds your daily ATM limit. You can withdraw up to " + plain(remaining)
                 + " BHD today. For a higher amount, please visit a branch.";

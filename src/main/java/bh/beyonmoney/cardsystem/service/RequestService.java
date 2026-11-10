@@ -533,6 +533,7 @@ public class RequestService {
     public String execute(String requestNo, RequestTeam team, String staffEmail, String action, String category) {
         StaffAccount staff = staffRepository.findByEmail(staffEmail).orElseThrow();
         CardRequest request = requestFor(requestNo, team);
+        refuseIfFinished(request);
         Card card = cardRepository.findById(request.getCardId()).orElseThrow();
 
         if (request.getRequestType() == RequestType.REFUND) {
@@ -602,7 +603,7 @@ public class RequestService {
             throw new IllegalArgumentException("The card is already closed or replaced");
         }
         String from = card.getStatus().name();
-        decide(request, staff, RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, "Card closed, no replacement");
+        decide(request, staff, RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, CustomerRequestTexts.DECIDED_CLOSE_ONLY);
         closeCard(card);
         history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, staff.getId(),
                 "Card closed for good, no replacement (it was " + from + ")");
@@ -620,7 +621,7 @@ public class RequestService {
         String from = card.getStatus().name();
 
         int decided = requestRepository.decide(request.getId(), staff.getId(),
-                RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, "Card unblocked", LocalDateTime.now());
+                RequestStatus.IN_REVIEW, RequestStatus.EXECUTED, CustomerRequestTexts.DECIDED_UNBLOCK, LocalDateTime.now());
         if (decided == 0) {
             throw new IllegalArgumentException("You must open this request first");
         }
@@ -680,7 +681,7 @@ public class RequestService {
             return "Card closed. The replacement waits until the wallet has " + fee.toPlainString() + " BHD.";
         }
 
-        decide(request, staff, from, RequestStatus.EXECUTED, "Executed");
+        decide(request, staff, from, RequestStatus.EXECUTED, CustomerRequestTexts.DECIDED_REPLACE);
         if (from == RequestStatus.IN_REVIEW) {
             closeIfOpen(card);
         }
@@ -759,6 +760,7 @@ public class RequestService {
         }
         StaffAccount staff = staffRepository.findByEmail(staffEmail).orElseThrow();
         CardRequest request = requestFor(requestNo, team);
+        refuseIfFinished(request);
 
         // A waiting request can be rejected by the team too: the customer never topped up, the card stays closed.
         RequestStatus from = request.getStatus() == RequestStatus.WAITING_FOR_BALANCE
@@ -771,6 +773,13 @@ public class RequestService {
     /** The customer, card, request and chat a request is about, for the audit log. */
     private AuditContext about(CardRequest request) {
         return AuditContext.of(request.getCustomerId(), request.getCardId(), request.getId(), request.getChatId());
+    }
+
+    /** A finished request says so, instead of asking the employee to open it again. */
+    private void refuseIfFinished(CardRequest request) {
+        if (request.getStatus() == RequestStatus.EXECUTED || request.getStatus() == RequestStatus.REJECTED) {
+            throw new IllegalArgumentException("This request was already completed. Refresh the page");
+        }
     }
 
     private CardRequest requestFor(String requestNo, RequestTeam team) {
