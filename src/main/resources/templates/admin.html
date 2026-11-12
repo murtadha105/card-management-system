@@ -21,6 +21,7 @@
 
         <div class="table-search">
             <input type="search" data-table-search placeholder="Search by name, email or role" aria-label="Search staff accounts">
+            <select data-table-filter="1" data-all-label="All roles" aria-label="Filter by role"></select>
             <select data-table-filter="3" data-all-label="All statuses" aria-label="Filter by status"></select>
             <p class="card-sub" data-table-search-none hidden>No matching staff accounts.</p>
         </div>
@@ -38,7 +39,7 @@
             <tbody>
             <tr th:each="s : ${staff}">
                 <td th:text="${s.fullName}">Name</td>
-                <td th:text="${s.role.label}">Role</td>
+                <td><span class="role-chip" th:attr="data-role=${s.role.name()}" th:text="${s.role.label}">Role</span></td>
                 <td th:text="${s.email}">Email</td>
                 <td>
                     <span class="badge"
@@ -78,7 +79,7 @@
             </tbody>
         </table>
 
-        <dialog id="staff-dialog" class="decision-dialog staff-dialog">
+        <dialog id="staff-dialog" class="decision-dialog staff-dialog" aria-label="Add a staff account">
             <form id="staff-form" th:action="@{/admin/staff}" method="post">
                 <h3>Staff details</h3>
                 <p class="card-sub">You can change the name and the mobile number. The rest is shown for reference.</p>
@@ -130,7 +131,7 @@
     </main>
 
 </div>
-<dialog id="disable-dialog" class="decision-dialog">
+<dialog id="disable-dialog" class="decision-dialog" aria-label="Disable the account">
     <h3>Disable this account?</h3>
     <p class="card-sub"><strong id="disable-name">This employee</strong> will no longer be able to sign in. You can enable the account again later.</p>
     <div class="dialog-actions">

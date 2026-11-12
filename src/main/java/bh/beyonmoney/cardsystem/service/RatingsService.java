@@ -66,7 +66,15 @@ public class RatingsService {
     }
 
     /** A rating with what the chat tells about it. */
-    private record Rated(int stars, LocalDate day, UUID agentId, String service) { }
+    private record Rated(int stars, LocalDate day, UUID agentId, String service,
+                         LocalDateTime ratedAt, String chatNumber, String comment) { }
+
+    /** One customer comment for the Operations Manager: card numbers are masked, the chat can be opened. */
+    public record CommentRow(String when, int stars, String service, String agent, String chatNumber, String comment) { }
+
+    private static final int COMMENT_LIMIT = 50;
+    private static final java.time.format.DateTimeFormatter COMMENT_TIME =
+            java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", java.util.Locale.ENGLISH);
 
     // ------------------------------------------------------------------ options for the filters
 
@@ -180,6 +188,28 @@ public class RatingsService {
         return report(w, current, previous, kpis, rows, focusTitle, focusText);
     }
 
+    /**
+     * What the customers wrote, newest first, with the same filters as the page. The numbers say where a problem
+     * is; the comments say why. Only the Operations Manager sees them.
+     */
+    @Transactional(readOnly = true)
+    public List<CommentRow> comments(LocalDate from, LocalDate to, String service, UUID employeeId, String rating) {
+        Window w = new Window(from, to);
+        Map<UUID, String> names = staff.findAll().stream()
+                .collect(Collectors.toMap(StaffAccount::getId, StaffAccount::getFullName, (a, b) -> a));
+        return load(w.from(), w.to()).stream()
+                .filter(r -> matches(rating, r))
+                .filter(r -> blank(service) || service.equals(r.service()))
+                .filter(r -> employeeId == null || employeeId.equals(r.agentId()))
+                .filter(r -> r.comment() != null && !r.comment().isBlank())
+                .sorted(Comparator.comparing(Rated::ratedAt).reversed())
+                .limit(COMMENT_LIMIT)
+                .map(r -> new CommentRow(r.ratedAt().format(COMMENT_TIME), r.stars(), r.service(),
+                        r.agentId() == null ? "" : names.getOrDefault(r.agentId(), ""),
+                        r.chatNumber(), AgentActivityService.maskCardNumbers(r.comment().trim())))
+                .toList();
+    }
+
     /** The table of a report as CSV: aggregated figures only. */
     public String csv(RatingsReport report) {
         StringBuilder out = new StringBuilder("Name,Detail,Average,Responses,Chats,CSAT,Low ratings,Change,Status\n");
@@ -217,7 +247,8 @@ public class RatingsService {
             if (chat == null || r.getRatedAt() == null) {
                 continue;
             }
-            rated.add(new Rated(r.getStars(), r.getRatedAt().toLocalDate(), chat.getAgentId(), serviceByChat.get(r.getChatId())));
+            rated.add(new Rated(r.getStars(), r.getRatedAt().toLocalDate(), chat.getAgentId(), serviceByChat.get(r.getChatId()),
+                    r.getRatedAt(), chat.getChatNumber(), r.getComment()));
         }
         return rated;
     }
@@ -374,6 +405,9 @@ public class RatingsService {
     }
 
     private boolean matches(String rating, Rated r) {
+        if ("low".equals(rating)) {
+            return r.stars() <= 2;
+        }
         return blank(rating) || String.valueOf(r.stars()).equals(rating);
     }
 

@@ -70,4 +70,23 @@ public class ShopController {
         }
         return "redirect:/shop";
     }
+
+    @PostMapping("/shop/topup")
+    public String topUp(@RequestParam String cardRef,
+                        @RequestParam String amount,
+                        RedirectAttributes redirect) {
+        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
+        try {
+            if (!amount.trim().matches("\\d+(\\.\\d+)?")) {
+                throw new NumberFormatException();
+            }
+            PurchaseResult result = shopService.topUp(cardRef, new BigDecimal(amount.trim()));
+            redirect.addFlashAttribute("result", result.message());
+        } catch (NumberFormatException e) {
+            redirect.addFlashAttribute("error", ShopService.INVALID_TOP_UP);
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/shop";
+    }
 }

@@ -15,11 +15,18 @@ import bh.beyonmoney.cardsystem.staff.HeldPayment;
 import bh.beyonmoney.cardsystem.staff.HeldPaymentStatus;
 import bh.beyonmoney.cardsystem.staff.ProcessorOutcome;
 import bh.beyonmoney.cardsystem.staff.Wallet;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.function.Supplier;
 
 /**
  * A payment that leaves the wallet but does not reach the merchant. After the configured time the
@@ -27,6 +34,11 @@ import java.time.LocalDateTime;
  */
 @Service
 public class HeldPaymentService {
+
+    private static final Logger log = LoggerFactory.getLogger(HeldPaymentService.class);
+
+    /** Runs one payment in its own transaction, so a payment that fails cannot undo the others. */
+    private TransactionTemplate eachPayment;
 
     private final HeldPaymentRepository heldPayments;
     private final CardTransactionRepository transactions;
@@ -47,6 +59,13 @@ public class HeldPaymentService {
         this.walletRepository = walletRepository;
         this.settingsService = settingsService;
         this.auditService = auditService;
+    }
+
+    @Autowired(required = false)
+    void setTransactionManager(PlatformTransactionManager manager) {
+        TransactionTemplate template = new TransactionTemplate(manager);
+        template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.eachPayment = template;
     }
 
     /** Takes the money from the wallet and keeps the payment on hold until the return time. */
@@ -81,20 +100,32 @@ public class HeldPaymentService {
                 + ". The merchant has not received it yet.", wallet.getBalance().subtract(amount));
     }
 
-    /** Called every minute: handles every held payment whose time has come. Returns how many it moved. */
-    @Transactional
+    /**
+     * Called every minute: handles every held payment whose time has come. Returns how many it moved.
+     * Each payment has its own transaction: one payment with a problem is logged and skipped, and the others
+     * are still handled (in one shared transaction, one bad payment would cancel the return of all of them).
+     */
     public int processDue() {
         LocalDateTime now = LocalDateTime.now();
         int moved = 0;
         for (HeldPayment held : heldPayments.findByStatusAndReleaseDueAtLessThanEqual(HeldPaymentStatus.HOLD, now)) {
-            boolean done = held.getProcessorOutcome() == ProcessorOutcome.RETURNS
-                    ? release(held, now)
-                    : sendToReview(held);
-            if (done) {
-                moved++;
+            try {
+                if (Boolean.TRUE.equals(inOwnTransaction(() -> processOne(held, now)))) {
+                    moved++;
+                }
+            } catch (RuntimeException e) {
+                log.warn("Held payment {} was skipped: {}", held.getId(), e.getMessage());
             }
         }
         return moved;
+    }
+
+    private boolean processOne(HeldPayment held, LocalDateTime now) {
+        return held.getProcessorOutcome() == ProcessorOutcome.RETURNS ? release(held, now) : sendToReview(held);
+    }
+
+    private <T> T inOwnTransaction(Supplier<T> work) {
+        return eachPayment == null ? work.get() : eachPayment.execute(status -> work.get());
     }
 
     /** The processor returns the money: it goes back to the wallet and the payment is closed. */

@@ -142,26 +142,30 @@ class ChatAccessTest {
         page = ctl.chat("CH-1", request("1.1.1.1", new Cookie("chat_key_CH-1", k1)), ra, new ExtendedModelMap());
         check("a different address is not affected", "chat".equals(page));
 
-        // start: cookie is set, limit of 3 chats per address
+        // start: cookie is set, limit of 5 chats per device (a browser with its own device cookie)
         ChatService cs2 = mock(ChatService.class);
         when(cs2.start(anyString(), anyString(), anyString(), any())).thenReturn(new StartedChat("CH-7", "KEY7"));
         ChatController ctl2 = new ChatController(cs2, rating, mock(RequestStatusService.class), mock(RequestStatusSession.class), access, new AttemptLimiter());
+        Cookie device = new Cookie("cms_device", "11111111-1111-1111-1111-111111111111");
         HttpServletResponse resp = mock(HttpServletResponse.class);
         ra = mock(RedirectAttributes.class);
-        page = ctl2.start("Ali Hasan", "900101010", "33112233", "x", request("7.7.7.7"), resp, ra);
+        page = ctl2.start("Ali Hasan", "900101010", "33112233", "x", request("7.7.7.7", device), resp, ra);
         ArgumentCaptor<Cookie> cookie = ArgumentCaptor.forClass(Cookie.class);
         verify(resp).addCookie(cookie.capture());
         check("start redirects to the chat and gives the browser its key cookie",
                 "redirect:/chat/CH-7".equals(page) && cookie.getValue().getName().equals("chat_key_CH-7") && cookie.getValue().getValue().equals("KEY7") && cookie.getValue().isHttpOnly());
-        ctl2.start("Ali Hasan", "900101010", "33112233", "x", request("7.7.7.7"), mock(HttpServletResponse.class), mock(RedirectAttributes.class));
-        ctl2.start("Ali Hasan", "900101010", "33112233", "x", request("7.7.7.7"), mock(HttpServletResponse.class), mock(RedirectAttributes.class));
+        for (int i = 0; i < 4; i++) {
+            ctl2.start("Ali Hasan", "900101010", "33112233", "x", request("7.7.7.7", device), mock(HttpServletResponse.class), mock(RedirectAttributes.class));
+        }
         ra = mock(RedirectAttributes.class);
         HttpServletResponse resp4 = mock(HttpServletResponse.class);
-        page = ctl2.start("Ali Hasan", "900101010", "33112233", "x", request("7.7.7.7"), resp4, ra);
-        check("4th chat from the same address in 15 minutes refused, no cookie, no chat created", "redirect:/chat/start".equals(page));
+        page = ctl2.start("Ali Hasan", "900101010", "33112233", "x", request("7.7.7.7", device), resp4, ra);
+        check("6th chat from the same device in 15 minutes refused, no cookie, no chat created", "redirect:/chat/start".equals(page));
         verify(ra).addFlashAttribute("error", ChatController.TOO_MANY_CHATS);
         verify(resp4, never()).addCookie(any());
-        verify(cs2, times(3)).start(anyString(), anyString(), anyString(), any());
+        verify(cs2, times(5)).start(anyString(), anyString(), anyString(), any());
+        page = ctl2.start("Ali Hasan", "900101010", "33112233", "x", request("7.7.7.7", new Cookie("cms_device", "22222222-2222-2222-2222-222222222222")), mock(HttpServletResponse.class), mock(RedirectAttributes.class));
+        check("another device on the same Wi-Fi can still start", "redirect:/chat/CH-7".equals(page));
         page = ctl2.start("Ali Hasan", "900101010", "33112233", "x", request("8.8.8.8"), mock(HttpServletResponse.class), mock(RedirectAttributes.class));
         check("another address can still start", "redirect:/chat/CH-7".equals(page));
 

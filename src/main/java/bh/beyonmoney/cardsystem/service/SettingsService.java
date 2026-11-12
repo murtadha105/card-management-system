@@ -22,6 +22,7 @@ public class SettingsService {
 
     private static final Map<String, int[]> LIMITS = Map.of(
             "held_release_minutes", new int[]{1, 1440},
+            "release_after_minutes", new int[]{1, 1440},
             "response_target_hours", new int[]{1, 72},
             "overdue_after_hours", new int[]{1, 168},
             "login_lock_attempts", new int[]{1, 10},

@@ -75,10 +75,16 @@
                         <button type="submit" class="btn-primary-btn">Open</button>
                     </form>
 
-                    <a th:if="${(r.status == 'IN_REVIEW' or r.status == 'WAITING_FOR_BALANCE') and r.mine}"
+                    <a th:if="${r.status == 'IN_REVIEW' and r.mine}"
                        th:href="@{${basePath} + '/requests/' + ${r.requestNo}}" class="btn-primary-btn">Continue</a>
 
-                    <small th:if="${(r.status == 'IN_REVIEW' or r.status == 'WAITING_FOR_BALANCE') and !r.mine}">Taken by a colleague</small>
+                    <small th:if="${r.status == 'IN_REVIEW' and !r.mine}">Taken by a colleague</small>
+                    <a th:if="${r.status == 'IN_REVIEW' and !r.mine}"
+                       th:href="@{${basePath} + '/requests/' + ${r.requestNo}}" class="btn-outline-link">View</a>
+
+                    <!-- A request waiting for the wallet belongs to the whole team; the first one to issue it wins. -->
+                    <a th:if="${r.status == 'WAITING_FOR_BALANCE'}"
+                       th:href="@{${basePath} + '/requests/' + ${r.requestNo}}" class="btn-primary-btn">Open</a>
 
                     <a th:if="${r.status == 'EXECUTED' or r.status == 'REJECTED'}"
                        th:href="@{${basePath} + '/requests/' + ${r.requestNo}}" class="btn-outline-link">View</a>

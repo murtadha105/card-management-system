@@ -44,6 +44,20 @@
             </form>
             <p class="card-sub">A stuck payment is taken from the wallet but does not reach the merchant.
                 The processor decides after <strong th:text="${holdMinutes}">60</strong> minutes.</p>
+
+            <h2 class="atm-step">3. Top up (demo)</h2>
+            <p class="card-sub">Plays the customer adding money to the wallet from the Beyon Money app.
+                It works on the wallet, even if the card is closed.</p>
+            <form th:action="@{/shop/topup}" method="post">
+                <input type="hidden" name="cardRef" th:value="${selected}">
+                <div class="atm-other">
+                    <input type="text" name="amount" placeholder="0.000" required inputmode="decimal" autocomplete="off" aria-label="Top-up amount in BHD" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{3}).+/, '$1')">
+                </div>
+                <p class="card-sub">Amount in BHD: 0.100 to 1000, up to 3 decimal places.</p>
+                <div class="atm-buttons">
+                    <button type="submit" class="btn-outline" th:disabled="${selected == null}">Top up wallet</button>
+                </div>
+            </form>
         </div>
         </div>
 

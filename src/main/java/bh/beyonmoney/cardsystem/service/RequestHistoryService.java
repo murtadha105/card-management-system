@@ -37,6 +37,16 @@ public class RequestHistoryService {
         historyRepository.save(new RequestStatusHistory(requestId, from, to, staffId, clean));
     }
 
+    /** The moment the request was last opened for review, or null when the history does not say. */
+    @Transactional(readOnly = true)
+    public java.time.LocalDateTime lastOpenedAt(UUID requestId) {
+        return historyRepository.findByRequestIdInAndNewStatus(List.of(requestId), RequestStatus.IN_REVIEW).stream()
+                .map(RequestStatusHistory::getChangedAt)
+                .filter(java.util.Objects::nonNull)
+                .max(java.util.Comparator.naturalOrder())
+                .orElse(null);
+    }
+
     @Transactional(readOnly = true)
     public List<TimelineEntry> timeline(CardRequest request) {
         List<TimelineEntry> entries = new ArrayList<>();

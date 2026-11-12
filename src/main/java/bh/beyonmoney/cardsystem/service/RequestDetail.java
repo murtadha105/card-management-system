@@ -21,6 +21,7 @@ public record RequestDetail(
         String cardProduct,
         String cardStatus,
         String cardExpiry,
+        boolean cardExpired,
         String lastUsed,
         String walletBalance,
         String fee,

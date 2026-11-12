@@ -72,7 +72,7 @@
 
                 <td th:if="${tab == 'pending'}">
                     <form th:action="@{/admin/requests/{id}/approve(id=${r.id})}" method="post">
-                        <input type="text" name="note" maxlength="255" placeholder="Note (required to reject)">
+                        <input type="text" name="note" maxlength="255" placeholder="Note (required to reject)" aria-label="Note (required to reject)">
 
                         <th:block th:if="${r.accessStatus == 'DISABLED'}">
                             <button type="submit" class="btn-light"

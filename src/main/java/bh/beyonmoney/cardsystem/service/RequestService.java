@@ -76,7 +76,7 @@ public class RequestService {
     @Transactional
     public CardRequest create(String chatNumber, String agentEmail, String cardRef,
                               RequestType type, String reason, String category) {
-        String cleanReason = reason == null ? "" : reason.trim();
+        String cleanReason = reason == null ? "" : reason.replace("\r\n", "\n").trim();
         if (cleanReason.length() < 5 || cleanReason.length() > 500) {
             throw new IllegalArgumentException("Please write the reason (5 to 500 characters)");
         }
@@ -131,7 +131,7 @@ public class RequestService {
      */
     @Transactional
     public CardRequest createRefund(String chatNumber, String agentEmail, String txReference, String reason) {
-        String cleanReason = reason == null ? "" : reason.trim();
+        String cleanReason = reason == null ? "" : reason.replace("\r\n", "\n").trim();
         if (cleanReason.length() < 5 || cleanReason.length() > 500) {
             throw new IllegalArgumentException("Please write the reason (5 to 500 characters)");
         }
@@ -357,6 +357,7 @@ public class RequestService {
                 card.getCardType() == CardType.PHYSICAL ? "Physical" : "Virtual",
                 card.getStatus().name(),
                 card.getExpiryDate().format(DateTimeFormatter.ofPattern("MM/yy")),
+                expired(card),
                 lastUsed,
                 wallet.getBalance().toPlainString() + " BHD",
                 feeText,
@@ -377,7 +378,7 @@ public class RequestService {
                                 t.getOccurredAt().format(format), "", false))
                         .toList(),
                 history.timeline(request),
-                afterExecution(request.getRequestType(), card.getLast4(), fee, request.getStatus()),
+                afterExecution(request.getRequestType(), card.getLast4(), fee, request.getStatus(), expired(card)),
                 me.getId().equals(request.getDecidedBy()));
     }
 
@@ -433,7 +434,12 @@ public class RequestService {
                     + " BHD); the Cards team then issues the new card.";
             case EXECUTED -> !newCard.isEmpty()
                     ? "Done. The old card is closed and the new card is issued. Tell the customer."
-                    : (card.getStatus() == CardStatus.ACTIVE
+                    // The text follows what this request decided, not the card's status today:
+                    // the card may have changed later for another reason.
+                    // Requests saved before the decision texts existed fall back to the type of the request.
+                    : (CustomerRequestTexts.DECIDED_UNBLOCK.equals(request.getDecisionReason())
+                    || (!CustomerRequestTexts.DECIDED_CLOSE_ONLY.equals(request.getDecisionReason())
+                    && request.getRequestType() == RequestType.UNBLOCK)
                     ? "Done. Tell the customer the card is active again."
                     : "Done. The card is closed and no new card was issued. Tell the customer.");
             case REJECTED -> "Rejected by the " + team + ". Explain the reason to the customer.";
@@ -477,12 +483,21 @@ public class RequestService {
         };
     }
 
-    private List<String> afterExecution(RequestType type, String last4, BigDecimal fee, RequestStatus status) {
+    /** A card past its expiry date is refused by the ATM and the merchant, whatever its status is. */
+    private static boolean expired(Card card) {
+        return card.getExpiryDate() != null && card.getExpiryDate().isBefore(LocalDate.now());
+    }
+
+    private List<String> afterExecution(RequestType type, String last4, BigDecimal fee, RequestStatus status,
+                                        boolean cardExpired) {
         if (status == RequestStatus.EXECUTED || status == RequestStatus.REJECTED) {
             return List.of();
         }
         return switch (type) {
-            case UNBLOCK -> List.of("Card •••• " + last4 + " becomes active again.",
+            case UNBLOCK -> cardExpired
+                    ? List.of("Card •••• " + last4 + " has expired, so it cannot be unblocked.",
+                    "Choose Close and replace to issue a new card, or reject the request.")
+                    : List.of("Card •••• " + last4 + " becomes active again.",
                     "The customer can use it straight away.");
             case CLOSE_REPLACE -> status == RequestStatus.WAITING_FOR_BALANCE
                     ? List.of("Card •••• " + last4 + " is already closed.",
@@ -531,6 +546,16 @@ public class RequestService {
     // here the
     @Transactional
     public String execute(String requestNo, RequestTeam team, String staffEmail, String action, String category) {
+        return execute(requestNo, team, staffEmail, action, category, null);
+    }
+
+    /**
+     * The same, with a note. When the employee changes the reason the agent gave (for example Lost to Stolen, which
+     * removes the fee), the note says why (for example: the customer confirmed it by phone). It is required then.
+     */
+    @Transactional
+    public String execute(String requestNo, RequestTeam team, String staffEmail, String action, String category,
+                          String categoryNote) {
         StaffAccount staff = staffRepository.findByEmail(staffEmail).orElseThrow();
         CardRequest request = requestFor(requestNo, team);
         refuseIfFinished(request);
@@ -542,7 +567,7 @@ public class RequestService {
         return switch (decisionFor(request, action)) {
             case UNBLOCK -> executeUnblock(request, card, staff);
             case CLOSE_ONLY -> executeCloseOnly(request, card, staff);
-            case CLOSE_REPLACE -> executeReplace(request, card, staff, parseCategory(category));
+            case CLOSE_REPLACE -> executeReplace(request, card, staff, parseCategory(category), categoryNote);
         };
     }
 
@@ -618,6 +643,13 @@ public class RequestService {
                 && card.getStatus() != CardStatus.FROZEN) {
             throw new IllegalArgumentException("The card is no longer blocked or frozen");
         }
+        // An expired card would become ACTIVE and still be refused everywhere, so the customer would be told
+        // something untrue. The only way forward for it is a new card.
+        if (expired(card)) {
+            throw new IllegalArgumentException("This card expired on "
+                    + card.getExpiryDate().format(DateTimeFormatter.ofPattern("dd MMM yyyy"))
+                    + ", so it cannot be unblocked. Choose Close and replace to issue a new card");
+        }
         String from = card.getStatus().name();
 
         int decided = requestRepository.decide(request.getId(), staff.getId(),
@@ -641,12 +673,27 @@ public class RequestService {
      * from the wallet once. If the wallet cannot pay the fee, the card stays closed and the request waits.
      * Everything is one transaction, and each step is guarded in the database, so a second click does nothing.
      */
-    private String executeReplace(CardRequest request, Card card, StaffAccount staff, ReplaceReason chosen) {
+    private String executeReplace(CardRequest request, Card card, StaffAccount staff, ReplaceReason chosen,
+                                  String categoryNote) {
         RequestStatus from = request.getStatus();
+        // Once the request waits for the balance, the reason (and so the fee the customer was told) is fixed:
+        // a colleague who finishes it later cannot change the reason and issue the card without the fee.
+        if (from == RequestStatus.WAITING_FOR_BALANCE) {
+            chosen = null;
+        }
         // The reason of the replacement decides the fee. The employee may choose it, otherwise the agent's is used.
         ReplaceReason reason = chosen != null ? chosen : request.getReasonCategory();
         if (reason == null) {
             throw new IllegalArgumentException("Choose why the card is replaced");
+        }
+        // Changing the reason the agent gave can change the fee, so it needs a written note and it is recorded.
+        ReplaceReason original = request.getReasonCategory();
+        boolean reasonChanged = chosen != null && original != null && chosen != original;
+        String note = categoryNote == null ? "" : categoryNote.replace("\r\n", "\n").trim();
+        if (reasonChanged && (note.length() < 5 || note.length() > 500)) {
+            throw new IllegalArgumentException("You changed the reason from " + original.getLabel() + " to "
+                    + chosen.getLabel() + ". Write a short note (5 to 500 characters) saying why, for example: the"
+                    + " customer confirmed it by phone");
         }
         if (chosen != null && chosen != request.getReasonCategory()) {
             requestRepository.setCategory(request.getId(), chosen);
@@ -663,6 +710,13 @@ public class RequestService {
 
         Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
         BigDecimal fee = feeFor(reason);
+        if (reasonChanged) {
+            String change = "Reason changed from " + original.getLabel() + " to " + reason.getLabel()
+                    + " (fee " + feeFor(original).toPlainString() + " to " + fee.toPlainString() + " BHD)";
+            history.record(request.getId(), from, from, staff.getId(), change + ". Note: " + note);
+            auditService.logAs(staff, AuditAction.REQUEST_REASON_CHANGED,
+                    request.getRequestNo() + ": " + change + ". Note: " + note, about(request));
+        }
         boolean enough = wallet.getBalance().compareTo(fee) >= 0;
 
         if (!enough && from == RequestStatus.WAITING_FOR_BALANCE) {
@@ -754,7 +808,7 @@ public class RequestService {
 
     @Transactional
     public void reject(String requestNo, RequestTeam team, String staffEmail, String reason) {
-        String cleanReason = reason == null ? "" : reason.trim();
+        String cleanReason = reason == null ? "" : reason.replace("\r\n", "\n").trim();
         if (cleanReason.length() < 5 || cleanReason.length() > 500) {
             throw new IllegalArgumentException("Please write the reason (5 to 500 characters)");
         }
@@ -768,6 +822,43 @@ public class RequestService {
         decide(request, staff, from, RequestStatus.REJECTED, cleanReason);
         history.record(request.getId(), from, RequestStatus.REJECTED, staff.getId(), cleanReason);
         auditService.logAs(staff, AuditAction.REQUEST_REJECTED, "Rejected " + requestNo, about(request));
+    }
+
+    /**
+     * An emergency step: a request a colleague opened and left goes back to the team. It is allowed only after the
+     * waiting time (release_after_minutes, 60 by default) since it was opened, needs a written reason, and is
+     * written to the history and to the audit log with both names.
+     */
+    @Transactional
+    public void release(String requestNo, RequestTeam team, String staffEmail, String reason) {
+        String cleanReason = reason == null ? "" : reason.replace("\r\n", "\n").trim();
+        if (cleanReason.length() < 5 || cleanReason.length() > 500) {
+            throw new IllegalArgumentException("Please write why you release it (5 to 500 characters)");
+        }
+        StaffAccount staff = staffRepository.findByEmail(staffEmail).orElseThrow();
+        CardRequest request = requestFor(requestNo, team);
+        refuseIfFinished(request);
+        if (request.getStatus() != RequestStatus.IN_REVIEW || request.getDecidedBy() == null) {
+            throw new IllegalArgumentException("Only a request that a colleague opened can be released");
+        }
+        UUID owner = request.getDecidedBy();
+        if (owner.equals(staff.getId())) {
+            throw new IllegalArgumentException("This request is already yours");
+        }
+        int minutes = settingsService.intValue("release_after_minutes", 60);
+        LocalDateTime openedAt = history.lastOpenedAt(request.getId());
+        if (openedAt != null && openedAt.plusMinutes(minutes).isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException("A colleague opened this request less than " + minutes
+                    + (minutes == 1 ? " minute" : " minutes") + " ago. It can be released after that");
+        }
+        if (requestRepository.release(request.getId(), team, owner, RequestStatus.IN_REVIEW, RequestStatus.PENDING) == 0) {
+            throw new IllegalArgumentException("This request changed meanwhile. Refresh the page");
+        }
+        String ownerName = staffRepository.findById(owner).map(StaffAccount::getFullName).orElse("a colleague");
+        history.record(request.getId(), RequestStatus.IN_REVIEW, RequestStatus.PENDING, staff.getId(),
+                "Released from " + ownerName + ": " + cleanReason);
+        auditService.logAs(staff, AuditAction.REQUEST_RELEASED,
+                "Released " + requestNo + " from " + ownerName + ": " + cleanReason, about(request));
     }
 
     /** The customer, card, request and chat a request is about, for the audit log. */

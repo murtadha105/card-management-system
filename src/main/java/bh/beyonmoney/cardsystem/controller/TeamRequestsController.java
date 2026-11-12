@@ -77,12 +77,13 @@ public class TeamRequestsController {
     public String execute(@PathVariable String requestNo,
                           @RequestParam(required = false) String action,
                           @RequestParam(required = false) String category,
+                          @RequestParam(required = false) String categoryNote,
                           Authentication authentication,
                           RedirectAttributes redirect) {
         RequestTeam team = teamOf(authentication);
         try {
             redirect.addFlashAttribute("ok",
-                    requestService.execute(requestNo, team, authentication.getName(), action, category));
+                    requestService.execute(requestNo, team, authentication.getName(), action, category, categoryNote));
             noticeService.tellCustomer(requestNo);
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
@@ -105,6 +106,22 @@ public class TeamRequestsController {
             return "redirect:" + basePath(team) + "/requests/" + requestNo;
         }
         return "redirect:" + basePath(team);
+    }
+
+    @PostMapping({"/cards/requests/{requestNo}/release", "/fraud/requests/{requestNo}/release"})
+    public String release(@PathVariable String requestNo,
+                          @RequestParam String reason,
+                          Authentication authentication,
+                          RedirectAttributes redirect) {
+        RequestTeam team = teamOf(authentication);
+        try {
+            requestService.release(requestNo, team, authentication.getName(), reason);
+            redirect.addFlashAttribute("ok", "Request " + requestNo + " was released to the team. Open it to continue");
+            return "redirect:" + basePath(team);
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return "redirect:" + basePath(team) + "/requests/" + requestNo;
+        }
     }
 
     private RequestTeam teamOf(Authentication authentication) {

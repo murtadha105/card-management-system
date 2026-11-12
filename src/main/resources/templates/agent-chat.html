@@ -65,7 +65,7 @@
 
                 <form class="chat-bar" id="chat-form" autocomplete="off" th:if="${chat.status == 'ACTIVE'}">
                     <button type="button" class="chat-attach" disabled>Attach</button>
-                    <input type="text" id="chat-input" maxlength="1000" placeholder="Type a message to the customer...">
+                    <input type="text" id="chat-input" maxlength="1000" placeholder="Type a message to the customer..." aria-label="Message to the customer">
                     <button type="submit" class="chat-send">Send</button>
                 </form>
 
@@ -241,12 +241,14 @@
                             </form>
 
                             <p class="msg msg-empty" th:if="${#lists.isEmpty(card.transactions)}">No transactions.</p>
-                            <table class="table tx-table" th:unless="${#lists.isEmpty(card.transactions)}">
+                            <div class="tx-scroll" th:unless="${#lists.isEmpty(card.transactions)}">
+                            <table class="table tx-table">
                                 <thead>
                                 <tr><th scope="col">Time</th><th scope="col">Merchant / Terminal</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Result</th></tr>
                                 </thead>
                                 <tbody>
-                                <tr th:each="tx : ${card.transactions}">
+                                <tr th:each="tx : ${card.transactions}"
+                                    th:classappend="${tx.status == 'HOLD' or tx.status == 'NEEDS_REVIEW'} ? 'tx-problem'">
                                     <td th:text="${tx.when}">26 Oct 2026 10:00</td>
                                     <td>
                                         <span th:text="${tx.merchantOrTerminal}">Merchant</span><br>
@@ -266,6 +268,7 @@
                                 </tr>
                                 </tbody>
                             </table>
+                            </div>
                         </section>
                     </div>
                 </div>
@@ -341,7 +344,7 @@
 
                         <label for="request-reason">Reason (5 to 500 characters)
                             <textarea id="request-reason" name="reason" rows="3" minlength="5" maxlength="500" required
-                                      placeholder="What did the customer say, and why is this needed?"></textarea>
+                                      placeholder="What did the customer say, and why is this needed?" aria-label="What did the customer say, and why is this needed?"></textarea>
                         </label>
 
                         <div class="form-actions">
@@ -355,7 +358,7 @@
     </main>
 </div>
 
-<dialog id="freeze-dialog" class="decision-dialog">
+<dialog id="freeze-dialog" class="decision-dialog" aria-label="Freeze the card">
     <h3>Freeze this card now?</h3>
     <p class="card-sub">
         Card <strong id="freeze-card" class="mono">•••• 1001</strong> ·
@@ -368,7 +371,7 @@
     </div>
 </dialog>
 
-<dialog id="refund-dialog" class="refund-dialog" th:attr="data-chat=${chat.chatNumber}">
+<dialog id="refund-dialog" class="refund-dialog" aria-label="Request a refund" th:attr="data-chat=${chat.chatNumber}">
     <form id="refund-form" th:action="@{/agent/chats/{n}/refund(n=${chat.chatNumber})}" method="post">
         <header class="rd-head">
             <h3>Request a refund</h3>
@@ -385,7 +388,7 @@
         <div class="rd-field">
             <label for="refund-reason">Reason</label>
             <textarea id="refund-reason" name="reason" rows="5" minlength="5" maxlength="500" required
-                      placeholder="What did the customer say? For example: the merchant never received the payment."></textarea>
+                      placeholder="What did the customer say? For example: the merchant never received the payment." aria-label="What did the customer say?"></textarea>
             <div class="rd-meta"><span>5 to 500 characters</span><span id="refund-count">0 / 500</span></div>
         </div>
 
@@ -571,6 +574,24 @@
                 })
                 .catch(function () { window.location.href = link.href; });
         });
+    })();
+</script>
+<script>
+    // Keeps the sign-in alive while the agent really works in this chat. The chat messages travel over a
+    // WebSocket, which does not renew the session, so without this the session would end after 30 minutes
+    // inside a long chat. A small request is sent every 2 minutes, and only if the agent moved the mouse,
+    // typed or scrolled in the last 10 minutes. An agent who walked away still signs out after 30 minutes.
+    (function () {
+        var lastActive = Date.now();
+        ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(function (name) {
+            document.addEventListener(name, function () { lastActive = Date.now(); }, { passive: true });
+        });
+        setInterval(function () {
+            if (Date.now() - lastActive < 10 * 60 * 1000) {
+                fetch('/agent/chats/waiting', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                        .catch(function () { /* offline: the next try follows in 2 minutes */ });
+            }
+        }, 2 * 60 * 1000);
     })();
 </script>
 </body>

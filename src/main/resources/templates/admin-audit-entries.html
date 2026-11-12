@@ -21,6 +21,8 @@
         <div class="table-search" th:unless="${#lists.isEmpty(entries)}">
             <input type="search" data-table-search placeholder="Search by person, action or details" aria-label="Search this list">
             <select data-table-filter="2" data-all-label="All actions" aria-label="Filter this list"></select>
+            <label class="date-filter">From <input type="date" data-table-date="0" data-date-bound="from" aria-label="From date"></label>
+            <label class="date-filter">To <input type="date" data-table-date="0" data-date-bound="to" aria-label="To date"></label>
             <p class="card-sub" data-table-search-none hidden>No matching results.</p>
         </div>
 
@@ -42,7 +44,7 @@
                     <strong th:text="${e.actor}">Name</strong><br>
                     <span th:text="${e.role}">Role</span>
                 </td>
-                <td th:text="${e.action}">Action</td>
+                <td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(e.action,'_',' ')))}" th:title="${e.action}">Customer lookup</td>
                 <td th:text="${e.details}">Details</td>
                 <td th:text="${e.ipAddress}">IP</td>
                 <td th:text="${e.device}">Device</td>

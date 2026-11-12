@@ -19,6 +19,12 @@ public interface CardTransactionRepository extends Repository<CardTransaction, U
 
     List<CardTransaction> findTop10ByCardIdOrderByOccurredAtDesc(UUID cardId);
 
+    /** The history the support agent sees for one card. */
+    List<CardTransaction> findTop100ByCardIdOrderByOccurredAtDesc(UUID cardId);
+
+    /** The payments of the card that are still held or wait for a review, however old they are. */
+    List<CardTransaction> findByCardIdAndStatusInOrderByOccurredAtDesc(UUID cardId, java.util.Collection<TxStatus> statuses);
+
     boolean existsByTxReference(String txReference);
 
     CardTransaction save(CardTransaction transaction);

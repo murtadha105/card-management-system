@@ -50,6 +50,19 @@ public interface CardRequestRepository extends Repository<CardRequest, UUID> {
               @Param("from") RequestStatus from,
               @Param("to") RequestStatus to);
 
+    /**
+     * Gives a request that a colleague opened back to the team. It succeeds only while the request is still in
+     * review with that same colleague, so it can never undo a decision taken a moment earlier.
+     */
+    @Modifying
+    @Query("update CardRequest r set r.status = :to, r.decidedBy = null "
+            + "where r.id = :id and r.status = :from and r.ownerTeam = :team and r.decidedBy = :owner")
+    int release(@Param("id") UUID id,
+                @Param("team") RequestTeam team,
+                @Param("owner") UUID owner,
+                @Param("from") RequestStatus from,
+                @Param("to") RequestStatus to);
+
     /** The employee who decides may choose why the card is replaced (it decides the fee). */
     @Modifying
     @Query("update CardRequest r set r.reasonCategory = :category where r.id = :id")

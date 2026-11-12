@@ -82,11 +82,16 @@ public class CustomerService {
                 refundable);
     }
     private CustomerView.CardLine toCardLine(Card card, Wallet wallet) {
-        List<CustomerView.TxLine> txs = transactionRepository
-                .findTop10ByCardIdOrderByOccurredAtDesc(card.getId())
-                .stream()
-                .map(this::toTxLine)
-                .toList();
+        // The agent sees the whole recent history of the card (the newest 100 operations).
+        List<CardTransaction> latest = transactionRepository.findTop100ByCardIdOrderByOccurredAtDesc(card.getId());
+        // The payments with a problem (held, or waiting for a refund) come first, however old they are.
+        List<CardTransaction> problems = transactionRepository.findByCardIdAndStatusInOrderByOccurredAtDesc(
+                card.getId(), List.of(TxStatus.HOLD, TxStatus.NEEDS_REVIEW));
+        List<CardTransaction> shown = new java.util.ArrayList<>(problems);
+        latest.stream()
+                .filter(l -> problems.stream().noneMatch(p -> p.getId().equals(l.getId())))
+                .forEach(shown::add);
+        List<CustomerView.TxLine> txs = shown.stream().map(this::toTxLine).toList();
 
         return new CustomerView.CardLine(
                 card.getCardRef(),

@@ -58,5 +58,22 @@
     <span th:text="${r.focusText}">Text</span>
 </div>
 
+<!-- What the customers wrote: the numbers say where, the comments say why -->
+<div th:fragment="comments(list)" class="card-box rt-comments">
+    <h2>Customer comments</h2>
+    <p class="card-sub">Newest first, with the filters above · choose "1–2 stars" to start with the problems · card numbers are masked</p>
+    <p class="msg msg-empty" th:if="${#lists.isEmpty(list)}">No comments match these filters.</p>
+    <p class="card-sub" th:if="${#lists.size(list) >= 50}">Showing the newest 50 comments. Narrow the dates or the filters to see older ones.</p>
+    <div class="rt-comment-row" th:each="c : ${list}" th:classappend="${c.stars <= 2} ? 'rt-comment-low'">
+        <div class="rt-comment-head">
+            <span class="rt-comment-stars" th:text="${c.stars + ' ★'}">5 ★</span>
+            <span class="rt-low-tag" th:if="${c.stars <= 2}">Low rating</span>
+            <span th:text="${c.service + (c.agent != '' ? ' · ' + c.agent : '') + ' · ' + c.when}">Unblock card · Ahmed · 10 Nov</span>
+            <a th:href="@{/operations/agents/chat/{n}(n=${c.chatNumber})}">Open chat</a>
+        </div>
+        <q class="rt-comment" th:text="${c.comment}">Quick and helpful.</q>
+    </div>
+</div>
+
 </body>
 </html>

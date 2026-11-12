@@ -2,6 +2,7 @@ package bh.beyonmoney.cardsystem.controller;
 
 import java.util.UUID;
 
+import bh.beyonmoney.cardsystem.service.RatingsExcelExport;
 import bh.beyonmoney.cardsystem.service.RatingsService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -11,11 +12,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-/** The ratings pages of the Operations Manager. They only read, and they show no customer data. */
+/** The ratings pages of the Operations Manager. They only read. They show no customer names or card numbers; the customers' comments appear with card numbers masked. */
 @Controller
 public class OperationsRatingsController {
 
@@ -33,6 +33,7 @@ public class OperationsRatingsController {
                            Model model) {
         LocalDate[] range = range(from, to, model);
         model.addAttribute("r", ratingsService.services(range[0], range[1], service, rating));
+        model.addAttribute("comments", ratingsService.comments(range[0], range[1], service, null, rating));
         model.addAttribute("fromDate", range[0]);
         model.addAttribute("toDate", range[1]);
         model.addAttribute("service", service == null ? "" : service);
@@ -50,6 +51,7 @@ public class OperationsRatingsController {
                             Model model) {
         LocalDate[] range = range(from, to, model);
         model.addAttribute("r", ratingsService.employees(range[0], range[1], employee, rating));
+        model.addAttribute("comments", ratingsService.comments(range[0], range[1], null, employee, rating));
         model.addAttribute("fromDate", range[0]);
         model.addAttribute("toDate", range[1]);
         model.addAttribute("employee", employee);
@@ -59,29 +61,46 @@ public class OperationsRatingsController {
         return "ratings-employees";
     }
 
-    @GetMapping("/operations/ratings/services.csv")
-    public ResponseEntity<byte[]> servicesCsv(@RequestParam(required = false) String from,
-                                              @RequestParam(required = false) String to,
-                                              @RequestParam(required = false) String service,
-                                              @RequestParam(required = false) String rating) {
+    @GetMapping("/operations/ratings/services.xlsx")
+    public ResponseEntity<byte[]> servicesExcel(@RequestParam(required = false) String from,
+                                                @RequestParam(required = false) String to,
+                                                @RequestParam(required = false) String service,
+                                                @RequestParam(required = false) String rating) {
         LocalDate[] range = range(from, to, null);
-        return csv("service-ratings", ratingsService.csv(ratingsService.services(range[0], range[1], service, rating)));
+        String filters = filters("Service", blank(service) ? null : service, rating);
+        return excel("service-ratings", range, RatingsExcelExport.workbook("Service ratings", "Service", filters,
+                ratingsService.services(range[0], range[1], service, rating)));
     }
 
-    @GetMapping("/operations/ratings/employees.csv")
-    public ResponseEntity<byte[]> employeesCsv(@RequestParam(required = false) String from,
-                                               @RequestParam(required = false) String to,
-                                               @RequestParam(required = false) UUID employee,
-                                               @RequestParam(required = false) String rating) {
+    @GetMapping("/operations/ratings/employees.xlsx")
+    public ResponseEntity<byte[]> employeesExcel(@RequestParam(required = false) String from,
+                                                 @RequestParam(required = false) String to,
+                                                 @RequestParam(required = false) UUID employee,
+                                                 @RequestParam(required = false) String rating) {
         LocalDate[] range = range(from, to, null);
-        return csv("employee-ratings", ratingsService.csv(ratingsService.employees(range[0], range[1], employee, rating)));
+        String name = employee == null ? null : ratingsService.employees().stream()
+                .filter(e -> employee.equals(e.getId())).map(e -> e.getFullName()).findFirst().orElse(null);
+        return excel("employee-ratings", range, RatingsExcelExport.workbook("Employee ratings", "Employee",
+                filters("Employee", name, rating), ratingsService.employees(range[0], range[1], employee, rating)));
     }
 
-    private ResponseEntity<byte[]> csv(String name, String content) {
+    /** The filters of the page in words, for the first sheet of the report. */
+    private String filters(String label, String chosen, String rating) {
+        return label + ": " + (chosen == null ? "All" : chosen) + "   ·   Rating: " + (blank(rating) ? "All" : ("low".equals(rating) ? "1–2 stars" : rating));
+    }
+
+    private boolean blank(String text) {
+        return text == null || text.isBlank();
+    }
+
+    private ResponseEntity<byte[]> excel(String name, LocalDate[] range, byte[] content) {
+        String file = name + "_" + range[0] + "_to_" + range[1] + ".xlsx";
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + ".csv\"")
-                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .body(content.getBytes(StandardCharsets.UTF_8));
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file + "\"")
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(content);
     }
 
     /**

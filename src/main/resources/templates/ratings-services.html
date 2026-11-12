@@ -16,7 +16,7 @@
                     not which department worked behind the scenes.
                 </p>
             </div>
-            <a class="btn-outline" th:href="@{/operations/ratings/services.csv(from=${fromDate}, to=${toDate}, service=${service}, rating=${rating})}">Export report</a>
+            <a class="btn-outline" th:href="@{/operations/ratings/services.xlsx(from=${fromDate}, to=${toDate}, service=${service}, rating=${rating})}">Export report</a>
         </div>
 
         <form class="audit-filters" method="get" th:action="@{/operations/ratings/services}">
@@ -31,6 +31,7 @@
             <label>Rating
                 <select name="rating">
                     <option value="">All ratings</option>
+                    <option value="low" th:selected="${rating == 'low'}">1–2 stars (low)</option>
                     <option th:each="n : ${ {5, 4, 3, 2, 1} }" th:value="${n}" th:text="${n + (n == 1 ? ' star' : ' stars')}" th:selected="${n.toString() == rating}">5 stars</option>
                 </select>
             </label>
@@ -70,6 +71,7 @@
         </div>
 
         <div th:replace="~{fragments/ratings :: focus(${r})}"></div>
+        <div th:replace="~{fragments/ratings :: comments(${comments})}"></div>
 
         <p class="card-sub rt-foot">Read-only · Ratings are visible to the Operations Manager only, never to the Support Agent. No customer names or card numbers.</p>
     </main>

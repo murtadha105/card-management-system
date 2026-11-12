@@ -29,24 +29,45 @@ public class AdminSettingsController {
     }
 
     @PostMapping("/admin/settings/rules/{code}")
-    public String saveRule(@PathVariable RuleCode code,
-                           @RequestParam(defaultValue = "false") boolean active,
-                           @RequestParam int attemptLimit,
-                           @RequestParam int windowMinutes,
+    public String saveRule(@PathVariable String code,
+                           @RequestParam(defaultValue = "false") String active,
+                           @RequestParam(required = false) String attemptLimit,
+                           @RequestParam(required = false) String windowMinutes,
                            Authentication authentication,
                            RedirectAttributes redirect) {
         try {
-            settingsService.updateRule(code, active, attemptLimit, windowMinutes, authentication.getName());
-            redirect.addFlashAttribute("success", "Rule " + code + " updated");
+            // A wrong value shows a clear message on the page instead of an error page.
+            RuleCode rule = ruleOf(code);
+            settingsService.updateRule(rule, "true".equals(active),
+                    wholeNumber(attemptLimit, "Attempt limit"), wholeNumber(windowMinutes, "Time window"),
+                    authentication.getName());
+            redirect.addFlashAttribute("success", "Rule " + rule + " updated");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/admin/settings";
     }
 
+    private static RuleCode ruleOf(String code) {
+        try {
+            return RuleCode.valueOf(code);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unknown rule");
+        }
+    }
+
+    /** A whole number from the form, or a message that says which field is wrong. */
+    private static int wholeNumber(String text, String field) {
+        try {
+            return Integer.parseInt(text == null ? "" : text.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(field + " must be a whole number, for example 3");
+        }
+    }
+
     @PostMapping("/admin/settings/app/{key}")
     public String saveSetting(@PathVariable String key,
-                              @RequestParam String value,
+                              @RequestParam(required = false) String value,
                               Authentication authentication,
                               RedirectAttributes redirect) {
         try {

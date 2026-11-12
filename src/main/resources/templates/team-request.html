@@ -75,7 +75,7 @@
                         </p>
                         <button type="button" class="btn-primary-btn" id="open-refund">Execute refund</button>
 
-                        <dialog id="refund-dialog" class="decision-dialog">
+                        <dialog id="refund-dialog" class="decision-dialog" aria-label="Refund the held payment">
                             <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
                                   class="decision-form">
                                 <h3>Refund this payment?</h3>
@@ -98,15 +98,20 @@
                             })();
                         </script>
                         <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/reject'}" method="post" class="team-reject">
-                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting">
+                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting" aria-label="Reason for rejecting">
                             <button type="submit" class="btn-outline">Reject</button>
                         </form>
                     </div>
 
                     <div th:if="${r.status == 'IN_REVIEW' and r.mine and r.type != 'REFUND'}" class="team-actions">
+                        <!-- A card that another request already replaced has nothing left to execute: only Reject is offered. -->
+                        <p class="msg msg-error" th:if="${r.cardStatus == 'REPLACED'}">
+                            This card was already replaced, so there is nothing left to execute. Reject this request.
+                        </p>
+                        <th:block th:if="${r.cardStatus != 'REPLACED'}">
                         <button type="button" class="btn-primary-btn" id="open-decision">Execute</button>
 
-                        <dialog id="decision-dialog" class="decision-dialog">
+                        <dialog id="decision-dialog" class="decision-dialog" aria-label="Decide on the request">
                             <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
                                   class="decision-form">
                                 <h3>What do you want to do with the card?</h3>
@@ -115,8 +120,11 @@
                                     status <strong th:text="${r.cardStatus}">BLOCKED_PIN</strong> ·
                                     the agent asked for <strong th:text="${r.typeLabel}">Unblock card</strong>
                                 </p>
+                                <p class="msg msg-error" th:if="${r.cardExpired}">
+                                    This card expired (<span th:text="${r.cardExpiry}">10/26</span>), so it cannot be unblocked. Replace it to give the customer a working card.
+                                </p>
                                 <label class="decision-option"
-                                       th:if="${r.cardStatus == 'BLOCKED_PIN' or r.cardStatus == 'BLOCKED_FRAUD' or r.cardStatus == 'FROZEN'}">
+                                       th:if="${!r.cardExpired and (r.cardStatus == 'BLOCKED_PIN' or r.cardStatus == 'BLOCKED_FRAUD' or r.cardStatus == 'FROZEN')}">
                                     <input type="radio" name="action" value="UNBLOCK" th:checked="${r.type == 'UNBLOCK'}">
                                     <span><strong>Unblock</strong> the card. It becomes active again.</span>
                                 </label>
@@ -125,18 +133,23 @@
                                     <span><strong>Close only.</strong> The card is closed for good, no new card.</span>
                                 </label>
                                 <label class="decision-option" th:if="${r.cardStatus != 'REPLACED'}">
-                                    <input type="radio" name="action" value="CLOSE_REPLACE" th:checked="${r.type == 'CLOSE_REPLACE'}">
+                                    <input type="radio" name="action" value="CLOSE_REPLACE" th:checked="${r.type == 'CLOSE_REPLACE' or r.cardExpired}">
                                     <span th:if="${r.cardStatus != 'CLOSED'}"><strong>Close and replace.</strong> The card is closed and a new one is issued once.</span>
                                     <span th:if="${r.cardStatus == 'CLOSED'}"><strong>Replace.</strong> The card is already closed. A new one is issued once.</span>
                                 </label>
                                 <label class="decision-category" id="category-box">
                                     Why is the card replaced (decides the fee)
-                                    <select name="category">
+                                    <select name="category" th:attr="data-original=${r.reasonCategory}">
                                         <option value="LOST" th:selected="${r.reasonCategory == 'Lost'}">Lost (fee applies)</option>
                                         <option value="STOLEN" th:selected="${r.reasonCategory == 'Stolen'}">Stolen (free)</option>
                                         <option value="DAMAGED" th:selected="${r.reasonCategory == 'Damaged'}">Damaged (fee applies)</option>
                                         <option value="FRAUD" th:selected="${r.reasonCategory == 'Fraud'}">Fraud (free)</option>
                                     </select>
+                                </label>
+                                <label class="decision-category" id="note-box" hidden>
+                                    You changed the reason the agent gave. Why? (required)
+                                    <input type="text" name="categoryNote" id="category-note" maxlength="500"
+                                           placeholder="For example: the customer confirmed by phone that it was stolen">
                                 </label>
                                 <div class="dialog-actions">
                                     <button type="button" class="btn-outline" id="cancel-decision">Cancel</button>
@@ -152,6 +165,11 @@
                                 function sync() {
                                     var chosen = document.querySelector('#decision-dialog input[name=action]:checked');
                                     box.style.display = chosen && chosen.value === 'CLOSE_REPLACE' ? 'block' : 'none';
+                                    var select = document.querySelector('#decision-dialog select[name=category]');
+                                    var original = (select.getAttribute('data-original') || '').toUpperCase();
+                                    var changed = !!chosen && chosen.value === 'CLOSE_REPLACE' && original !== '' && select.value !== original;
+                                    document.getElementById('note-box').hidden = !changed;
+                                    document.getElementById('category-note').required = changed;
                                 }
                                 document.getElementById('open-decision').addEventListener('click', function () {
                                     if (!document.querySelector('#decision-dialog input[name=action]:checked') && radios.length) {
@@ -163,10 +181,12 @@
                                 document.getElementById('cancel-decision').addEventListener('click', function () { dialog.close(); });
                                 dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
                                 radios.forEach(function (r) { r.addEventListener('change', sync); });
+                                document.querySelector('#decision-dialog select[name=category]').addEventListener('change', sync);
                             })();
                         </script>
+                        </th:block>
                         <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/reject'}" method="post" class="team-reject">
-                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting">
+                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting" aria-label="Reason for rejecting">
                             <button type="submit" class="btn-outline">Reject</button>
                         </form>
                     </div>
@@ -175,7 +195,7 @@
                         <button type="button" class="btn-primary-btn" id="open-issue" th:disabled="${!r.enoughBalance}">Issue replacement</button>
                         <p class="card-sub" th:unless="${r.enoughBalance}">The wallet does not cover the fee yet.</p>
 
-                        <dialog id="issue-dialog" class="decision-dialog">
+                        <dialog id="issue-dialog" class="decision-dialog" aria-label="Issue the replacement card">
                             <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/execute'}" method="post"
                                   class="decision-form">
                                 <h3>Issue the replacement card?</h3>
@@ -198,12 +218,19 @@
                             })();
                         </script>
                         <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/reject'}" method="post" class="team-reject">
-                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting">
+                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Reason for rejecting" aria-label="Reason for rejecting">
                             <button type="submit" class="btn-outline">Reject</button>
                         </form>
                     </div>
 
-                    <p class="card-sub" th:if="${r.status == 'IN_REVIEW' and !r.mine}">This request was opened by a colleague.</p>
+                    <div th:if="${r.status == 'IN_REVIEW' and !r.mine}">
+                        <p class="card-sub">This request was opened by a colleague.
+                            If they are away, it can be released to the team 1 hour after it was opened.</p>
+                        <form th:action="@{${basePath} + '/requests/' + ${r.requestNo} + '/release'}" method="post" class="team-reject">
+                            <input type="text" name="reason" minlength="5" maxlength="500" required placeholder="Why do you release it? For example: the colleague is on leave" aria-label="Why do you release this request">
+                            <button type="submit" class="btn-outline">Release to the team</button>
+                        </form>
+                    </div>
                 </div>
 
                 <div class="card-box">
@@ -262,7 +289,7 @@
                     <span class="badge" th:text="${r.cardStatus}"
                           th:classappend="${r.cardStatus == 'ACTIVE'} ? 'badge-ok' : (${r.cardStatus == 'FROZEN'} ? 'badge-warn' : 'badge-locked')">ACTIVE</span>
                 </div>
-                <div class="detail-row"><span>Expiry</span><span th:text="${r.cardExpiry}">11/27</span></div>
+                <div class="detail-row"><span>Expiry</span><span><span th:text="${r.cardExpiry}">11/27</span> <span class="badge badge-locked" th:if="${r.cardExpired}">Expired</span></span></div>
                 <div class="detail-row"><span>Last used</span><span th:text="${r.lastUsed}">06 Oct 19:12 · Costa Coffee</span></div>
 
                 <div th:if="${!#lists.isEmpty(r.afterExecution)}">

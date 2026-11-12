@@ -40,7 +40,7 @@ public class ChatRatingService {
         if (stars < 1 || stars > 5) {
             throw new IllegalArgumentException("Choose from 1 to 5 stars");
         }
-        String cleanComment = comment == null ? "" : comment.trim();
+        String cleanComment = comment == null ? "" : comment.replace("\r\n", "\n").trim();
         if (cleanComment.length() > 500) {
             throw new IllegalArgumentException("The comment can have up to 500 characters");
         }

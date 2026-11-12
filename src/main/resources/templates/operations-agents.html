@@ -43,6 +43,7 @@
                     <div>
                         <strong th:text="${c.chatNumber + ' · ' + c.customer}">CH-0000000000 · Jassim Al-Mahmood</strong>
                         <small th:text="${c.topic + ' · ' + c.requestNos + ' · ' + c.rating + ' · ' + c.endedAt}">Unblock card · REQ-2041 · rating 5 / 5</small>
+                        <q class="rt-comment" th:if="${c.comment != ''}" th:text="${c.comment}">Quick and helpful.</q>
                     </div>
                     <a th:href="@{/operations/agents/chat/{n}(n=${c.chatNumber})}">Open chat</a>
                 </div>

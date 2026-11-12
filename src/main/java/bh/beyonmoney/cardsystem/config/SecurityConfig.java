@@ -10,6 +10,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import bh.beyonmoney.cardsystem.staff.AccountStatus;
 import bh.beyonmoney.cardsystem.service.AuditService;
 
@@ -54,6 +55,9 @@ public class SecurityConfig {
                  response.sendRedirect(target);
              })
              .permitAll());
+
+     // A signed-in person whose account was disabled or locked is signed out on the next request.
+     http.addFilterAfter(new ActiveAccountFilter(staffRepository), UsernamePasswordAuthenticationFilter.class);
 
      http.logout(logout -> logout
              .addLogoutHandler((request, response, authentication) -> {

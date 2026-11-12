@@ -30,12 +30,18 @@ public class ChatController {
 
     /** Wrong chat numbers or keys one address may try in 15 minutes. */
     public static final int LOOKUP_LIMIT = 20;
-    /** Chats one address may start in 15 minutes. */
-    public static final int START_LIMIT = 3;
+    /** Chats one device (one browser) may start in 15 minutes. */
+    public static final int START_LIMIT = 5;
+    /**
+     * Chats one network address may start in 15 minutes, whoever the device is. It is high on purpose: a home or an
+     * office shares one address, so it only stops someone who clears the device cookie again and again.
+     */
+    public static final int START_LIMIT_PER_ADDRESS = 50;
+    private static final String DEVICE_COOKIE = "cms_device";
 
     public static final String NOT_YOURS = "This chat belongs to another browser. Please start a new chat.";
     public static final String TOO_MANY_TRIES = "Too many tries. Please wait 15 minutes and try again.";
-    public static final String TOO_MANY_CHATS = "Too many chats were started from this connection. Please wait 15 minutes and try again.";
+    public static final String TOO_MANY_CHATS = "Too many chats were started from this device. Please wait 15 minutes and try again.";
 
     private final ChatService chatService;
     private final ChatRatingService chatRatingService;
@@ -78,16 +84,19 @@ public class ChatController {
                         HttpServletRequest request,
                         HttpServletResponse response,
                         RedirectAttributes redirect) {
-//getRemoteAddress is from java library
-        //start key is the counter
-        String startKey = "start:" + request.getRemoteAddr();
-        if (limiter.isBlocked(startKey, START_LIMIT)) {
+        // The count belongs to the device (a random id kept in a cookie), so customers who share one Wi-Fi do not
+        // use each other's chats. The address has its own, much higher count as a safety net.
+        String deviceId = deviceId(request, response);
+        String deviceKey = "start:device:" + deviceId;
+        String addressKey = "start:address:" + request.getRemoteAddr();
+        if (limiter.isBlocked(deviceKey, START_LIMIT) || limiter.isBlocked(addressKey, START_LIMIT_PER_ADDRESS)) {
             redirect.addFlashAttribute("error", TOO_MANY_CHATS);
             return "redirect:/chat/start";
         }
         try {
             StartedChat started = chatService.start(name, cpr, phone, topic);
-            limiter.recordFailure(startKey);
+            limiter.recordFailure(deviceKey);
+            limiter.recordFailure(addressKey);
             // The browser that started the chat receives its key; nobody else ever does.
 
             response.addCookie(chatAccess.cookieFor(started.chatNumber(), started.accessKey(), request.isSecure()));
@@ -160,5 +169,25 @@ public class ChatController {
             return null;
         }
         return chat;
+    }
+
+    /** The id of this browser: read from its cookie, or made (random, no personal data) and sent for next time. */
+    private String deviceId(HttpServletRequest request, HttpServletResponse response) {
+        if (request.getCookies() != null) {
+            for (jakarta.servlet.http.Cookie c : request.getCookies()) {
+                if (DEVICE_COOKIE.equals(c.getName()) && c.getValue() != null && c.getValue().matches("[0-9a-f-]{36}")) {
+                    return c.getValue();
+                }
+            }
+        }
+        String id = UUID.randomUUID().toString();
+        jakarta.servlet.http.Cookie cookie = new jakarta.servlet.http.Cookie(DEVICE_COOKIE, id);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(request.isSecure());
+        cookie.setPath("/");
+        cookie.setMaxAge(60 * 60 * 24 * 30);
+        cookie.setAttribute("SameSite", "Lax");
+        response.addCookie(cookie);
+        return id;
     }
 }

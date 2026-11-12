@@ -6,7 +6,7 @@
 
     <aside th:replace="~{fragments/layout :: sidebar}"></aside>
 
-    <main class="content" id="main">
+    <main class="content settings-page" id="main">
         <div class="page-head">
             <div>
                 <p class="breadcrumb">Administration</p>
@@ -18,67 +18,108 @@
         <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Error</p>
         <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
 
-        <h2 class="section-title">Blocking rules</h2>
-        <table class="table">
-            <thead>
-            <tr>
-                <th scope="col">Rule</th>
-                <th scope="col">What it watches</th>
-                <th scope="col">Settings</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="r : ${rules}">
-                <td><strong th:text="${r.ruleCode}">R1</strong></td>
-                <td th:text="${r.ruleCode.name() == 'R1'} ? 'Wrong PIN attempts on one card' : 'ATM withdrawals in a short time'">Rule</td>
-                <td>
-                    <form class="inline-form" method="post"
-                          th:action="@{/admin/settings/rules/{code}(code=${r.ruleCode})}">
-                        <label>
-                            <input type="checkbox" name="active" value="true" th:checked="${r.active}">
-                            Active
-                        </label>
-                        <label>
-                            <span th:text="${r.ruleCode.name() == 'R2'} ? 'Allowed withdrawals' : 'Attempts'">Attempts</span>
-                            <input type="number" name="attemptLimit" min="1" max="100" required
-                                   th:value="${r.attemptLimit}">
-                        </label>
-                        <label>
-                            Window (min)
-                            <input type="number" name="windowMinutes" min="1" max="1440" required
-                                   th:value="${r.windowMinutes}">
-                        </label>
-                        <button type="submit" class="btn-light">Save</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+        <section class="set-section" aria-labelledby="rules-title">
+            <div class="set-head">
+                <h2 class="section-title" id="rules-title">Blocking rules</h2>
+                <p class="page-sub">These rules block a card by themselves. Switch a rule off to stop it without losing its numbers.</p>
+            </div>
 
-        <h2 class="section-title">General settings</h2>
-        <p class="page-sub">Some settings start to take effect when their feature is released.</p>
-        <table class="table">
-            <thead>
-            <tr>
-                <th scope="col">Setting</th>
-                <th scope="col">Description</th>
-                <th scope="col">Value</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="s : ${settings}">
-                <td><code th:text="${s.settingKey}">key</code></td>
-                <td th:text="${s.description}">description</td>
-                <td>
-                    <form class="inline-form" method="post"
-                          th:action="@{/admin/settings/app/{key}(key=${s.settingKey})}">
-                        <input type="text" name="value" maxlength="100" required th:value="${s.settingValue}">
+            <div class="rule-grid">
+                <form class="rule-card" method="post" th:each="r : ${rules}"
+                      th:with="pin=${r.ruleCode.name() == 'R1'}"
+                      th:classappend="${!r.active} ? 'is-off'"
+                      th:action="@{/admin/settings/rules/{code}(code=${r.ruleCode})}">
+                    <div class="rule-top">
+                        <span class="rule-code" th:text="${r.ruleCode}">R1</span>
+                        <div class="rule-title">
+                            <strong th:text="${pin} ? 'Wrong PIN attempts on one card' : 'ATM withdrawals in a short time'">Rule</strong>
+                            <small th:text="${pin} ? 'Blocked card goes to the Cards team' : 'Blocked card goes to the Fraud team'">Team</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" name="active" value="true" th:checked="${r.active}">
+                            <span class="switch-track" aria-hidden="true"></span>
+                            <span class="switch-text">Active</span>
+                        </label>
+                    </div>
+
+                    <p class="rule-sentence" th:if="${pin}">
+                        Block the card after <b th:text="${r.attemptLimit}">3</b> wrong PIN attempts
+                        within <b th:text="${r.windowMinutes}">60</b> minutes.
+                    </p>
+                    <p class="rule-sentence" th:unless="${pin}">
+                        Allow up to <b th:text="${r.attemptLimit}">3</b> withdrawals
+                        within <b th:text="${r.windowMinutes}">5</b> minutes. One more blocks the card.
+                    </p>
+
+                    <div class="rule-fields">
+                        <label class="set-field">
+                            <span th:text="${pin} ? 'Attempts' : 'Allowed withdrawals'">Attempts</span>
+                            <span class="input-unit">
+                                <input type="number" name="attemptLimit" min="1" max="100" required
+                                       th:value="${r.attemptLimit}">
+                                <em th:text="${pin} ? 'tries' : 'times'">tries</em>
+                            </span>
+                        </label>
+                        <label class="set-field">
+                            <span>Time window</span>
+                            <span class="input-unit">
+                                <input type="number" name="windowMinutes" min="1" max="1440" required
+                                       th:value="${r.windowMinutes}">
+                                <em>min</em>
+                            </span>
+                        </label>
+                        <button type="submit" class="btn-primary-btn">Save rule</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="set-section" aria-labelledby="general-title">
+            <div class="set-head">
+                <h2 class="section-title" id="general-title">General settings</h2>
+                <p class="page-sub">Some settings start to take effect when their feature is released.</p>
+            </div>
+
+            <div class="set-list">
+                <form class="set-row" method="post" th:each="s : ${settings}"
+                      th:with="k=${s.settingKey},
+                               unit=${#strings.endsWith(s.settingKey, '_seconds')} ? 'sec'
+                                  : (${#strings.endsWith(s.settingKey, '_minutes')} ? 'min'
+                                  : (${#strings.endsWith(s.settingKey, '_hours')} ? 'hours'
+                                  : (${#strings.endsWith(s.settingKey, '_bhd')} ? 'BHD'
+                                  : (${#strings.endsWith(s.settingKey, '_attempts')} ? 'tries' : ''))))"
+                      th:action="@{/admin/settings/app/{key}(key=${s.settingKey})}">
+                    <div class="set-info">
+                        <strong th:switch="${k}">
+                            <th:block th:case="'duplicate_payment_seconds'">Duplicate payment window</th:block>
+                            <th:block th:case="'held_release_minutes'">Held payment release time</th:block>
+                            <th:block th:case="'invite_link_hours'">Invitation link validity</th:block>
+                            <th:block th:case="'login_lock_attempts'">Failed sign-ins before lock</th:block>
+                            <th:block th:case="'login_lock_minutes'">Sign-in attempts window</th:block>
+                            <th:block th:case="'overdue_after_hours'">Request overdue after</th:block>
+                            <th:block th:case="'release_after_minutes'">Release a colleague's request after</th:block>
+                            <th:block th:case="'replacement_fee_bhd'">Replacement card fee</th:block>
+                            <th:block th:case="'reset_link_minutes'">Password reset link validity</th:block>
+                            <th:block th:case="'response_target_hours'">Response target</th:block>
+                            <th:block th:case="*" th:text="${#strings.capitalize(#strings.replace(k, '_', ' '))}">Setting</th:block>
+                        </strong>
+                        <p th:text="${s.description}">description</p>
+                        <code th:text="${k}">key</code>
+                    </div>
+                    <div class="set-control">
+                        <span class="input-unit">
+                            <input type="text" name="value" maxlength="8" required inputmode="decimal"
+                                   th:value="${s.settingValue}"
+                                   th:attr="aria-label=${s.description},
+                                            pattern=${k == 'replacement_fee_bhd'} ? '[0-9]{1,4}([.][0-9]{1,3})?' : '[0-9]{1,4}',
+                                            title=${k == 'replacement_fee_bhd'} ? 'Numbers only, up to 3 decimals, for example 5.500' : 'A whole number, for example 60'">
+                            <em th:if="${unit != ''}" th:text="${unit}">min</em>
+                        </span>
                         <button type="submit" class="btn-light">Save</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+                    </div>
+                </form>
+            </div>
+        </section>
     </main>
 
 </div>

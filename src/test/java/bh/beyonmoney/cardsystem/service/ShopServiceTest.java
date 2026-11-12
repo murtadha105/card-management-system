@@ -190,4 +190,32 @@ class ShopServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> s.pay("CARD-1", new BigDecimal("0"), ShopService.Mode.SUCCESS));
     }
+
+    @Test
+    @DisplayName("A top-up goes to the wallet even when the card is closed, and is saved as a TOP_UP transaction")
+    void topUpWorksForAClosedCard() {
+        ShopService s = build(false, CardStatus.CLOSED);
+        when(wallets.credit(any(), any())).thenReturn(1);
+
+        PurchaseResult r = s.topUp("CARD-1", new BigDecimal("10.000"));
+
+        assertTrue(r.approved());
+        assertEquals(new BigDecimal("510.000"), r.balanceAfter());
+        verify(wallets).credit(uid(22), new BigDecimal("10.000"));
+        ArgumentCaptor<CardTransaction> saved = ArgumentCaptor.forClass(CardTransaction.class);
+        verify(tx).save(saved.capture());
+        assertEquals(TxType.TOP_UP, saved.getValue().getTxType());
+        verify(wallets, never()).charge(any(), any());
+    }
+
+    @Test
+    @DisplayName("A top-up below 0.100, above 1000 or with more than 3 decimals is refused and nothing is added")
+    void topUpAmountIsChecked() {
+        ShopService s = build(false, CardStatus.ACTIVE);
+
+        for (String amount : new String[]{"0.050", "1000.001", "5.1234"}) {
+            assertThrows(IllegalArgumentException.class, () -> s.topUp("CARD-1", new BigDecimal(amount)), amount);
+        }
+        verify(wallets, never()).credit(any(), any());
+    }
 }

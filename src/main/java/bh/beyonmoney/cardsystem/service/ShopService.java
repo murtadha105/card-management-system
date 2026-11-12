@@ -29,6 +29,11 @@ public class ShopService {
 
     private static final BigDecimal MINIMUM_AMOUNT = new BigDecimal("0.100");
 
+    public static final String INVALID_TOP_UP =
+            "Enter a top-up of 0.100 to 1000 BHD with up to 3 decimal places, for example 10.000.";
+
+    private static final BigDecimal MAXIMUM_TOP_UP = new BigDecimal("1000");
+
     public enum Mode { SUCCESS, HELD_RETURNS, HELD_NOT_RETURNED }
 
     private final HeldPaymentService heldPaymentService;
@@ -98,4 +103,27 @@ public class ShopService {
                 wallet.getBalance().subtract(amount));
     }
 
+    /**
+     * Plays the customer topping up the wallet from the Beyon Money app, which is outside this project. It works on
+     * the wallet of the card, so a closed card can be topped up too: the replacement waits for exactly this.
+     * The top-up is saved as a transaction, so the balance still matches the history.
+     */
+    @Transactional
+    public PurchaseResult topUp(String cardRef, BigDecimal amount) {
+        Card card = cardRepository.findByCardRefForUpdate(cardRef)
+                .orElseThrow(() -> new IllegalArgumentException("Card not found"));
+        if (amount == null || amount.compareTo(MINIMUM_AMOUNT) < 0 || amount.compareTo(MAXIMUM_TOP_UP) > 0
+                || amount.scale() > 3) {
+            throw new IllegalArgumentException(INVALID_TOP_UP);
+        }
+        Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
+        if (walletRepository.credit(wallet.getId(), amount) == 0) {
+            throw new IllegalArgumentException("Wallet not found");
+        }
+        transactions.save(new CardTransaction(card.getId(), TxType.TOP_UP, amount,
+                "Wallet top-up (demo)", LocalDateTime.now()));
+        BigDecimal balanceAfter = wallet.getBalance().add(amount);
+        return new PurchaseResult(true, "Added " + amount.toPlainString() + " BHD to the wallet. Balance: "
+                + balanceAfter.toPlainString() + " BHD.", balanceAfter);
+    }
 }

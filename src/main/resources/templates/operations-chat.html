@@ -24,6 +24,7 @@
                 <div><dt>Topic</dt><dd th:text="${t.topic}">Unblock card</dd></div>
                 <div><dt>Requests</dt><dd th:text="${t.requestNos}">REQ-2041</dd></div>
                 <div><dt>Customer rating</dt><dd th:text="${t.rating}">rating 5 / 5</dd></div>
+                <div><dt>Customer comment</dt><dd th:text="${t.comment != '' ? t.comment : 'No comment'}">Quick and helpful.</dd></div>
                 <div><dt>Started</dt><dd th:text="${t.startedAt}">09 Oct 2026 10:02</dd></div>
                 <div><dt>Ended</dt><dd th:text="${t.endedAt}">09 Oct 2026 10:15</dd></div>
             </dl>

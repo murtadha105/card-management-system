@@ -22,6 +22,9 @@ import bh.beyonmoney.cardsystem.staff.Wallet;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
 
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
@@ -42,6 +45,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -294,5 +298,48 @@ class HeldPaymentServiceTest {
         when(held.findByStatusAndReleaseDueAtLessThanEqual(eq(HeldPaymentStatus.HOLD), any())).thenReturn(List.of());
 
         assertEquals(0, s.processDue());
+    }
+
+    // ------------------------------------------------------------------ one bad payment must not stop the others
+
+    private HeldPayment brokenDue() {
+        // Its transaction does not exist, so handling it throws.
+        HeldPayment h = mock(HeldPayment.class);
+        when(h.getId()).thenReturn(uid(2));
+        when(h.getTransactionId()).thenReturn(uid(501));
+        when(h.getProcessorOutcome()).thenReturn(ProcessorOutcome.RETURNS);
+        return h;
+    }
+
+    @Test
+    @DisplayName("A payment with a problem is skipped and the payments before and after it are still returned")
+    void oneBadPaymentDoesNotStopTheOthers() throws Exception {
+        HeldPaymentService s = build(CardStatus.ACTIVE, 1);
+        arrangeDue(due(uid(1), ProcessorOutcome.RETURNS), brokenDue(), due(uid(3), ProcessorOutcome.RETURNS));
+        when(held.markReleased(any(), any())).thenReturn(1);
+
+        int moved = s.processDue();
+
+        assertEquals(2, moved);
+        verify(held).linkRefund(uid(1), uid(777));
+        verify(held).linkRefund(uid(3), uid(777));
+    }
+
+    @Test
+    @DisplayName("Every payment runs in its own new transaction: the good ones commit, the bad one rolls back alone")
+    void eachPaymentHasItsOwnTransaction() throws Exception {
+        HeldPaymentService s = build(CardStatus.ACTIVE, 1);
+        PlatformTransactionManager manager = mock(PlatformTransactionManager.class);
+        when(manager.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
+        s.setTransactionManager(manager);
+        arrangeDue(due(uid(1), ProcessorOutcome.RETURNS), brokenDue(), due(uid(3), ProcessorOutcome.RETURNS));
+        when(held.markReleased(any(), any())).thenReturn(1);
+
+        s.processDue();
+
+        verify(manager, times(3)).getTransaction(argThat(d ->
+                d.getPropagationBehavior() == TransactionDefinition.PROPAGATION_REQUIRES_NEW));
+        verify(manager, times(2)).commit(any());
+        verify(manager, times(1)).rollback(any());
     }
 }

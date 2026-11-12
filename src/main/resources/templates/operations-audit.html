@@ -35,12 +35,12 @@
             <label>Action
                 <select name="action">
                     <option value="">All</option>
-                    <option th:each="a : ${actions}" th:value="${a.name()}" th:text="${a.name()}"
+                    <option th:each="a : ${actions}" th:value="${a.name()}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(a.name(),'_',' ')))}"
                             th:selected="${a.name() == action}">ACTION</option>
                 </select>
             </label>
             <label>Customer / card
-                <input type="text" name="who" maxlength="20" th:value="${who}" placeholder="Customer ref or CRD-…">
+                <input type="text" name="who" maxlength="20" th:value="${who}" placeholder="Customer ref or CRD-…" aria-label="Customer reference or card reference">
             </label>
             <button type="submit" class="btn-primary-btn">Apply</button>
         </form>
@@ -70,7 +70,7 @@
             <tr th:each="e : ${result.rows}">
                 <td><span class="mono" th:text="${e.time}">22:14:03</span><br><small th:text="${e.date}">Tue 6 Oct</small></td>
                 <td><strong th:text="${e.actor}">Hussain Ali</strong><br><small th:text="${e.role}">Support agent</small></td>
-                <td class="mono" th:text="${e.action}">CUSTOMER_LOOKUP</td>
+                <td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(e.action,'_',' ')))}" th:title="${e.action}">Customer lookup</td>
                 <td><span th:text="${e.customer}">730184926051</span><br><small class="mono" th:text="${e.card}">•••• 4821</small></td>
                 <td th:text="${e.details}">Details</td>
                 <td><span th:text="${e.device}">Device</span><br><small th:text="${e.ip}">10.0.4.27</small></td>

@@ -43,10 +43,10 @@
               th:action="@{/chat/{n}/cancel(n=${chat.chatNumber})}">
             <button type="submit" class="btn-outline">Cancel chat</button>
         </form>
-        <p class="chat-safety">Never share your full card number or PIN in this chat.</p>
+        <p class="chat-safety">Never share your full card number, PIN, password or CPR number in this chat.</p>
         <form class="chat-bar" id="chat-form" autocomplete="off">
             <button type="button" class="chat-attach" disabled title="Attachments are added later">Attach file</button>
-            <input type="text" id="chat-input" maxlength="1000" placeholder="Type your message"
+            <input type="text" id="chat-input" maxlength="1000" placeholder="Type your message" aria-label="Your message"
                    th:disabled="${chat.status.name() == 'ENDED'}">
             <button type="submit" class="chat-send" th:disabled="${chat.status.name() == 'ENDED'}">Send</button>
         </form>
@@ -65,7 +65,7 @@
                 <input type="radio" name="stars" id="star2" value="2"><label for="star2" title="2 stars">★</label>
                 <input type="radio" name="stars" id="star1" value="1"><label for="star1" title="1 star">★</label>
             </div>
-            <textarea name="comment" rows="3" maxlength="500" placeholder="Add a comment (optional)"></textarea>
+            <textarea name="comment" rows="3" maxlength="500" placeholder="Add a comment (optional)" aria-label="Comment (optional)"></textarea>
             <div class="chat-rating-actions">
                 <button type="submit" class="chat-send">Submit rating</button>
                 <button type="button" class="chat-skip" onclick="document.getElementById('rating-box').hidden = true">Skip</button>

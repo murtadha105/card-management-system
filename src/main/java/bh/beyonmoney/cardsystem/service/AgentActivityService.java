@@ -72,13 +72,13 @@ public class AgentActivityService {
     public record AgentRow(UUID id, String name, int chats, int requests, String rating) { }
 
     /** One finished chat in the list on the right. */
-    public record ChatRow(String chatNumber, String customer, String topic, String requestNos, String rating, String endedAt) { }
+    public record ChatRow(String chatNumber, String customer, String topic, String requestNos, String rating, String comment, String endedAt) { }
 
     public record Overview(List<AgentRow> agents, UUID selectedId, String selectedName, List<ChatRow> chats, String rangeLabel) { }
 
     /** A finished chat opened for reading. */
     public record Transcript(String chatNumber, String customer, String agent, String topic, String requestNos,
-                             String rating, String startedAt, String endedAt, List<MessageView> messages) { }
+                             String rating, String comment, String startedAt, String endedAt, List<MessageView> messages) { }
 
     // ------------------------------------------------------------------ the list page
 
@@ -112,12 +112,14 @@ public class AgentActivityService {
                     .limit(CHAT_LIMIT)
                     .toList();
             Map<UUID, String> topics = ratingsService.serviceByChat(mine.stream().map(ChatSession::getId).collect(Collectors.toSet()));
+            Map<UUID, String> commentsByChat = commentsByChat(mine.stream().map(ChatSession::getId).collect(Collectors.toSet()));
             rows = mine.stream().map(c -> new ChatRow(
                     c.getChatNumber(),
                     c.getTypedName(),
                     topics.get(c.getId()),
                     requestNumbers(requestsByChat.get(c.getId())),
                     starsText(starsByChat.get(c.getId())),
+                    commentsByChat.getOrDefault(c.getId(), ""),
                     c.getEndedAt().format(WHEN))).toList();
         }
         String range = from.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)) + " to "
@@ -152,6 +154,7 @@ public class AgentActivityService {
                 ratingsService.serviceByChat(ids).get(chat.getId()),
                 requestNumbers(requestsByChat(ids).get(chat.getId())),
                 starsText(starsByChat(ids).get(chat.getId())),
+                commentsByChat(ids).getOrDefault(chat.getId(), ""),
                 chat.getStartedAt() == null ? "" : chat.getStartedAt().format(WHEN),
                 chat.getEndedAt() == null ? "" : chat.getEndedAt().format(WHEN),
                 text));
@@ -180,6 +183,16 @@ public class AgentActivityService {
         }
         return ratings.findByChatIdIn(chatIds).stream()
                 .collect(Collectors.toMap(ChatRating::getChatId, ChatRating::getStars, (a, b) -> a));
+    }
+
+    /** The customer's comment of each rated chat, card numbers masked. Chats without a comment are left out. */
+    private Map<UUID, String> commentsByChat(Set<UUID> chatIds) {
+        if (chatIds.isEmpty()) {
+            return Map.of();
+        }
+        return ratings.findByChatIdIn(chatIds).stream()
+                .filter(r -> r.getComment() != null && !r.getComment().isBlank())
+                .collect(Collectors.toMap(ChatRating::getChatId, r -> maskCardNumbers(r.getComment().trim()), (a, b) -> a));
     }
 
     private Map<UUID, List<CardRequest>> requestsByChat(Set<UUID> chatIds) {
