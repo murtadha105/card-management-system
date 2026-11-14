@@ -19,6 +19,11 @@ public interface CardTransactionRepository extends Repository<CardTransaction, U
 
     List<CardTransaction> findTop10ByCardIdOrderByOccurredAtDesc(UUID cardId);
 
+    /** Every transaction of a wallet, the newest first: all its cards count (a replacement card uses the same wallet). */
+    @Query("select t from CardTransaction t where t.cardId in (select c.id from Card c where c.walletId = :walletId) "
+            + "order by t.occurredAt desc, t.id desc")
+    List<CardTransaction> findByWalletNewestFirst(@Param("walletId") UUID walletId);
+
     /** The history the support agent sees for one card. */
     List<CardTransaction> findTop100ByCardIdOrderByOccurredAtDesc(UUID cardId);
 

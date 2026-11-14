@@ -36,6 +36,13 @@ public class AgentChatController {
     private final ChatHub hub;
     private final RequestService requestService;
     private final BlockedCardService blockedCardService;
+    private bh.beyonmoney.cardsystem.service.ChatDocumentService chatDocumentService;
+
+    /** The customer photos (set by Spring; the constructor is left as it was). */
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setChatDocumentService(bh.beyonmoney.cardsystem.service.ChatDocumentService chatDocumentService) {
+        this.chatDocumentService = chatDocumentService;
+    }
 
     public AgentChatController(ChatService chatService,
                                CustomerService customerService,
@@ -121,6 +128,8 @@ public class AgentChatController {
         }
 
         model.addAttribute("requests", verified ? requestService.forCustomer(chatNumber) : List.of());
+        model.addAttribute("documents", chatDocumentService == null ? List.of()
+                : chatDocumentService.forChat(chatNumber, authentication.getName()));
         model.addAttribute("activePage", "chats");
         return "agent-chat";
     }
@@ -188,6 +197,7 @@ RedirectAttributes redirect) {
                                 @RequestParam RequestType type,
                                 @RequestParam String reason,
                                 @RequestParam(required = false) String category,
+                                @RequestParam(required = false) List<java.util.UUID> documentIds,
                                 Authentication authentication,
                                 HttpSession session,
                                 RedirectAttributes redirect) {
@@ -200,8 +210,11 @@ RedirectAttributes redirect) {
 
             //request service CREATE  and send it to the suitable department
             var request = requestService.create(chatNumber, authentication.getName(), cardRef, type, reason, category);
+            int photos = chatDocumentService == null ? 0
+                    : chatDocumentService.attach(chatNumber, authentication.getName(), request.getId(), documentIds);
             redirect.addFlashAttribute("requestOk",
-                    "Request " + request.getRequestNo() + " was sent to " + request.getOwnerTeam());
+                    "Request " + request.getRequestNo() + " was sent to " + request.getOwnerTeam()
+                            + (photos > 0 ? " with " + photos + (photos == 1 ? " photo" : " photos") : ""));
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("requestError", e.getMessage());
         }

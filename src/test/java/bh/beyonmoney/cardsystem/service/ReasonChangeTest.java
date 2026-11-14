@@ -25,7 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * When the Cards employee changes the reason the agent gave (for example Lost to Stolen, which removes the fee),
+ * When the Cards employee changes the reason the agent gave (for example Lost to Fraud, which removes the fee),
  * a written note is required and the change is written to the request history and the audit log.
  */
 class ReasonChangeTest {
@@ -85,10 +85,10 @@ class ReasonChangeTest {
     }
 
     @Test
-    @DisplayName("Changing Lost to Stolen without a note is refused and nothing is changed")
+    @DisplayName("Changing Lost to Fraud without a note is refused and nothing is changed")
     void changeWithoutNoteIsRefused() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
-                service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "STOLEN", null));
+                service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "FRAUD", null));
 
         assertTrue(e.getMessage().contains("Write a short note"), e.getMessage());
         verify(requests, never()).setCategory(any(), any());
@@ -100,21 +100,21 @@ class ReasonChangeTest {
     @DisplayName("A note that is too short does not count")
     void tooShortNoteIsRefused() {
         assertThrows(IllegalArgumentException.class, () ->
-                service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "STOLEN", "ok"));
+                service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "FRAUD", "ok"));
         verify(requests, never()).setCategory(any(), any());
     }
 
     @Test
     @DisplayName("With a note, the change and the fee before and after are in the history and the audit log")
     void changeWithNoteIsRecorded() {
-        service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "STOLEN",
-                "The customer confirmed by phone that it was stolen");
+        service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "FRAUD",
+                "The customer reported an attempt to use the card");
 
-        verify(requests).setCategory(uid(7), ReplaceReason.STOLEN);
+        verify(requests).setCategory(uid(7), ReplaceReason.FRAUD);
         verify(history).record(eq(uid(7)), eq(RequestStatus.IN_REVIEW), eq(RequestStatus.IN_REVIEW), eq(uid(1)),
-                contains("Reason changed from Lost to Stolen (fee 5.500 to 0 BHD)"));
+                contains("Reason changed from Lost to Fraud (fee 5.500 to 0 BHD)"));
         verify(audit).logAs(any(), eq(AuditAction.REQUEST_REASON_CHANGED),
-                contains("confirmed by phone"), any());
+                contains("attempt to use the card"), any());
         verify(wallets, never()).charge(any(), any());   // stolen: no fee
     }
 

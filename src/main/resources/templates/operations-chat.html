@@ -38,7 +38,7 @@
                     <div class="chat-notice" th:if="${m.sender == 'SYSTEM'}" th:text="${m.text}">System note</div>
                     <div class="bubble" th:unless="${m.sender == 'SYSTEM'}"
                          th:classappend="${m.sender == 'AGENT'} ? 'bubble-own' : 'bubble-other'">
-                        <span th:text="${m.text}">Message</span>
+                        <span th:text="${#strings.startsWith(m.text, '[photo:') ? 'A photo was sent (not shown here)' : m.text}">Message</span>
                         <small th:text="${m.author + ' · ' + m.time}">Name · 10:02</small>
                     </div>
                 </th:block>

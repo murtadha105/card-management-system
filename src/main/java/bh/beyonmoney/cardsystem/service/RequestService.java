@@ -298,6 +298,8 @@ public class RequestService {
         Card card = cardRepository.findById(request.getCardId()).orElseThrow();
         Customer customer = customerRepository.findById(request.getCustomerId()).orElseThrow();
         Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
+        java.util.Map<java.util.UUID, java.math.BigDecimal> balances = WalletBalanceTrail.balancesAfter(
+                wallet.getBalance(), transactionRepository.findByWalletNewestFirst(wallet.getId()));
 
         String creator = staffRepository.findById(request.getCreatedBy())
                 .map(StaffAccount::getFullName).orElse("Agent");
@@ -367,7 +369,7 @@ public class RequestService {
                 newCardExpiry,
                 feeCharged,
                 heldPaymentText(request),
-                transactionRepository.findTop10ByCardIdOrderByOccurredAtDesc(card.getId()).stream()
+                transactionRepository.findTop100ByCardIdOrderByOccurredAtDesc(card.getId()).stream()
                         .map(t -> new CustomerView.TxLine(
                                 t.getTxReference(),
                                 t.getTxType().name(),
@@ -375,7 +377,7 @@ public class RequestService {
                                 t.getStatus().name(),
                                 t.getMerchant() != null ? t.getMerchant()
                                         : (t.getTerminalId() != null ? t.getTerminalId() : "-"),
-                                t.getOccurredAt().format(format), "", false))
+                                t.getOccurredAt().format(format), "", false, balances.get(t.getId())))
                         .toList(),
                 history.timeline(request),
                 afterExecution(request.getRequestType(), card.getLast4(), fee, request.getStatus(), expired(card)),
@@ -871,6 +873,12 @@ public class RequestService {
         if (request.getStatus() == RequestStatus.EXECUTED || request.getStatus() == RequestStatus.REJECTED) {
             throw new IllegalArgumentException("This request was already completed. Refresh the page");
         }
+    }
+
+    /** The request of this team by its number, or empty when it does not exist or belongs to another team. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<CardRequest> findForTeam(String requestNo, RequestTeam team) {
+        return requestRepository.findByRequestNo(requestNo).filter(r -> r.getOwnerTeam() == team);
     }
 
     private CardRequest requestFor(String requestNo, RequestTeam team) {

@@ -55,7 +55,7 @@ public class CustomerService {
         this.auditService = auditService;
     }
 
-    private CustomerView.TxLine toTxLine(CardTransaction t) {
+    private CustomerView.TxLine toTxLine(CardTransaction t, java.math.BigDecimal balanceAfter) {
         String where = t.getMerchant() != null ? t.getMerchant() : t.getTerminalId();
         String note = "";
         boolean refundable = false;
@@ -79,7 +79,8 @@ public class CustomerService {
                 where,
                 t.getOccurredAt().format(WHEN),
                 note,
-                refundable);
+                refundable,
+                balanceAfter);
     }
     private CustomerView.CardLine toCardLine(Card card, Wallet wallet) {
         // The agent sees the whole recent history of the card (the newest 100 operations).
@@ -91,7 +92,10 @@ public class CustomerService {
         latest.stream()
                 .filter(l -> problems.stream().noneMatch(p -> p.getId().equals(l.getId())))
                 .forEach(shown::add);
-        List<CustomerView.TxLine> txs = shown.stream().map(this::toTxLine).toList();
+        // The balance after each transaction is worked out from the balance of the whole wallet, all its cards together.
+        java.util.Map<java.util.UUID, java.math.BigDecimal> balances = WalletBalanceTrail.balancesAfter(
+                wallet.getBalance(), transactionRepository.findByWalletNewestFirst(wallet.getId()));
+        List<CustomerView.TxLine> txs = shown.stream().map(t -> toTxLine(t, balances.get(t.getId()))).toList();
 
         return new CustomerView.CardLine(
                 card.getCardRef(),

@@ -3288,11 +3288,16 @@ a, button, input, select, textarea, label { touch-action: manipulation; }
     -webkit-mask: var(--role-icon) center / contain no-repeat;
     mask: var(--role-icon) center / contain no-repeat;
 }
-.role-chip[data-role="SUPPORT_AGENT"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 14v-2a9 9 0 0 1 18 0v2'/%3E%3Cpath d='M21 15a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2zM3 15a2 2 0 0 0 2 2h1v-5H5a2 2 0 0 0-2 2z'/%3E%3C/svg%3E"); }
-.role-chip[data-role="CARDS_TEAM"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E"); }
-.role-chip[data-role="FRAUD_MANAGER"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/%3E%3C/svg%3E"); }
-.role-chip[data-role="OPERATIONS_MANAGER"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E"); }
-.role-chip[data-role="SYSTEM_ADMIN"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E"); }
+.role-chip[data-role="SUPPORT_AGENT"]::before,
+.role-avatar[data-role="SUPPORT_AGENT"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 14v-2a9 9 0 0 1 18 0v2'/%3E%3Cpath d='M21 15a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2zM3 15a2 2 0 0 0 2 2h1v-5H5a2 2 0 0 0-2 2z'/%3E%3C/svg%3E"); }
+.role-chip[data-role="CARDS_TEAM"]::before,
+.role-avatar[data-role="CARDS_TEAM"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E"); }
+.role-chip[data-role="FRAUD_MANAGER"]::before,
+.role-avatar[data-role="FRAUD_MANAGER"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/%3E%3C/svg%3E"); }
+.role-chip[data-role="OPERATIONS_MANAGER"]::before,
+.role-avatar[data-role="OPERATIONS_MANAGER"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E"); }
+.role-chip[data-role="SYSTEM_ADMIN"]::before,
+.role-avatar[data-role="SYSTEM_ADMIN"]::before { --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E"); }
 @media (max-width: 700px) {
     .table-search select { flex: 1 1 100%; width: 100%; }
 }
@@ -3322,6 +3327,12 @@ a, button, input, select, textarea, label { touch-action: manipulation; }
     ::view-transition-new(root) { animation: 160ms cubic-bezier(0.23, 1, 0.32, 1) both vt-fade-in; }
     ::view-transition-group(nav-active) { animation-duration: 200ms; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
     ::view-transition-group(app-sidebar) { animation: none; }
+    /* A menu that exists on only one of the two pages (for example the sign-in page has none) fades away or in,
+       and does not stay on the screen over the other page while the page changes. */
+    ::view-transition-old(app-sidebar):only-child,
+    ::view-transition-old(nav-active):only-child { animation: 120ms cubic-bezier(0.23, 1, 0.32, 1) both vt-fade-out; }
+    ::view-transition-new(app-sidebar):only-child,
+    ::view-transition-new(nav-active):only-child { animation: 160ms cubic-bezier(0.23, 1, 0.32, 1) both vt-fade-in; }
     @keyframes vt-fade-in { from { opacity: 0; } }
     @keyframes vt-fade-out { to { opacity: 0; } }
 }
@@ -3366,3 +3377,51 @@ button.is-pending::after {
     .table-search .date-filter input[type=date] { width: 70%; }
 }
 /* ===== end Date filter ===== */
+
+/* ===== Role icon instead of initials in the menu (12 Nov 2026) ===== */
+.shell-user .avatar.role-avatar { display: flex; align-items: center; justify-content: center; font-size: 0; }
+.role-avatar::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    background-color: var(--primary);
+    -webkit-mask: var(--role-icon) center / contain no-repeat;
+    mask: var(--role-icon) center / contain no-repeat;
+}
+/* ===== end Role icon ===== */
+
+/* ===== Transaction filters (12 Nov 2026) ===== */
+.tx-filters { margin: 4px 0 12px; gap: 10px; }
+.tx-filters select { flex: 0 0 170px; width: 170px; height: 40px; font-size: 14px; }
+.tx-filters .date-filter input[type=date] { width: 150px; height: 40px; font-size: 14px; }
+.tx-filters .btn-light { height: 40px; }
+@media (max-width: 700px) {
+    .tx-filters select { flex: 1 1 100%; width: 100%; }
+}
+/* ===== end Transaction filters ===== */
+
+/* ===== Customer photos (12 Nov 2026) ===== */
+.photo-grid { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 10px; }
+.photo-thumb { display: flex; flex-direction: column; gap: 4px; width: 132px; font-size: 12px; color: var(--muted); text-decoration: none; }
+.photo-thumb img { width: 132px; height: 100px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; background: #f4f6fa; }
+.photo-thumb:hover img { border-color: var(--primary); }
+.photo-pick { margin: 10px 0 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.photo-pick legend { padding: 0 6px; font-size: 13px; font-weight: 600; }
+.photo-choice { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
+.chat-photo-note { min-height: 18px; margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.chat-photo-note.chat-photo-bad { color: #b42318; }
+/* ===== end Customer photos ===== */
+
+/* ===== Photos button of the agent (12 Nov 2026) ===== */
+.chat-attach:not(:disabled) { cursor: pointer; }
+.chat-attach.chat-attach-new { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+/* ===== end Photos button ===== */
+
+/* ===== Photo in a chat bubble (12 Nov 2026) ===== */
+.bubble .chat-photo-link { display: block; }
+.bubble .chat-photo { display: block; max-width: 220px; max-height: 240px; width: auto; height: auto; border-radius: 10px; cursor: zoom-in; }
+/* ===== end Photo bubble ===== */
+
+/* ===== Photo warning in the customer chat (14 Nov 2026) ===== */
+.chat-photo-hint { margin: 2px 16px 8px; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
+/* ===== end Photo warning ===== */

@@ -23,6 +23,13 @@ public class TeamRequestsController {
 
     private final RequestService requestService;
     private final RequestNoticeService noticeService;
+    private bh.beyonmoney.cardsystem.service.ChatDocumentService chatDocumentService;
+
+    /** The customer photos (set by Spring; the constructor is left as it was). */
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setChatDocumentService(bh.beyonmoney.cardsystem.service.ChatDocumentService chatDocumentService) {
+        this.chatDocumentService = chatDocumentService;
+    }
 
     public TeamRequestsController(RequestService requestService, RequestNoticeService noticeService) {
         this.noticeService = noticeService;
@@ -56,6 +63,9 @@ public class TeamRequestsController {
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        model.addAttribute("documents", chatDocumentService == null ? java.util.List.of()
+                : requestService.findForTeam(requestNo, team)
+                        .map(r -> chatDocumentService.forRequest(r.getId())).orElse(java.util.List.of()));
         model.addAttribute("teamLabel", team == RequestTeam.FRAUD_MANAGER ? "Fraud team" : "Cards team");
         model.addAttribute("basePath", basePath(team));
         return "team-request";

@@ -44,7 +44,25 @@
         } else {
             var own = message.sender === role;
             var bubble = el('div', 'bubble ' + (own ? 'bubble-own' : 'bubble-other'));
-            bubble.appendChild(el('span', null, message.text));
+            var photo = /^\[photo:([0-9a-f-]{36})\]$/.exec(message.text);
+            if (photo) {
+                // A photo of the customer: a picture in the bubble, opened larger by a click.
+                var src = (role === 'CUSTOMER' ? '/chat/' : '/agent/chats/') + encodeURIComponent(chatNumber)
+                        + '/documents/' + photo[1];
+                var link = el('a', 'chat-photo-link');
+                link.href = src;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                var image = el('img', 'chat-photo');
+                image.src = src;
+                image.alt = 'Photo';
+                image.loading = 'lazy';
+                image.addEventListener('load', function () { box.scrollTop = box.scrollHeight; });
+                link.appendChild(image);
+                bubble.appendChild(link);
+            } else {
+                bubble.appendChild(el('span', null, message.text));
+            }
             bubble.appendChild(el('small', null, (own ? 'You' : message.author) + ' · ' + message.time));
             box.appendChild(bubble);
         }

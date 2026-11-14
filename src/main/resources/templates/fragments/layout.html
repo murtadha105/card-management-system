@@ -19,7 +19,7 @@
     </div>
     <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <!-- Where you are, shown in the top bar: the area, then the page (filled from the page title). -->
-    <p class="shell-crumb" aria-hidden="true"><span>Administration</span><span class="shell-crumb-sep">/</span><span class="shell-crumb-page" data-page-title></span></p>
+    <p class="shell-crumb" aria-hidden="true"><span>Administration</span><span class="shell-crumb-sep">/</span><span class="shell-crumb-page" data-page-title></span></p><script>document.querySelector("[data-page-title]").textContent = document.title;</script>
     <nav aria-label="Main">
         <a th:href="@{/admin}" th:classappend="${activePage == 'staff'} ? 'active'" th:attr="aria-current=${activePage == 'staff'} ? 'page'" title="Staff accounts"><span class="nav-label">Staff accounts</span></a>
         <a th:href="@{/admin/settings}" th:classappend="${activePage == 'settings'} ? 'active'" th:attr="aria-current=${activePage == 'settings'} ? 'page'" title="Rules &amp; limits"><span class="nav-label">Rules &amp; limits</span></a>
@@ -31,7 +31,7 @@
     </nav>
     <details class="shell-user">
         <summary>
-            <span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 2))}">MA</span>
+            <span class="avatar role-avatar" aria-hidden="true" data-role="SYSTEM_ADMIN"></span>
             <span class="user-info">
                 <span class="user-name">System Admin</span>
                 <span class="user-role">Signed in</span>
@@ -58,13 +58,13 @@
     </div>
     <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <!-- Where you are, shown in the top bar: the area, then the page (filled from the page title). -->
-    <p class="shell-crumb" aria-hidden="true"><span th:text="${teamLabel}">Cards team</span><span class="shell-crumb-sep">/</span><span class="shell-crumb-page" data-page-title></span></p>
+    <p class="shell-crumb" aria-hidden="true"><span th:text="${teamLabel}">Cards team</span><span class="shell-crumb-sep">/</span><span class="shell-crumb-page" data-page-title></span></p><script>document.querySelector("[data-page-title]").textContent = document.title;</script>
     <nav aria-label="Main">
         <a th:href="@{${basePath}}" class="active" aria-current="page" title="Requests"><span class="nav-label">Requests</span></a>
     </nav>
     <details class="shell-user">
         <summary>
-            <span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 2))}">MA</span>
+            <span class="avatar role-avatar" aria-hidden="true" th:attr="data-role=${teamLabel == 'Fraud team' ? 'FRAUD_MANAGER' : 'CARDS_TEAM'}"></span>
             <span class="user-info">
                 <span class="user-name" th:text="${teamLabel}">Cards team</span>
                 <span class="user-role">Signed in</span>
@@ -91,7 +91,7 @@
     </div>
     <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <!-- Where you are, shown in the top bar: the area, then the page (filled from the page title). -->
-    <p class="shell-crumb" aria-hidden="true"><span>Operations</span><span class="shell-crumb-sep">/</span><span class="shell-crumb-page" data-page-title></span></p>
+    <p class="shell-crumb" aria-hidden="true"><span>Operations</span><span class="shell-crumb-sep">/</span><span class="shell-crumb-page" data-page-title></span></p><script>document.querySelector("[data-page-title]").textContent = document.title;</script>
     <nav aria-label="Main">
         <p class="nav-group">Overview</p>
         <a th:href="@{/operations}" th:classappend="${activePage == 'dashboard'} ? 'active'" th:attr="aria-current=${activePage == 'dashboard'} ? 'page'" title="Dashboard"><span class="nav-label">Dashboard</span></a>
@@ -104,7 +104,7 @@
     </nav>
     <details class="shell-user">
         <summary>
-            <span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 2))}">MA</span>
+            <span class="avatar role-avatar" aria-hidden="true" data-role="OPERATIONS_MANAGER"></span>
             <span class="user-info">
                 <span class="user-name">Operations Manager</span>
                 <span class="user-role">Signed in</span>
@@ -131,7 +131,7 @@
     </div>
     <button type="button" class="sidebar-toggle" aria-label="Show or hide the menu" title="Show or hide the menu" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <!-- Where you are, shown in the top bar: the area, then the page (filled from the page title). -->
-    <p class="shell-crumb" aria-hidden="true"><span>Customer support</span><span class="shell-crumb-sep">/</span><span class="shell-crumb-page" data-page-title></span></p>
+    <p class="shell-crumb" aria-hidden="true"><span>Customer support</span><span class="shell-crumb-sep">/</span><span class="shell-crumb-page" data-page-title></span></p><script>document.querySelector("[data-page-title]").textContent = document.title;</script>
     <nav aria-label="Main">
         <a th:href="@{/agent/chats}" th:classappend="${activePage == 'chats'} ? 'active'" th:attr="aria-current=${activePage == 'chats'} ? 'page'" title="Customer chats"><span class="nav-label">Customer chats</span>
             <span class="nav-count nav-count-live" title="Chats in progress"
@@ -142,7 +142,7 @@
     </nav>
     <details class="shell-user">
         <summary>
-            <span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(#authentication.name, 0, 2))}">MA</span>
+            <span class="avatar role-avatar" aria-hidden="true" data-role="SUPPORT_AGENT"></span>
             <span class="user-info">
                 <span class="user-name">Support Agent</span>
                 <span class="user-role">Signed in</span>

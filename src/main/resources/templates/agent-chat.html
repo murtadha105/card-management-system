@@ -64,7 +64,9 @@
                 </div>
 
                 <form class="chat-bar" id="chat-form" autocomplete="off" th:if="${chat.status == 'ACTIVE'}">
-                    <button type="button" class="chat-attach" disabled>Attach</button>
+                    <button type="button" class="chat-attach" id="agent-photos"
+                            th:text="${#lists.isEmpty(documents) ? 'Photos' : 'Photos (' + #lists.size(documents) + ')'}"
+                            title="See the photos the customer sent, and attach them to a request">Photos</button>
                     <input type="text" id="chat-input" maxlength="1000" placeholder="Type a message to the customer..." aria-label="Message to the customer">
                     <button type="submit" class="chat-send">Send</button>
                 </form>
@@ -241,10 +243,19 @@
                             </form>
 
                             <p class="msg msg-empty" th:if="${#lists.isEmpty(card.transactions)}">No transactions.</p>
-                            <div class="tx-scroll" th:unless="${#lists.isEmpty(card.transactions)}">
+                            <div data-tx-scope th:unless="${#lists.isEmpty(card.transactions)}">
+                            <div class="table-search tx-filters" data-tx-filters>
+                                <select data-col="4" data-all-label="All results" aria-label="Filter transactions by result"></select>
+                                <select data-col="2" data-all-label="All types" aria-label="Filter transactions by type"></select>
+                                <label class="date-filter">From <input type="date" data-col="0" data-bound="from" aria-label="From date"></label>
+                                <label class="date-filter">To <input type="date" data-col="0" data-bound="to" aria-label="To date"></label>
+                                <button type="button" class="btn-light" data-reset>Clear</button>
+                                <p class="card-sub" data-tx-none hidden>No transactions match these filters.</p>
+                            </div>
+                            <div class="tx-scroll">
                             <table class="table tx-table">
                                 <thead>
-                                <tr><th scope="col">Time</th><th scope="col">Merchant / Terminal</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Result</th></tr>
+                                <tr><th scope="col">Time</th><th scope="col">Merchant / Terminal</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Result</th><th scope="col">Balance after</th></tr>
                                 </thead>
                                 <tbody>
                                 <tr th:each="tx : ${card.transactions}"
@@ -265,9 +276,11 @@
                                                 th:if="${tx.refundable and chat.status == 'ACTIVE'}"
                                                 th:attr="data-ref=${tx.reference},data-amount=${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 3, 'POINT')}">Request refund</button>
                                     </td>
+                                    <td class="mono" th:text="${tx.balanceAfter != null} ? ${#numbers.formatDecimal(tx.balanceAfter, 1, 'COMMA', 3, 'POINT')} : '-'">0.000</td>
                                 </tr>
                                 </tbody>
                             </table>
+                            </div>
                             </div>
                         </section>
                     </div>
@@ -313,6 +326,19 @@
                         </table>
                     </div>
 
+                    <div class="card-box" th:if="${!#lists.isEmpty(documents)}">
+                        <h3>Photos from the customer</h3>
+                        <div class="photo-grid">
+                            <a th:each="d : ${documents}" class="photo-thumb" target="_blank" rel="noopener"
+                               th:href="@{/agent/chats/{n}/documents/{id}(n=${chat.chatNumber}, id=${d.id})}">
+                                <img th:src="@{/agent/chats/{n}/documents/{id}(n=${chat.chatNumber}, id=${d.id})}" alt="Photo sent by the customer" loading="lazy">
+                                <span th:text="${d.sentAt + ' · ' + d.size}">12 Nov 10:00 · 140 KB</span>
+                                <span class="badge badge-ok" th:if="${d.attached}">Attached</span>
+                            </a>
+                        </div>
+                        <p class="card-sub">Look at each photo before you attach it. Every opening is written to the audit log.</p>
+                    </div>
+
                     <form th:if="${chat.status == 'ACTIVE' and chat.recordFound and verified and customer != null}"
                           th:action="@{/agent/chats/{n}/requests(n=${chat.chatNumber})}" method="post" class="request-form">
                         <p class="card-sub">
@@ -328,8 +354,7 @@
 
                         <label for="request-category" id="category-label" style="display:none">Why is the card replaced
                             <select id="request-category" name="category">
-                                <option value="LOST">Lost (fee applies)</option>
-                                <option value="STOLEN">Stolen (free)</option>
+                                <option value="LOST">Lost or stolen (fee applies)</option>
                                 <option value="DAMAGED">Damaged (fee applies)</option>
                                 <option value="FRAUD">Fraud (free)</option>
                             </select>
@@ -346,6 +371,14 @@
                             <textarea id="request-reason" name="reason" rows="3" minlength="5" maxlength="500" required
                                       placeholder="What did the customer say, and why is this needed?" aria-label="What did the customer say, and why is this needed?"></textarea>
                         </label>
+
+                        <fieldset class="photo-pick" th:if="${!#lists.isEmpty(documents)}">
+                            <legend>Attach photos to this request</legend>
+                            <label class="photo-choice" th:each="d, row : ${documents}">
+                                <input type="checkbox" name="documentIds" th:value="${d.id}" th:disabled="${d.attached}">
+                                <span th:text="${'Photo ' + (row.index + 1) + ' (' + d.sentAt + ')' + (d.attached ? ' - already attached' : '')}">Photo 1</span>
+                            </label>
+                        </fieldset>
 
                         <div class="form-actions">
                             <button type="submit" class="btn-primary-btn">Send request</button>
@@ -478,6 +511,39 @@
 </script>
 
 <script th:src="@{/js/chat-client.js}"></script>
+<script>
+    /* The Photos button opens the photos of the customer (Requests tab). When the customer sends a new photo, the chat
+       shows a line and the button says so; the next click reloads the page, which lists the new photo. */
+    (function () {
+        var button = document.getElementById('agent-photos');
+        var box = document.getElementById('messages');
+        if (!button) { return; }
+        var fresh = false;
+        if (box) {
+            new MutationObserver(function (changes) {
+                changes.forEach(function (change) {
+                    change.addedNodes.forEach(function (node) {
+                        if (node.querySelector && node.querySelector('.chat-photo')) {
+                            fresh = true;
+                            button.textContent = 'New photo';
+                            button.classList.add('chat-attach-new');
+                        }
+                    });
+                });
+            }).observe(box, { childList: true, subtree: true });
+        }
+        button.addEventListener('click', function () {
+            if (fresh) {
+                window.location.href = window.location.pathname + '?tab=requests';
+                return;
+            }
+            var tab = document.querySelector('.ws-tab[data-tab="requests"]');
+            if (tab) { tab.click(); }
+            var grid = document.querySelector('.photo-grid');
+            if (grid) { grid.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        });
+    })();
+</script>
 <script th:src="@{/js/quick-replies.js}"></script>
 <script>
     (function () {
@@ -594,5 +660,6 @@
         }, 2 * 60 * 1000);
     })();
 </script>
+<script th:src="@{/js/tx-filter.js}"></script>
 </body>
 </html>

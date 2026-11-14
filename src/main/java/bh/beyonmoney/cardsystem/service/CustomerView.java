@@ -17,5 +17,6 @@ public record CustomerView(
 
     /** note: what the agent should know about a held payment; refundable: the agent may ask for a refund now. */
     public record TxLine(String reference, String type, BigDecimal amount, String status,
-                         String merchantOrTerminal, String when, String note, boolean refundable) { }
+                         String merchantOrTerminal, String when, String note, boolean refundable,
+                         BigDecimal balanceAfter) { }
 }

@@ -140,8 +140,8 @@
                                 <label class="decision-category" id="category-box">
                                     Why is the card replaced (decides the fee)
                                     <select name="category" th:attr="data-original=${r.reasonCategory}">
-                                        <option value="LOST" th:selected="${r.reasonCategory == 'Lost'}">Lost (fee applies)</option>
-                                        <option value="STOLEN" th:selected="${r.reasonCategory == 'Stolen'}">Stolen (free)</option>
+                                        <option value="LOST" th:selected="${r.reasonCategory == 'Lost'}">Lost or stolen (fee applies)</option>
+                                        <option value="STOLEN" selected th:if="${r.reasonCategory == 'Stolen'}">Stolen (fee applies)</option>
                                         <option value="DAMAGED" th:selected="${r.reasonCategory == 'Damaged'}">Damaged (fee applies)</option>
                                         <option value="FRAUD" th:selected="${r.reasonCategory == 'Fraud'}">Fraud (free)</option>
                                     </select>
@@ -260,12 +260,33 @@
                     <div class="detail-row"><span>Wallet balance</span><span th:text="${r.walletBalance}">45.250 BHD</span></div>
                 </div>
 
+                <div class="card-box" th:if="${!#lists.isEmpty(documents)}">
+                    <h2>Photos from the customer</h2>
+                    <div class="photo-grid">
+                        <a th:each="d : ${documents}" class="photo-thumb" target="_blank" rel="noopener"
+                           th:href="@{${basePath} + '/requests/' + ${r.requestNo} + '/documents/' + ${d.id}}">
+                            <img th:src="@{${basePath} + '/requests/' + ${r.requestNo} + '/documents/' + ${d.id}}" alt="Photo sent by the customer" loading="lazy">
+                            <span th:text="${d.sentAt + ' · ' + d.size}">12 Nov 10:00 · 140 KB</span>
+                        </a>
+                    </div>
+                    <p class="card-sub">The agent attached these photos. Every opening is written to the audit log.</p>
+                </div>
+
                 <div class="card-box">
                     <h2>Recent transactions on this card</h2>
                     <p class="card-sub" th:if="${#lists.isEmpty(r.transactions)}">No transactions yet.</p>
-                    <table class="table" th:unless="${#lists.isEmpty(r.transactions)}">
+                    <div data-tx-scope th:unless="${#lists.isEmpty(r.transactions)}">
+                        <div class="table-search tx-filters" data-tx-filters>
+                            <select data-col="4" data-all-label="All results" aria-label="Filter transactions by result"></select>
+                            <select data-col="2" data-all-label="All types" aria-label="Filter transactions by type"></select>
+                            <label class="date-filter">From <input type="date" data-col="0" data-bound="from" aria-label="From date"></label>
+                            <label class="date-filter">To <input type="date" data-col="0" data-bound="to" aria-label="To date"></label>
+                            <button type="button" class="btn-light" data-reset>Clear</button>
+                            <p class="card-sub" data-tx-none hidden>No transactions match these filters.</p>
+                        </div>
+                    <table class="table">
                         <thead>
-                        <tr><th scope="col">Time</th><th scope="col">Merchant / terminal</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Result</th></tr>
+                        <tr><th scope="col">Time</th><th scope="col">Merchant / terminal</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Result</th><th scope="col">Balance after</th></tr>
                         </thead>
                         <tbody>
                         <tr th:each="tx : ${r.transactions}">
@@ -276,9 +297,11 @@
                             <td th:text="${tx.amount}">200.000</td>
                             <td><span class="badge" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(tx.status, '_', ' ')))}"
                                       th:classappend="${tx.status == 'SUCCESSFUL' or tx.status == 'RELEASED'} ? 'badge-ok' : (${tx.status == 'HOLD' or tx.status == 'NEEDS_REVIEW'} ? 'badge-warn' : (${tx.status == 'REFUNDED'} ? 'badge-info' : 'badge-locked'))">SUCCESSFUL</span></td>
+                            <td class="mono" th:text="${tx.balanceAfter != null} ? ${#numbers.formatDecimal(tx.balanceAfter, 1, 'COMMA', 3, 'POINT')} : '-'">0.000</td>
                         </tr>
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </div>
 
@@ -310,5 +333,6 @@
         </div>
     </main>
 </div>
+<script th:src="@{/js/tx-filter.js}"></script>
 </body>
 </html>

@@ -43,13 +43,18 @@
               th:action="@{/chat/{n}/cancel(n=${chat.chatNumber})}">
             <button type="submit" class="btn-outline">Cancel chat</button>
         </form>
-        <p class="chat-safety">Never share your full card number, PIN, password or CPR number in this chat.</p>
+        <p class="chat-safety">Never type your full card number, PIN, password or CPR number in this chat.</p>
+        <p class="chat-photo-hint">Photos: send only the documents the agent asks for (for example your ID or your card), as JPG or PNG up to 2 MB. Never send a photo that shows your PIN or the security code on the back of your card.</p>
         <form class="chat-bar" id="chat-form" autocomplete="off">
-            <button type="button" class="chat-attach" disabled title="Attachments are added later">Attach file</button>
+            <button type="button" class="chat-attach" id="photo-button" th:attr="data-chat=${chat.chatNumber}"
+                    th:disabled="${chat.status.name() == 'ENDED'}" title="Send a photo (JPG or PNG, up to 2 MB)">Attach photo</button>
+            <input type="file" id="photo-input" accept="image/jpeg,image/png" hidden>
+            <input type="hidden" id="photo-csrf" th:value="${_csrf.token}">
             <input type="text" id="chat-input" maxlength="1000" placeholder="Type your message" aria-label="Your message"
                    th:disabled="${chat.status.name() == 'ENDED'}">
             <button type="submit" class="chat-send" th:disabled="${chat.status.name() == 'ENDED'}">Send</button>
         </form>
+        <p class="chat-photo-note" id="photo-note" role="status" aria-live="polite"></p>
 
         <p class="chat-thanks" th:if="${thanks}" th:text="${thanks}">Thank you for your feedback.</p>
         <p class="chat-rating-error" th:if="${ratingError}" th:text="${ratingError}">Error</p>
@@ -78,5 +83,6 @@
 <!--after allows in chat access file return true then make this to start the session-->
 
 <script th:src="@{/js/chat-client.js}"></script>
+<script th:src="@{/js/chat-photo.js}"></script>
 </body>
 </html>
