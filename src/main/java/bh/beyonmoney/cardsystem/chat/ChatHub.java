@@ -33,6 +33,12 @@ public class ChatHub {
         }
     }
 
+    /** True while someone still has this chat open in the browser (for a waiting chat: the customer). */
+    public boolean hasOpenConnection(String chatNumber) {
+        Set<WebSocketSession> room = rooms.get(chatNumber);
+        return room != null && room.stream().anyMatch(WebSocketSession::isOpen);
+    }
+
     public void sendHistory(WebSocketSession session, List<MessageView> messages, String status) {
         send(session, Map.of("type", "history", "messages", messages, "status", status));
     }

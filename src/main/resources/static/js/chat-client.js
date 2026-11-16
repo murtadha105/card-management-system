@@ -85,12 +85,14 @@
             ended = true;
             if (input) { input.disabled = true; input.placeholder = 'This chat has ended'; }
             // A chat that ends before any message keeps its placeholder, so it now says the chat is over.
+            // A page that was loaded as ended already shows the server's text (for example why it closed): keep it.
+            var chatWindow = document.querySelector('.chat-window');
+            var endedAtLoad = chatWindow && chatWindow.getAttribute('data-ended-at-load') === 'true';
             var waiting = document.getElementById('chat-empty');
-            if (waiting) { waiting.innerHTML = '<h2>This chat has ended</h2><p>You can start a new chat at any time.</p>'; }
+            if (waiting && !endedAtLoad) { waiting.innerHTML = '<h2>This chat has ended</h2><p>You can start a new chat at any time.</p>'; }
             if (sendButton) { sendButton.disabled = true; }
             // The chat ended while the customer's page was open: load it once more so the page can offer the
             // optional rating. A page that was already loaded as ended never reloads, so there is no loop.
-            var chatWindow = document.querySelector('.chat-window');
             if (role === 'CUSTOMER' && chatWindow && chatWindow.getAttribute('data-ended-at-load') === 'false') {
                 setTimeout(function () { location.reload(); }, 1500);
             }

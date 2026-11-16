@@ -79,7 +79,15 @@ public class VerificationController {
         VerificationOutcome outcome =
                 verificationService.decide(dobChecked, dobCorrect, mobile, correct, wrong, skipped);
 
+        // The mobile number is the required check, so the line says how it went: a reviewer can see why a check failed.
+        String mobileResult = switch (mobile) {
+            case "MATCH" -> "ok";
+            case "NO_MATCH" -> "wrong";
+            case "SKIP" -> "skipped";
+            default -> "not asked";
+        };
         String summary = "DOB " + (dobChecked ? (dobCorrect ? "ok" : "wrong") : "not asked")
+                + ", mobile " + mobileResult
                 + ", correct " + correct + ", wrong " + wrong + ", skipped " + skipped
                 + ", customer " + ref + (chatNumber == null ? "" : ", chat " + chatNumber);
 

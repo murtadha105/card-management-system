@@ -286,4 +286,14 @@ class ChatDocumentServiceTest {
         assertTrue(service.openForCustomer(chat, uid(10)).isEmpty());
         assertTrue(service.openForCustomer(chat, uid(99)).isEmpty());
     }
+
+    @Test
+    @DisplayName("The chat is locked before the photos are counted, so two uploads at once cannot pass the limit")
+    void chatIsLockedBeforeCounting() throws Exception {
+        service.upload(chat, picture("png"));
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(chats, documents);
+        order.verify(chats).lockById(uid(1));
+        order.verify(documents, org.mockito.Mockito.atLeastOnce()).countByChatId(uid(1));
+    }
 }

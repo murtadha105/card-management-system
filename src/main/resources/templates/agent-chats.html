@@ -68,7 +68,7 @@
                     No customers are waiting right now. This page updates by itself.
                 </p>
 
-                <div class="chat-row" th:each="c : ${waiting}">
+                <div class="chat-row" th:each="c : ${waiting}" th:classappend="${c.waitingMinutes >= 10} ? 'chat-row-late'">
                     <div class="chat-row-info">
                         <strong th:text="${c.typedName}">Customer name</strong>
                         <span class="chat-row-meta">
@@ -78,7 +78,7 @@
                         </span>
                         <span class="chat-row-state"
                               th:classappend="${c.recordFound} ? 'record-ok' : 'record-none'"
-                              th:text="${(c.recordFound ? 'Record found' : 'No record') + ' · waiting ' + c.waitingMinutes + ' min'}">
+                              th:text="${(c.recordFound ? 'Record found' : 'No record') + ' · waiting ' + c.waitingMinutes + ' min' + (c.waitingMinutes >= 10 ? ' · waiting too long' : '')}">
                             Record found · waiting 2 min
                         </span>
                     </div>
@@ -195,14 +195,17 @@
                 return;
             }
             rows.forEach(function (c) {
-                var row = el('div', 'chat-row');
+                // A customer who has waited 10 minutes or more is shown in red, so an agent takes them first.
+                var late = c.waitingMinutes >= 10;
+                var row = el('div', late ? 'chat-row chat-row-late' : 'chat-row');
                 var info = el('div', 'chat-row-info');
                 info.appendChild(el('strong', null, c.typedName));
                 var meta = 'CPR ' + c.maskedCpr + ' · ' + c.maskedPhone + (c.topic ? ' · ' + c.topic : '');
                 info.appendChild(el('span', 'chat-row-meta', meta));
                 info.appendChild(el('span',
                     'chat-row-state ' + (c.recordFound ? 'record-ok' : 'record-none'),
-                    (c.recordFound ? 'Record found' : 'No record') + ' · waiting ' + c.waitingMinutes + ' min'));
+                    (c.recordFound ? 'Record found' : 'No record') + ' · waiting ' + c.waitingMinutes + ' min'
+                        + (late ? ' · waiting too long' : '')));
                 var actions = el('div', 'chat-row-actions');
                 actions.appendChild(actionForm(c.chatNumber, 'accept', 'Accept', 'btn-primary-btn', 'Loading...'));
                 if (!c.recordFound) {

@@ -30,7 +30,7 @@ import bh.beyonmoney.cardsystem.repository.CustomerRepository;
 
 @Service
 public class RequestService {
-    private static final Set<String> FREEZE_REASONS = Set.of("LOST", "STOLEN", "SUSPICIOUS");
+    private static final Set<String> FREEZE_REASONS = Set.of("LOST", "STOLEN", "DAMAGED", "SUSPICIOUS");
     private final CardRequestRepository requestRepository;
     private final ChatSessionRepository chatRepository;
     private final CardRepository cardRepository;
@@ -933,6 +933,10 @@ public class RequestService {
                 // A closed card can still get a new one later. Only a card already replaced cannot.
                 if (status == CardStatus.REPLACED) {
                     throw new IllegalArgumentException("This card was already replaced");
+                }
+                // A card that is still active must be frozen first, so it cannot be used while the request waits.
+                if (status == CardStatus.ACTIVE) {
+                    throw new IllegalArgumentException("Freeze the card first, then request a replacement");
                 }
             }
         //    case REFUND -> throw new IllegalArgumentException("Refund requests are added with held payments")

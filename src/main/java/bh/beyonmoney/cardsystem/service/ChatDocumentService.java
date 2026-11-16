@@ -91,10 +91,16 @@ public class ChatDocumentService {
         if (sent.length > MAX_BYTES) {
             throw new IllegalArgumentException("The photo is too big. The limit is 2 MB");
         }
+        // Two uploads sent at the same moment wait for each other here, so the limit cannot be passed.
+        chats.lockById(chat.getId());
         if (documents.countByChatId(chat.getId()) >= MAX_PHOTOS_PER_CHAT) {
             throw new IllegalArgumentException("You can send up to " + MAX_PHOTOS_PER_CHAT + " photos in one chat");
         }
         Clean clean = clean(sent);
+        // The stored picture is saved again, so its size is checked once more.
+        if (clean.bytes().length > MAX_BYTES) {
+            throw new IllegalArgumentException("The photo is too big. The limit is 2 MB");
+        }
         DocumentVault.Stored stored = vault.save(clean.bytes());
         ChatDocument saved;
         try {

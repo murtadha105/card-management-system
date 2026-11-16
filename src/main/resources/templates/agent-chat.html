@@ -236,6 +236,7 @@
                                     <option value="" disabled selected>Why freeze this card?</option>
                                     <option value="LOST">Lost card</option>
                                     <option value="STOLEN">Stolen card</option>
+                                    <option value="DAMAGED">Damaged card</option>
                                     <option value="SUSPICIOUS">Suspicious activity</option>
                                 </select>
                                 <button type="button" class="btn-outline freeze-open"
@@ -348,7 +349,7 @@
                         <label for="request-type">Request type
                             <select id="request-type" name="type" required>
                                 <option value="UNBLOCK">Unblock a blocked card</option>
-                                <option value="CLOSE_REPLACE">Close and replace (lost or stolen card)</option>
+                                <option value="CLOSE_REPLACE">Close and replace card</option>
                             </select>
                         </label>
 
@@ -574,17 +575,22 @@
             };
             requestType.addEventListener('change', syncCategory);
             syncCategory();
-            // A card that is already closed can only be replaced.
+            // A card that is already closed can only be replaced; an active card must be frozen before it is replaced.
             var requestCard = document.getElementById('request-card');
             if (requestCard) {
                 var unblock = requestType.querySelector('option[value="UNBLOCK"]');
                 var replace = requestType.querySelector('option[value="CLOSE_REPLACE"]');
                 var syncType = function () {
                     var chosen = requestCard.options[requestCard.selectedIndex];
-                    var closed = chosen && chosen.getAttribute('data-status') === 'CLOSED';
+                    var status = chosen ? chosen.getAttribute('data-status') : '';
+                    var closed = status === 'CLOSED';
+                    var active = status === 'ACTIVE';
                     unblock.disabled = closed;
-                    replace.textContent = closed ? 'Replace card' : 'Close and replace (lost or stolen card)';
+                    replace.disabled = active;
+                    replace.textContent = closed ? 'Replace card'
+                        : (active ? 'Close and replace card (freeze the card first)' : 'Close and replace card');
                     if (closed) { requestType.value = 'CLOSE_REPLACE'; }
+                    if (active && requestType.value === 'CLOSE_REPLACE') { requestType.value = 'UNBLOCK'; }
                     syncCategory();
                 };
                 requestCard.addEventListener('change', syncType);

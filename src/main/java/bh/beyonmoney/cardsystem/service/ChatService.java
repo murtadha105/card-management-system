@@ -185,6 +185,35 @@ public class ChatService {
                         chat.getAcceptedAt() == null ? "" : chat.getAcceptedAt().format(format)));
     }
 
+    /** A chat that waits longer than this without an agent is closed by the system. */
+    public static final int WAITING_LIMIT_MINUTES = 60;
+
+    /**
+     * Closes the chats that waited longer than the limit and whose customer has left (the chat page is closed), so
+     * the agents' queue shows only customers who are still there. A customer who is still waiting on the page is
+     * never closed: the chat stays in the queue, marked as waiting too long, until an agent takes it. The update is
+     * conditional, so a chat that an agent accepts at the same moment is left alone.
+     */
+    @Transactional
+    public List<String> expireWaiting(LocalDateTime now, java.util.function.Predicate<String> customerStillThere) {
+        List<String> closed = new java.util.ArrayList<>();
+        for (ChatSession chat : chatRepository.findByStatusAndStartedAtBefore(
+                ChatStatus.WAITING, now.minusMinutes(WAITING_LIMIT_MINUTES))) {
+            if (customerStillThere.test(chat.getChatNumber())) {
+                continue;   // the customer is still waiting on the page: never close it
+            }
+            if (chatRepository.cancel(chat.getId(), ChatStatus.WAITING, ChatStatus.ENDED, now) == 0) {
+                continue;
+            }
+            auditService.log(null, ActorRole.SYSTEM, AuditAction.CHAT_ENDED,
+                    "Chat " + chat.getChatNumber() + " closed automatically: the customer left after waiting more than "
+                            + WAITING_LIMIT_MINUTES + " minutes without an agent",
+                    AuditContext.of(chat.getCustomerId(), null, null, chat.getId()));
+            closed.add(chat.getChatNumber());
+        }
+        return closed;
+    }
+
     /** The customer gives up while still waiting. If an agent accepted first, the update finds nothing to change. */
     @Transactional
     public boolean cancelWaiting(ChatSession chat) {

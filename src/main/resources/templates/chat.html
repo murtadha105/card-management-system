@@ -32,9 +32,14 @@
                         You can write your message now. An agent will join shortly.
                     </p>
                 </th:block>
-                <th:block th:if="${chat.status.name() == 'ENDED'}">
+                <th:block th:if="${chat.status.name() == 'ENDED' and chat.acceptedAt != null}">
                     <h2>This chat has ended</h2>
                     <p>You can start a new chat at any time.</p>
+                </th:block>
+                <th:block th:if="${chat.status.name() == 'ENDED' and chat.acceptedAt == null}">
+                    <h2>This chat closed before an agent could join</h2>
+                    <p>We are sorry, all our agents were busy. Please start a new chat, and an agent will help you.</p>
+                    <p><a class="btn-primary-btn" th:href="@{/chat/start}">Start a new chat</a></p>
                 </th:block>
             </div>
         </div>

@@ -23,6 +23,14 @@ public interface ChatSessionRepository extends Repository<ChatSession, UUID> {
 
     Optional<ChatSession> findByChatNumber(String chatNumber);
 
+    /** Chats in a status that started before the given moment (used to close chats that waited too long). */
+    List<ChatSession> findByStatusAndStartedAtBefore(ChatStatus status, LocalDateTime cutoff);
+
+    /** Locks the chat row until the transaction ends, so photo uploads of one chat are counted one after another. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from ChatSession c where c.id = :id")
+    Optional<ChatSession> lockById(@Param("id") UUID id);
+
     List<ChatSession> findByStatusOrderByStartedAtAsc(ChatStatus status);
 
     List<ChatSession> findByStatusAndAgentIdOrderByAcceptedAtAsc(ChatStatus status, UUID agentId);

@@ -3425,3 +3425,9 @@ button.is-pending::after {
 /* ===== Photo warning in the customer chat (14 Nov 2026) ===== */
 .chat-photo-hint { margin: 2px 16px 8px; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
 /* ===== end Photo warning ===== */
+
+
+/* ===== Late waiting chat in the agent queue (16 Nov 2026) ===== */
+.chat-row.chat-row-late { border-left: 4px solid #b42318; background: #fef3f2; }
+.chat-row.chat-row-late .chat-row-state { color: #b42318; font-weight: 600; }
+/* ===== end Late waiting chat ===== */
