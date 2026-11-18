@@ -31,9 +31,9 @@ class AgentActivityServiceTest {
         return s;
     }
 
-    static ChatRating rating(UUID chatId, int stars) {
+    static ChatRating rating(UUID chatId, boolean solved) {
         ChatRating r = mock(ChatRating.class);
-        when(r.getChatId()).thenReturn(chatId); when(r.getStars()).thenReturn(stars);
+        when(r.getChatId()).thenReturn(chatId); when(r.isSolved()).thenReturn(solved);
         return r;
     }
 
@@ -68,7 +68,7 @@ class AgentActivityServiceTest {
         ChatSession rejected = chat(uid(12), "CH-12", uid(1), ChatStatus.ENDED, null, t.plusHours(3), "Rejected One");
         when(chats.findByStatusAndEndedAtGreaterThanEqualAndEndedAtLessThan(eq(ChatStatus.ENDED), any(), any()))
                 .thenReturn(List.of(older, newer, rejected));
-        List<ChatRating> givenRatings = List.of(rating(uid(11), 5), rating(uid(10), 4));
+        List<ChatRating> givenRatings = List.of(rating(uid(11), true), rating(uid(10), false));
         when(ratings.findByChatIdIn(any())).thenReturn(givenRatings);
         List<CardRequest> madeRequests = List.of(request(uid(11), "REQ-2041", t));
         when(requests.findByChatIdIn(any())).thenReturn(madeRequests);
@@ -82,13 +82,14 @@ class AgentActivityServiceTest {
         check("busiest agent first", o.agents().get(0).name().equals("Hussain Ali") && o.agents().get(1).name().equals("Ahmed Hasan"));
         check("a chat nobody accepted is not counted", o.agents().get(0).chats() == 2);
         check("requests of the agent's chats are counted", o.agents().get(0).requests() == 1);
-        check("average rating shown with one decimal", o.agents().get(0).rating().equals("rating 4.5"));
+        check("the share of solved answers is shown as a percent (one thumbs up, one thumbs down)", o.agents().get(0).rating().equals("solved 50%"));
         check("an agent with no chats shows no ratings", o.agents().get(1).chats() == 0 && o.agents().get(1).rating().equals("no ratings"));
         check("the busiest agent is selected by default", uid(1).equals(o.selectedId()) && o.selectedName().equals("Hussain Ali"));
         check("chats listed newest first", o.chats().get(0).chatNumber().equals("CH-11") && o.chats().get(1).chatNumber().equals("CH-10"));
         check("chat row shows customer, topic, request and rating",
                 o.chats().get(0).customer().equals("Jassim Al-Mahmood") && o.chats().get(0).topic().equals("Unblock card")
-                        && o.chats().get(0).requestNos().equals("REQ-2041") && o.chats().get(0).rating().equals("rating 5 / 5"));
+                        && o.chats().get(0).requestNos().equals("REQ-2041") && o.chats().get(0).rating().equals("solved"));
+        check("a thumbs down shows as not solved", o.chats().get(1).rating().equals("not solved"));
         check("a chat with no request says so", o.chats().get(1).requestNos().equals("no request"));
 
         AgentActivityService.Overview other = service.overview(from, to, uid(2));

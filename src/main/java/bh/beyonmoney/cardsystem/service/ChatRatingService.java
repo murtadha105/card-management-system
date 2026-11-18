@@ -35,11 +35,12 @@ public class ChatRatingService {
         return chat.getStatus() == ChatStatus.ENDED && chat.getAcceptedAt() != null;
     }
 
+    /**
+     * Saves the answer to "Was your problem solved?". The permission to be contacted counts only after a thumbs
+     * down: a customer whose problem was solved is never marked as one to contact.
+     */
     @Transactional
-    public void rate(String chatNumber, int stars, String comment) {
-        if (stars < 1 || stars > 5) {
-            throw new IllegalArgumentException("Choose from 1 to 5 stars");
-        }
+    public void rate(String chatNumber, boolean solved, String comment, boolean contactOk) {
         String cleanComment = comment == null ? "" : comment.replace("\r\n", "\n").trim();
         if (cleanComment.length() > 500) {
             throw new IllegalArgumentException("The comment can have up to 500 characters");
@@ -52,7 +53,8 @@ public class ChatRatingService {
             throw new IllegalArgumentException("This chat was already rated");
         }
         try {
-            ratings.saveAndFlush(new ChatRating(chat.getId(), stars, cleanComment.isEmpty() ? null : cleanComment));
+            ratings.saveAndFlush(new ChatRating(chat.getId(), solved, cleanComment.isEmpty() ? null : cleanComment,
+                    contactOk && !solved));
         } catch (DataIntegrityViolationException e) {
             // Two submits at the same moment: the database allows one rating per chat.
             throw new IllegalArgumentException("This chat was already rated");

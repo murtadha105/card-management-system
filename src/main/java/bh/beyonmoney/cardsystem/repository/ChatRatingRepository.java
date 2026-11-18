@@ -14,6 +14,8 @@ public interface ChatRatingRepository extends Repository<ChatRating, Long> {
 
     boolean existsByChatId(UUID chatId);
 
+    java.util.Optional<ChatRating> findByChatId(UUID chatId);
+
     /** The ratings given on some chats (the Agent activity page). */
     List<ChatRating> findByChatIdIn(java.util.Collection<UUID> chatIds);
 

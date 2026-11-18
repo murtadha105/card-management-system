@@ -155,13 +155,16 @@ public class StaffManagementService {
         if (staff.getStatus() == AccountStatus.DISABLED) {
             throw new IllegalArgumentException("This account is disabled. Contact the System Admin.");
         }
+        // The link is used up first. If another request got there a moment earlier, this one stops here and the
+        // password stays as it is. A failure further down rolls the whole method back, so the link is not lost.
+        tokenService.consume(token);
         staff.setPasswordHash(encoder.encode(password));
         staff.setStatus(AccountStatus.ACTIVE);
         staff.setFailedAttempts(0);
         staff.setFirstFailedAt(null);
         repository.save(staff);
 
-        tokenService.markUsed(token);
+        tokenService.closeAllOpenLinks(staff.getId());
         auditService.logAs(staff, AuditAction.PASSWORD_SET,
                 "Password set using a " + token.getTokenType() + " link");
     }

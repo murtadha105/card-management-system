@@ -123,14 +123,25 @@ class ChatAccessTest {
         check("wrong key refused", "redirect:/chat/start".equals(page));
 
         ra = mock(RedirectAttributes.class);
-        page = ctl.rate("CH-1", 5, null, request("5.5.5.5"), ra);
+        page = ctl.rate("CH-1", "yes", null, false, request("5.5.5.5"), ra);
         check("rating without the key refused and nothing saved", "redirect:/chat/start".equals(page));
-        verify(rating, never()).rate(anyString(), anyInt(), any());
+        verify(rating, never()).rate(anyString(), anyBoolean(), any(), anyBoolean());
 
         ra = mock(RedirectAttributes.class);
-        page = ctl.rate("CH-1", 5, "ok", request("1.1.1.1", new Cookie("chat_key_CH-1", k1)), ra);
+        page = ctl.rate("CH-1", "yes", "ok", false, request("1.1.1.1", new Cookie("chat_key_CH-1", k1)), ra);
         check("rating with the key goes through", "redirect:/chat/CH-1".equals(page));
-        verify(rating).rate("CH-1", 5, "ok");
+        verify(rating).rate("CH-1", true, "ok", false);
+
+        ra = mock(RedirectAttributes.class);
+        page = ctl.rate("CH-1", "no", "too slow", true, request("1.1.1.1", new Cookie("chat_key_CH-1", k1)), ra);
+        check("a thumbs down with the permission to be contacted goes through", "redirect:/chat/CH-1".equals(page));
+        verify(rating).rate("CH-1", false, "too slow", true);
+
+        ra = mock(RedirectAttributes.class);
+        page = ctl.rate("CH-1", null, "no choice", false, request("1.1.1.1", new Cookie("chat_key_CH-1", k1)), ra);
+        check("no thumbs chosen: refused with a clear message and nothing more is saved", "redirect:/chat/CH-1".equals(page));
+        verify(ra).addFlashAttribute("ratingError", "Choose thumbs up or thumbs down");
+        verify(rating, never()).rate("CH-1", true, "no choice", false);
 
         // 20 wrong lookups from one address, then even the right key waits
         for (int i = 0; i < 20; i++) ctl.chat("CH-" + i, request("9.9.9.9"), mock(RedirectAttributes.class), new ExtendedModelMap());

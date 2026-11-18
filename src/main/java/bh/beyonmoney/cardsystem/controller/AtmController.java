@@ -95,8 +95,8 @@ public class AtmController {
                            @RequestParam String amount,
                            HttpSession session,
                            RedirectAttributes redirect) {
-        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
         if (!cardRef.equals(session.getAttribute(UNLOCKED_CARD))) {
+            redirect.addFlashAttribute(SELECTED_CARD, cardRef);
             redirect.addFlashAttribute("error", "Enter the PIN first.");
             return "redirect:/atm";
         }
@@ -107,13 +107,19 @@ public class AtmController {
             AtmResult result = atmService.withdraw(cardRef, value);
             if (result.blocked()) {
                 session.removeAttribute(UNLOCKED_CARD);
+                redirect.addFlashAttribute(SELECTED_CARD, cardRef);
                 redirect.addFlashAttribute("blockedMessage", result.message());
             } else if (result.approved()) {
-                redirect.addFlashAttribute("result", result.message());
+                // The transaction is finished: show the new balance, eject the card and start from "Select card" again.
+                session.removeAttribute(UNLOCKED_CARD);
+                redirect.addFlashAttribute("result", result.message() + " Balance: "
+                        + result.balanceAfter().toPlainString() + " BHD. Card ejected. Take your card.");
             } else {
+                redirect.addFlashAttribute(SELECTED_CARD, cardRef);
                 redirect.addFlashAttribute("error", result.message());
             }
         } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute(SELECTED_CARD, cardRef);
             redirect.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/atm";

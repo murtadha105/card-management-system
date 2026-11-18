@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Employee ratings')}"></head>
+<head th:replace="~{fragments/layout :: head('Customer ratings')}"></head>
 <body>
 <div class="app">
 
@@ -9,12 +9,14 @@
     <main class="content" id="main">
         <div class="page-head">
             <div>
-                <p class="breadcrumb">Operations / Employee ratings</p>
-                <h1>Employee ratings</h1>
+                <p class="breadcrumb">Operations / Customer ratings</p>
+                <h1>Customer ratings</h1>
                 <p class="page-sub">Compare customer feedback across employees and identify coaching opportunities with confidence.</p>
             </div>
             <a class="btn-outline" th:href="@{/operations/ratings/employees.xlsx(from=${fromDate}, to=${toDate}, employee=${employee}, rating=${rating})}">Export report</a>
         </div>
+
+        <div th:replace="~{fragments/ratings :: viewTabs('employee')}"></div>
 
         <form class="audit-filters" method="get" th:action="@{/operations/ratings/employees}">
             <label>From <input type="date" name="from" th:value="${fromDate}" required></label>
@@ -26,11 +28,12 @@
                             th:selected="${employee != null and employee == e.id}">Name</option>
                 </select>
             </label>
-            <label>Rating
+            <label>Answer
                 <select name="rating">
-                    <option value="">All ratings</option>
-                    <option value="low" th:selected="${rating == 'low'}">1–2 stars (low)</option>
-                    <option th:each="n : ${ {5, 4, 3, 2, 1} }" th:value="${n}" th:text="${n + (n == 1 ? ' star' : ' stars')}" th:selected="${n.toString() == rating}">5 stars</option>
+                    <option value="">All answers</option>
+                    <option value="no" th:selected="${rating == 'no' or rating == 'low'}">Not solved (thumbs down)</option>
+                    <option value="contact" th:selected="${rating == 'contact'}">To contact (agreed, not yet contacted)</option>
+                    <option value="yes" th:selected="${rating == 'yes'}">Solved (thumbs up)</option>
                 </select>
             </label>
             <button type="submit" class="btn-primary-btn">Apply</button>
@@ -40,25 +43,25 @@
         <p class="card-sub" th:text="${r.rangeLabel}">Thu 1 Oct to Wed 7 Oct 2026</p>
 
         <div th:replace="~{fragments/ratings :: kpis(${r})}"></div>
+        <div th:replace="~{fragments/ratings :: comments(${comments}, 'employees')}"></div>
         <div th:replace="~{fragments/ratings :: charts(${r})}"></div>
 
         <div class="card-box rt-table-box">
             <h2>Employee performance</h2>
-            <p class="card-sub">Customer feedback on closed chats · compare scores alongside the sample size. Highest average first.</p>
+            <p class="card-sub">Customer feedback on closed chats · compare scores alongside the sample size. Highest solved rate first.</p>
             <p class="msg msg-empty" th:if="${#lists.isEmpty(r.rows)}">No ratings match these filters.</p>
             <table class="table" th:unless="${#lists.isEmpty(r.rows)}">
                 <thead>
-                <tr><th scope="col">Employee · role</th><th scope="col">Avg. rating</th><th scope="col">Ratings</th><th scope="col">Chats</th><th scope="col">CSAT</th><th scope="col">1–2 stars</th><th scope="col">Vs prev.</th><th scope="col">Status</th></tr>
+                <tr><th scope="col">Employee · role</th><th scope="col">Solved</th><th scope="col">Ratings</th><th scope="col">Chats</th><th scope="col">Not solved</th><th scope="col">To contact</th><th scope="col">Status</th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="row : ${r.rows}">
                     <td><strong th:text="${row.name}">Zainab Jaffar</strong><br><small th:text="${row.detail}">Support Agent</small></td>
-                    <td><strong class="ops-blue" th:text="${row.average + ' / 5'}">4.8 / 5</strong></td>
+                    <td><strong class="ops-blue" th:text="${row.solvedPercent + '%'}">82%</strong></td>
                     <td th:text="${row.responses}">15</td>
                     <td th:text="${row.chats}">19</td>
-                    <td th:text="${row.csat}">100%</td>
-                    <td th:text="${row.low}" th:classappend="${row.low > 0} ? 'rt-amber'">0</td>
-                    <td th:text="${row.change}" th:classappend="${row.changeTone == 'up'} ? 'ops-good' : (${row.changeTone == 'down'} ? 'ops-bad')">+0.2</td>
+                    <td th:text="${row.notSolved}" th:classappend="${row.notSolved > 0} ? 'rt-amber'">0</td>
+                    <td th:text="${row.contact}">0</td>
                     <td>
                         <span class="badge" th:classappend="${row.lowSample} ? 'badge-disabled' : (${row.needsReview} ? 'badge-warn' : 'badge-ok')" th:text="${row.lowSample} ? 'Not enough data' : ${row.status}">Successful</span>
                         
@@ -66,13 +69,12 @@
                 </tr>
                 </tbody>
             </table>
-            <p class="card-sub">CSAT = share of 4–5 star ratings · low sample = fewer than 10 ratings</p>
+            <p class="card-sub">Solved = share of thumbs up · low sample = fewer than 10 ratings (a direction, not a verdict)</p>
         </div>
 
         <div th:replace="~{fragments/ratings :: focus(${r})}"></div>
-        <div th:replace="~{fragments/ratings :: comments(${comments})}"></div>
 
-        <p class="card-sub rt-foot">Read-only · Ratings are visible to the Operations Manager only, never to the Support Agent. No customer names or card numbers.</p>
+        <p class="card-sub rt-foot">Ratings, customer names and phone numbers are visible to the Operations Manager only, never to the Support Agent. No card numbers.</p>
     </main>
 
 </div>

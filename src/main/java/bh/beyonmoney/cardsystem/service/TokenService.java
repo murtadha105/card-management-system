@@ -77,9 +77,20 @@ public class TokenService {
         return token;
     }
 
+    /**
+     * Uses the link up. The check and the change are one database statement, so a link cannot be used twice even when
+     * two requests arrive at the same moment. The request that loses gets the same answer as a used link.
+     */
     @Transactional
-    public void markUsed(EmailToken token) {
-        token.setUsedAt(LocalDateTime.now());
-        repository.save(token);
+    public void consume(EmailToken token) {
+        if (repository.claim(token.getId(), LocalDateTime.now()) != 1) {
+            throw new IllegalArgumentException("This link was already used or replaced by a newer one.");
+        }
+    }
+
+    /** After a password was set, no other link of the account stays open. */
+    @Transactional
+    public void closeAllOpenLinks(UUID staffId) {
+        repository.closeAllOpenLinks(staffId, LocalDateTime.now());
     }
 }

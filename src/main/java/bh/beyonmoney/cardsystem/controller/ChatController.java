@@ -135,15 +135,19 @@ public class ChatController {
     /** The optional rating after the chat ended. Skipping it simply means never posting this form. */
     @PostMapping("/chat/{chatNumber}/rating")
     public String rate(@PathVariable String chatNumber,
-                       @RequestParam int stars,
+                       @RequestParam(required = false) String solved,
                        @RequestParam(required = false) String comment,
+                       @RequestParam(required = false, defaultValue = "false") boolean contactOk,
                        HttpServletRequest request,
                        RedirectAttributes redirect) {
         if (ownChat(chatNumber, request, redirect) == null) {
             return "redirect:/chat/start";
         }
         try {
-            chatRatingService.rate(chatNumber, stars, comment);
+            if (!"yes".equals(solved) && !"no".equals(solved)) {
+                throw new IllegalArgumentException("Choose thumbs up or thumbs down");
+            }
+            chatRatingService.rate(chatNumber, "yes".equals(solved), comment, contactOk);
             redirect.addFlashAttribute("thanks", "Thank you for your feedback.");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("ratingError", e.getMessage());

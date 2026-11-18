@@ -87,7 +87,7 @@ public final class RatingsExcelExport {
 
     // ------------------------------------------------------------------ sheet 1: summary
 
-    /** Returns the index of the first row of the star table (the chart reads it). */
+    /** Returns the index of the first row of the answers table (the chart reads it). */
     private static int summary(XSSFSheet sheet, Styles s, String title, String filters, RatingsReport report) {
         sheet.setDisplayGridlines(false);
         sheet.setColumnWidth(0, 30 * 256);
@@ -135,15 +135,15 @@ public final class RatingsExcelExport {
             r += 2;
         }
 
-        r = section(sheet, s, r, "Star distribution");
+        r = section(sheet, s, r, "Answers: solved or not solved");
         XSSFRow starHead = sheet.createRow(r++);
-        text(starHead, 0, "Stars", s.header);
+        text(starHead, 0, "Answer", s.header);
         text(starHead, 1, "Ratings", s.header);
         text(starHead, 2, "Share of all ratings", s.header);
         int first = r;
         for (RatingsReport.Bar bar : report.distribution()) {
             XSSFRow row = sheet.createRow(r++);
-            text(row, 0, bar.stars() + (bar.stars() == 1 ? " star" : " stars"), s.cell);
+            text(row, 0, bar.label(), s.cell);
             number(row, 1, bar.count(), s.integer);
             number(row, 2, bar.percent() / 100.0, s.percentLeft);
         }
@@ -176,16 +176,16 @@ public final class RatingsExcelExport {
 
     // ------------------------------------------------------------------ sheet 2: the table
 
-    /** Returns the column that holds the average (the chart reads it). */
+    /** Returns the column that holds the solved share (the chart reads it). */
     private static int details(XSSFSheet sheet, Styles s, String itemLabel, boolean withDetail,
                                List<RatingsReport.Row> rows) {
         String[] names = withDetail
-                ? new String[]{itemLabel, "Role", "Average (of 5)", "Ratings", "Closed chats", "Satisfied (4–5 stars)",
-                "Low ratings (1–2)", "Change vs previous period", "Status", "Sample"}
-                : new String[]{itemLabel, "Average (of 5)", "Ratings", "Closed chats", "Satisfied (4–5 stars)",
-                "Low ratings (1–2)", "Change vs previous period", "Status", "Sample"};
-        int[] widths = withDetail ? new int[]{30, 18, 15, 11, 14, 21, 18, 25, 16, 14}
-                : new int[]{30, 15, 11, 14, 21, 18, 25, 16, 14};
+                ? new String[]{itemLabel, "Role", "Solved (share of thumbs up)", "Ratings", "Closed chats", "Not solved",
+                "Can be contacted", "Change vs previous period (pp)", "Status", "Sample"}
+                : new String[]{itemLabel, "Solved (share of thumbs up)", "Ratings", "Closed chats", "Not solved",
+                "Can be contacted", "Change vs previous period (pp)", "Status", "Sample"};
+        int[] widths = withDetail ? new int[]{30, 18, 17, 11, 14, 14, 17, 25, 16, 14}
+                : new int[]{30, 17, 11, 14, 14, 17, 25, 16, 14};
 
         XSSFRow head = sheet.createRow(0);
         head.setHeightInPoints(30);
@@ -204,13 +204,12 @@ public final class RatingsExcelExport {
             if (withDetail) {
                 text(line, c++, row.detail(), s.cell);
             }
-            number(line, c++, parse(row.average()), row.needsReview() ? s.averageLow : s.average);
+            number(line, c++, row.solvedPercent() / 100.0, row.needsReview() ? s.averageLow : s.average);
             numberOrDash(line, c++, row.responses(), s.integer, s.dash);
             numberOrDash(line, c++, row.chats(), s.integer, s.dash);
-            Double csat = parseOrNull(row.csat().replace("%", ""));
-            if (csat == null) { text(line, c++, "—", s.dash); } else { number(line, c++, csat / 100.0, s.percent); }
-            number(line, c++, row.low(), row.low() > 0 ? s.lowCount : s.integer);
-            Double change = parseOrNull(row.change().replace("+", "").replace("−", "-"));
+            number(line, c++, row.notSolved(), row.notSolved() > 0 ? s.lowCount : s.integer);
+            number(line, c++, row.contact(), s.integer);
+            Double change = parseOrNull(row.change().replace(" pp", "").replace("+", "").replace("−", "-"));
             if (change == null) {
                 text(line, c++, "—", s.dash);
             } else {
@@ -247,20 +246,20 @@ public final class RatingsExcelExport {
         XSSFDrawing drawing = sheet.createDrawingPatriarch();
         int count = report.rows().size();
 
-        // 1. Average rating of each service / employee, as horizontal bars so long names stay readable.
+        // 1. Solved share of each service / employee, as horizontal bars so long names stay readable.
         int height = Math.max(16, 6 + count * 2);
         XSSFChart average = drawing.createChart(new XSSFClientAnchor(0, 0, 0, 0, 0, 2, 10, 2 + height));
-        bar(average, "Average rating by " + itemLabel.toLowerCase(Locale.ENGLISH) + " (target "
-                        + RatingsService.TARGET + " of 5)",
+        bar(average, "Solved share by " + itemLabel.toLowerCase(Locale.ENGLISH) + " (target "
+                        + RatingsService.TARGET + "%)",
                 XDDFDataSourcesFactory.fromStringCellRange(details, new CellRangeAddress(1, count, 0, 0)),
                 XDDFDataSourcesFactory.fromNumericCellRange(details,
                         new CellRangeAddress(1, count, averageColumn, averageColumn)),
-                "Average rating", BarDirection.BAR, 5.0, BLUE);
+                "Solved share", BarDirection.BAR, 1.0, BLUE);
 
-        // 2. How many ratings gave each number of stars.
+        // 2. How many answers said solved and how many said not solved.
         int stars = report.distribution().size();
         XSSFChart distribution = drawing.createChart(new XSSFClientAnchor(0, 0, 0, 0, 11, 2, 20, 18));
-        bar(distribution, "Ratings by number of stars",
+        bar(distribution, "Ratings: solved and not solved",
                 XDDFDataSourcesFactory.fromStringCellRange(summary,
                         new CellRangeAddress(starsFirstRow, starsFirstRow + stars - 1, 0, 0)),
                 XDDFDataSourcesFactory.fromNumericCellRange(summary,
@@ -381,12 +380,12 @@ public final class RatingsExcelExport {
             integer = style(font(10, false, INK), null, HorizontalAlignment.RIGHT, true, "0");
             percent = style(font(10, false, INK), null, HorizontalAlignment.RIGHT, true, "0%");
             percentLeft = style(font(10, false, INK), null, HorizontalAlignment.LEFT, true, "0%");
-            average = style(font(10, true, INK), null, HorizontalAlignment.RIGHT, true, "0.0");
-            averageLow = style(font(10, true, RED), RED_SOFT, HorizontalAlignment.RIGHT, true, "0.0");
+            average = style(font(10, true, INK), null, HorizontalAlignment.RIGHT, true, "0%");
+            averageLow = style(font(10, true, RED), RED_SOFT, HorizontalAlignment.RIGHT, true, "0%");
             lowCount = style(font(10, true, AMBER), AMBER_SOFT, HorizontalAlignment.RIGHT, true, "0");
-            changeUp = style(font(10, true, GREEN), null, HorizontalAlignment.RIGHT, true, "+0.0;-0.0;0.0");
-            changeDown = style(font(10, true, RED), null, HorizontalAlignment.RIGHT, true, "+0.0;-0.0;0.0");
-            changeFlat = style(font(10, false, MUTED), null, HorizontalAlignment.RIGHT, true, "+0.0;-0.0;0.0");
+            changeUp = style(font(10, true, GREEN), null, HorizontalAlignment.RIGHT, true, "+0;-0;0");
+            changeDown = style(font(10, true, RED), null, HorizontalAlignment.RIGHT, true, "+0;-0;0");
+            changeFlat = style(font(10, false, MUTED), null, HorizontalAlignment.RIGHT, true, "+0;-0;0");
             statusGood = style(font(10, true, GREEN), GREEN_SOFT, HorizontalAlignment.CENTER, true, null);
             statusBad = style(font(10, true, RED), RED_SOFT, HorizontalAlignment.CENTER, true, null);
 

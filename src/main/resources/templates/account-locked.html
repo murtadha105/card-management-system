@@ -17,6 +17,7 @@
     <div class="form-side">
         <form class="form" th:action="@{/account-locked}" method="post">
             <h2>Account locked</h2>
+            <p role="alert" class="msg msg-error" th:if="${error}" th:text="${error}">Please wait.</p>
             <p class="msg msg-error">Too many failed sign-in attempts. Ask the System Admin to unlock your account.</p>
 
             <label>Work email

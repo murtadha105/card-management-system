@@ -67,20 +67,22 @@
         <form class="chat-rating" id="rating-box" th:if="${canRate}"
               th:action="@{/chat/{n}/rating(n=${chat.chatNumber})}" method="post">
             <h2>The chat has ended</h2>
-            <p>How was your chat? This is optional.</p>
-            <div class="star-input" role="radiogroup" aria-label="Rating from 1 to 5 stars">
-                <input type="radio" name="stars" id="star5" value="5" required><label for="star5" title="5 stars">★</label>
-                <input type="radio" name="stars" id="star4" value="4"><label for="star4" title="4 stars">★</label>
-                <input type="radio" name="stars" id="star3" value="3"><label for="star3" title="3 stars">★</label>
-                <input type="radio" name="stars" id="star2" value="2"><label for="star2" title="2 stars">★</label>
-                <input type="radio" name="stars" id="star1" value="1"><label for="star1" title="1 star">★</label>
+            <p>Was your problem solved? This is optional.</p>
+            <div class="thumb-input" role="radiogroup" aria-label="Was your problem solved?">
+                <input type="radio" name="solved" id="thumb-yes" value="yes" required>
+                <label for="thumb-yes" title="Yes, solved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg><span>Yes, solved</span></label>
+                <input type="radio" name="solved" id="thumb-no" value="no">
+                <label for="thumb-no" title="Not solved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg><span>Not solved</span></label>
             </div>
-            <textarea name="comment" rows="3" maxlength="500" placeholder="Add a comment (optional)" aria-label="Comment (optional)"></textarea>
+            <textarea name="comment" rows="2" maxlength="500" placeholder="Anything you want to add? (one line, optional)" aria-label="Comment (optional)"></textarea>
+            <label class="contact-row" for="contact-ok">
+                <input type="checkbox" name="contactOk" id="contact-ok" value="true"> You may contact me about this (optional)
+            </label>
             <div class="chat-rating-actions">
-                <button type="submit" class="chat-send">Submit rating</button>
+                <button type="submit" class="chat-send">Submit</button>
                 <button type="button" class="chat-skip" onclick="document.getElementById('rating-box').hidden = true">Skip</button>
             </div>
-            <small>Your rating is seen by the operations manager only, not by the agent.</small>
+            <small>Your answer is seen by the operations manager only, not by the agent.</small>
         </form>
     </section>
 </main>

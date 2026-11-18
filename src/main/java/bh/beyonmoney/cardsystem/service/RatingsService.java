@@ -36,15 +36,16 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * The ratings pages of the Operations Manager: how satisfied customers are, by service and by employee.
- * A rating belongs to a chat; the chat tells which employee handled it and which service it was about.
+ * The ratings pages of the Operations Manager: how many customers say their problem was solved, by service and by
+ * employee, and why it was not when they say so. A rating belongs to a chat; the chat tells which employee handled it
+ * and which service it was about.
  */
 @Service
 public class RatingsService {
 
-    /** An average at or above this is "Successful", below it "Needs review". */
-    public static final double TARGET = 4.5;
-    /** Fewer ratings than this make an average only a direction, not a verdict. */
+    /** A solved rate (percent of thumbs up) at or above this is "Successful", below it "Needs review". */
+    public static final int TARGET = 80;
+    /** Fewer ratings than this make a rate only a direction, not a verdict. */
     public static final int LOW_SAMPLE = 10;
 
     private final ChatRatingRepository ratings;
@@ -66,13 +67,19 @@ public class RatingsService {
     }
 
     /** A rating with what the chat tells about it. */
-    private record Rated(int stars, LocalDate day, UUID agentId, String service,
-                         LocalDateTime ratedAt, String chatNumber, String comment) { }
+    private record Rated(boolean solved, boolean contactOk, boolean contacted, LocalDateTime contactedAt, LocalDate day,
+                         UUID agentId, String service, LocalDateTime ratedAt, String chatNumber, String comment,
+                         String customerName, String customerPhone, boolean knownCustomer, LocalDateTime chatStarted) {
+        /** Said not solved, agreed to be contacted, and nobody has contacted the customer yet. */
+        boolean toContact() { return !solved && contactOk && !contacted; }
+    }
 
     /** One customer comment for the Operations Manager: card numbers are masked, the chat can be opened. */
-    public record CommentRow(String when, int stars, String service, String agent, String chatNumber, String comment) { }
+    public record CommentRow(String when, boolean solved, boolean contactOk, boolean contacted, String contactedAt,
+                             String service, String agent, String chatNumber, String comment,
+                             String customerName, String customerPhone, String sortKey, boolean caller, String chatStarted) { }
 
-    private static final int COMMENT_LIMIT = 50;
+    private static final int COMMENT_LIMIT = 200;
     private static final java.time.format.DateTimeFormatter COMMENT_TIME =
             java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", java.util.Locale.ENGLISH);
 
@@ -107,29 +114,31 @@ public class RatingsService {
             List<Rated> before = previous.stream().filter(r -> r.service().equals(e.getKey())).toList();
             rows.add(row(e.getKey(), "", e.getValue(), before, 0));
         }
-        rows.sort(Comparator.comparingDouble((RatingsReport.Row r) -> Double.parseDouble(r.average()))
-                .thenComparing(RatingsReport.Row::name));
+        rows.sort(Comparator.comparingInt(RatingsReport.Row::solvedPercent).thenComparing(RatingsReport.Row::name));
 
         int ended = endedChats(w, null);
-        int lowTotal = (int) current.stream().filter(r -> r.stars() <= 2).count();
-        long servicesWithLow = rows.stream().filter(r -> r.low() > 0).count();
+        int notSolvedTotal = (int) current.stream().filter(r -> !r.solved()).count();
+        long servicesWithNotSolved = rows.stream().filter(r -> r.notSolved() > 0).count();
+        int contactable = (int) current.stream().filter(Rated::toContact).count();
+        int alreadyContacted = (int) current.stream().filter(r -> r.contactOk() && r.contacted()).count();
         List<RatingsReport.Kpi> kpis = List.of(
-                new RatingsReport.Kpi("Average rating", outOf5(average(current)), change(current, previous, w.days()), "blue"),
-                satisfiedKpi(current, previous),
+                new RatingsReport.Kpi("Solved rate", pct(solvedRate(current)), change(current, previous, w.days()), "blue"),
+                new RatingsReport.Kpi("Not solved · thumbs down", String.valueOf(notSolvedTotal),
+                        percent(notSolvedTotal, current.size()) + "% of responses · " + servicesWithNotSolved + (servicesWithNotSolved == 1 ? " topic" : " topics"), "amber"),
                 new RatingsReport.Kpi("Ratings received", String.valueOf(current.size()), share(current.size(), ended, "ended chats"), "blue"),
-                new RatingsReport.Kpi("Low ratings · 1–2 stars", String.valueOf(lowTotal),
-                        percent(lowTotal, current.size()) + "% of responses · " + servicesWithLow + " topics", "amber"));
+                new RatingsReport.Kpi("To contact", String.valueOf(contactable),
+                        "not solved, agreed to be contacted · " + alreadyContacted + " already contacted", "green"));
 
         String focusTitle = "";
         String focusText = "";
         RatingsReport.Row worst = rows.stream().filter(RatingsReport.Row::needsReview).findFirst().orElse(null);
         if (worst != null) {
             focusTitle = "Focus area · " + worst.name();
-            focusText = (lowTotal > 0 ? worst.low() + " of " + lowTotal + " low ratings came from this topic. " : "")
-                    + "Average rating " + movement(worst) + "; review how these chats are handled.";
+            focusText = (notSolvedTotal > 0 ? worst.notSolved() + " of " + notSolvedTotal + " not-solved answers came from this topic. " : "")
+                    + "Solved rate " + movement(worst) + "; read the reasons below and contact the customers who agreed.";
         } else if (!rows.isEmpty()) {
             focusTitle = "On target";
-            focusText = "Every topic is at or above the " + TARGET + " target.";
+            focusText = "Every topic is at or above the " + TARGET + "% solved target.";
         }
         return report(w, current, previous, kpis, rows, focusTitle, focusText);
     }
@@ -159,31 +168,33 @@ public class RatingsService {
             rows.add(row(agent.getFullName(), agent.getRole().getLabel(), e.getValue(), before,
                     closedChats.getOrDefault(e.getKey(), 0L)));
         }
-        rows.sort(Comparator.comparingDouble((RatingsReport.Row r) -> Double.parseDouble(r.average())).reversed()
+        rows.sort(Comparator.comparingInt(RatingsReport.Row::solvedPercent).reversed()
                 .thenComparing(RatingsReport.Row::name));
 
         int ended = endedChats(w, employeeId);
         long below = rows.stream().filter(RatingsReport.Row::needsReview).count();
         long lowSample = rows.stream().filter(RatingsReport.Row::lowSample).count();
+        int notSolvedTotal = (int) current.stream().filter(r -> !r.solved()).count();
         List<RatingsReport.Kpi> kpis = List.of(
-                new RatingsReport.Kpi("Average employee rating", outOf5(average(current)), change(current, previous, w.days()), "blue"),
-                satisfiedKpi(current, previous),
+                new RatingsReport.Kpi("Solved rate", pct(solvedRate(current)), change(current, previous, w.days()), "blue"),
+                new RatingsReport.Kpi("Not solved · thumbs down", String.valueOf(notSolvedTotal),
+                        percent(notSolvedTotal, current.size()) + "% of responses", "amber"),
                 new RatingsReport.Kpi("Employees rated", rows.size() + " / " + (employeeId == null ? agents.size() : 1),
-                        current.size() + " ratings across " + ended + " closed chats", "blue"),
-                new RatingsReport.Kpi("Below rating target", String.valueOf(below),
-                        "Target ≥ " + TARGET + " · " + lowSample + " low sample", "amber"));
+                        current.size() + (current.size() == 1 ? " rating" : " ratings") + " across " + ended + " closed chats", "blue"),
+                new RatingsReport.Kpi("Below solved target", String.valueOf(below),
+                        "Target ≥ " + TARGET + "% · " + lowSample + " low sample", "green"));
 
         String focusTitle = "";
         String focusText = "";
         RatingsReport.Row lowest = rows.stream().filter(RatingsReport.Row::needsReview)
-                .min(Comparator.comparingDouble(r -> Double.parseDouble(r.average()))).orElse(null);
+                .min(Comparator.comparingInt(RatingsReport.Row::solvedPercent)).orElse(null);
         if (lowest != null) {
             focusTitle = "Coaching focus · " + lowest.name();
-            focusText = "Average rating " + movement(lowest) + " across " + lowest.responses() + " responses."
-                    + (lowest.lowSample() ? " Few responses: treat this score as a direction, not a verdict." : "");
+            focusText = "Solved rate " + movement(lowest) + " across " + lowest.responses() + " responses."
+                    + (lowest.lowSample() ? " Few responses: treat this rate as a direction, not a verdict." : "");
         } else if (!rows.isEmpty()) {
             focusTitle = "On target";
-            focusText = "Every employee is at or above the " + TARGET + " target.";
+            focusText = "Every employee is at or above the " + TARGET + "% solved target.";
         }
         return report(w, current, previous, kpis, rows, focusTitle, focusText);
     }
@@ -201,22 +212,27 @@ public class RatingsService {
                 .filter(r -> matches(rating, r))
                 .filter(r -> blank(service) || service.equals(r.service()))
                 .filter(r -> employeeId == null || employeeId.equals(r.agentId()))
-                .filter(r -> r.comment() != null && !r.comment().isBlank())
                 .sorted(Comparator.comparing(Rated::ratedAt).reversed())
                 .limit(COMMENT_LIMIT)
-                .map(r -> new CommentRow(r.ratedAt().format(COMMENT_TIME), r.stars(), r.service(),
+                .map(r -> new CommentRow(r.ratedAt().format(COMMENT_TIME), r.solved(), r.contactOk(), r.contacted(),
+                        r.contactedAt() == null ? "" : r.contactedAt().format(COMMENT_TIME), r.service(),
                         r.agentId() == null ? "" : names.getOrDefault(r.agentId(), ""),
-                        r.chatNumber(), AgentActivityService.maskCardNumbers(r.comment().trim())))
+                        r.chatNumber(), r.comment() == null || r.comment().isBlank() ? ""
+                        : AgentActivityService.maskCardNumbers(r.comment().trim()),
+                        r.customerName() != null ? r.customerName() : "",
+                        r.customerPhone() != null ? r.customerPhone() : "",
+                        r.ratedAt().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss")),
+                        !r.knownCustomer(), r.chatStarted() == null ? "" : r.chatStarted().format(COMMENT_TIME)))
                 .toList();
     }
 
     /** The table of a report as CSV: aggregated figures only. */
     public String csv(RatingsReport report) {
-        StringBuilder out = new StringBuilder("Name,Detail,Average,Responses,Chats,CSAT,Low ratings,Change,Status\n");
+        StringBuilder out = new StringBuilder("Name,Detail,Solved,Responses,Chats,Not solved,To contact,Change,Status\n");
         for (RatingsReport.Row r : report.rows()) {
-            out.append(cell(r.name())).append(',').append(cell(r.detail())).append(',').append(r.average()).append(',')
-                    .append(r.responses()).append(',').append(r.chats()).append(',').append(r.csat()).append(',')
-                    .append(r.low()).append(',').append(cell(r.change())).append(',').append(cell(r.status())).append('\n');
+            out.append(cell(r.name())).append(',').append(cell(r.detail())).append(',').append(r.solvedPercent()).append("%,")
+                    .append(r.responses()).append(',').append(r.chats()).append(',').append(r.notSolved()).append(',')
+                    .append(r.contact()).append(',').append(cell(r.change())).append(',').append(cell(r.status())).append('\n');
         }
         return out.toString();
     }
@@ -247,8 +263,10 @@ public class RatingsService {
             if (chat == null || r.getRatedAt() == null) {
                 continue;
             }
-            rated.add(new Rated(r.getStars(), r.getRatedAt().toLocalDate(), chat.getAgentId(), serviceByChat.get(r.getChatId()),
-                    r.getRatedAt(), chat.getChatNumber(), r.getComment()));
+            rated.add(new Rated(r.isSolved(), r.isContactOk(), r.getContactedAt() != null, r.getContactedAt(),
+                    r.getRatedAt().toLocalDate(), chat.getAgentId(),
+                    serviceByChat.get(r.getChatId()), r.getRatedAt(), chat.getChatNumber(), r.getComment(),
+                    chat.getTypedName(), chat.getTypedPhone(), chat.isRecordFound(), chat.getStartedAt()));
         }
         return rated;
     }
@@ -291,48 +309,47 @@ public class RatingsService {
     }
 
     private RatingsReport.Row row(String name, String detail, List<Rated> list, List<Rated> before, long chatCount) {
-        double avg = average(list).orElse(0);
-        long low = list.stream().filter(r -> r.stars() <= 2).count();
-        long satisfied = list.stream().filter(r -> r.stars() >= 4).count();
-        OptionalDouble previousAvg = average(before);
+        double rate = solvedRate(list).orElse(0);
+        long notSolved = list.stream().filter(r -> !r.solved()).count();
+        long contact = list.stream().filter(Rated::toContact).count();
+        OptionalDouble previousRate = solvedRate(before);
         String change = "—";
         String tone = "flat";
-        if (previousAvg.isPresent()) {
-            double d = round1(avg) - round1(previousAvg.getAsDouble());
-            change = signed(d);
-            tone = d > 0.049 ? "up" : (d < -0.049 ? "down" : "flat");
+        // A change is shown only when both periods have enough answers; with a few answers it would only be noise.
+        if (previousRate.isPresent() && list.size() >= LOW_SAMPLE && before.size() >= LOW_SAMPLE) {
+            int d = (int) Math.round(rate) - (int) Math.round(previousRate.getAsDouble());
+            change = signedPp(d);
+            tone = d > 0 ? "up" : (d < 0 ? "down" : "flat");
         }
-        boolean needsReview = avg < TARGET;
-        return new RatingsReport.Row(name, detail, one(avg), String.valueOf(list.size()),
-                chatCount == 0 ? "—" : String.valueOf(chatCount), percent((int) satisfied, list.size()) + "%", (int) low,
+        boolean needsReview = Math.round(rate) < TARGET;
+        return new RatingsReport.Row(name, detail, (int) Math.round(rate), String.valueOf(list.size()),
+                chatCount == 0 ? "—" : String.valueOf(chatCount), (int) notSolved, (int) contact,
                 change, tone, needsReview ? "Needs review" : "Successful", needsReview, list.size() < LOW_SAMPLE);
     }
 
     private RatingsReport report(Window w, List<Rated> current, List<Rated> previous, List<RatingsReport.Kpi> kpis,
                                  List<RatingsReport.Row> rows, String focusTitle, String focusText) {
         List<RatingsReport.Bar> bars = new ArrayList<>();
-        for (int stars = 5; stars >= 1; stars--) {
-            int s = stars;
-            int count = (int) current.stream().filter(r -> r.stars() == s).count();
-            bars.add(new RatingsReport.Bar(stars, count, percent(count, current.size())));
-        }
+        int solved = (int) current.stream().filter(Rated::solved).count();
+        bars.add(new RatingsReport.Bar("Solved", true, solved, percent(solved, current.size())));
+        bars.add(new RatingsReport.Bar("Not solved", false, current.size() - solved, percent(current.size() - solved, current.size())));
         DateTimeFormatter day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH);
         String label = w.fromDate().format(day) + " to " + w.toDate().format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH));
         return new RatingsReport(label, w.days(), current.size(), kpis, trend(w, current, previous), bars, rows,
                 focusTitle, focusText);
     }
 
-    /** Daily averages of this period and of the days before it, drawn on a 640 x 190 picture. */
+    /** Daily solved rate (percent) of this period and of the days before it, drawn on a 640 x 190 picture. */
     private RatingsReport.Trend trend(Window w, List<Rated> current, List<Rated> previous) {
         int width = 640, height = 190, left = 36, right = 14, top = 12, bottom = 26;
         int days = w.days();
-        Map<LocalDate, Double> now = dailyAverages(current);
-        Map<LocalDate, Double> before = dailyAverages(previous);
+        Map<LocalDate, Double> now = dailyRates(current);
+        Map<LocalDate, Double> before = dailyRates(previous);
 
-        double min = 5.0;
+        double min = 100.0;
         for (double v : now.values()) { min = Math.min(min, v); }
         for (double v : before.values()) { min = Math.min(min, v); }
-        double yMin = min >= 3.5 ? 3.5 : Math.max(1.0, Math.floor(min * 2) / 2);
+        double yMin = min >= 60 ? 60.0 : Math.max(0.0, Math.floor(min / 20) * 20);
 
         StringBuilder currentLine = new StringBuilder();
         StringBuilder previousLine = new StringBuilder();
@@ -350,7 +367,7 @@ public class RatingsService {
             if (a != null) {
                 int y = y(a, yMin, height, top, bottom);
                 currentLine.append(x).append(',').append(y).append(' ');
-                dots.add(new RatingsReport.Dot(x, y, date.format(dayMonth) + ": " + one(a) + " / 5"));
+                dots.add(new RatingsReport.Dot(x, y, date.format(dayMonth) + ": " + pct(a) + " solved"));
             }
             Double b = before.get(date.minusDays(days));
             if (b != null) {
@@ -358,8 +375,8 @@ public class RatingsService {
             }
         }
         List<RatingsReport.Tick> yTicks = new ArrayList<>();
-        for (double v = yMin; v <= 5.0001; v += 0.5) {
-            yTicks.add(new RatingsReport.Tick(one(v), y(v, yMin, height, top, bottom)));
+        for (double v = yMin; v <= 100.0001; v += 20) {
+            yTicks.add(new RatingsReport.Tick(pct(v), y(v, yMin, height, top, bottom)));
         }
         return new RatingsReport.Trend(width, height, currentLine.toString().trim(), previousLine.toString().trim(),
                 dots, yTicks, xTicks, y(TARGET, yMin, height, top, bottom), TARGET >= yMin);
@@ -367,52 +384,54 @@ public class RatingsService {
 
     private int y(double value, double yMin, int height, int top, int bottom) {
         double plot = height - top - bottom;
-        return top + (int) Math.round((5.0 - Math.max(yMin, Math.min(5.0, value))) / (5.0 - yMin) * plot);
+        return top + (int) Math.round((100.0 - Math.max(yMin, Math.min(100.0, value))) / (100.0 - yMin) * plot);
     }
 
-    private Map<LocalDate, Double> dailyAverages(List<Rated> list) {
+    private Map<LocalDate, Double> dailyRates(List<Rated> list) {
         return list.stream().collect(Collectors.groupingBy(Rated::day,
-                Collectors.averagingInt(Rated::stars)));
+                Collectors.averagingDouble(r -> r.solved() ? 100.0 : 0.0)));
     }
 
-    private RatingsReport.Kpi satisfiedKpi(List<Rated> current, List<Rated> previous) {
-        long satisfied = current.stream().filter(r -> r.stars() >= 4).count();
-        String note = satisfied + " of " + current.size() + " responses";
-        if (!previous.isEmpty() && !current.isEmpty()) {
-            long before = previous.stream().filter(r -> r.stars() >= 4).count();
-            long diff = percent((int) satisfied, current.size()) - percent((int) before, previous.size());
-            note += " · " + (diff >= 0 ? "+" : "") + diff + " pp";
-        }
-        return new RatingsReport.Kpi("Satisfied customers · 4–5 stars", percent((int) satisfied, current.size()) + "%", note, "green");
-    }
-
+    /** "+4 pp vs previous 7 days", or a note when there is nothing to compare with. */
     private String change(List<Rated> current, List<Rated> previous, int days) {
-        OptionalDouble now = average(current);
-        OptionalDouble before = average(previous);
+        OptionalDouble now = solvedRate(current);
+        OptionalDouble before = solvedRate(previous);
         if (now.isEmpty() || before.isEmpty()) {
             return "No earlier ratings to compare";
         }
-        return signed(round1(now.getAsDouble()) - round1(before.getAsDouble())) + " vs previous " + days + (days == 1 ? " day" : " days");
+        if (current.size() < LOW_SAMPLE || previous.size() < LOW_SAMPLE) {
+            return "Too few answers to compare (10 needed in each period)";
+        }
+        int d = (int) Math.round(now.getAsDouble()) - (int) Math.round(before.getAsDouble());
+        return signedPp(d) + " vs previous " + days + (days == 1 ? " day" : " days");
     }
 
-    /** "fell to 4.2 (-0.1)", "rose to 4.7 (+0.3)" or "is 4.4" when nothing is known about the days before. */
+    /** "fell to 78% (-4 pp)", "rose to 86% (+4 pp)" or "is 82%" when nothing is known about the days before. */
     private String movement(RatingsReport.Row row) {
         return switch (row.changeTone()) {
-            case "down" -> "fell to " + row.average() + " (" + row.change() + ")";
-            case "up" -> "rose to " + row.average() + " (" + row.change() + ")";
-            default -> "is " + row.average();
+            case "down" -> "fell to " + row.solvedPercent() + "% (" + row.change() + ")";
+            case "up" -> "rose to " + row.solvedPercent() + "% (" + row.change() + ")";
+            default -> "is " + row.solvedPercent() + "%";
         };
     }
 
+    /** "no" (and the old "low" link) keep only the thumbs down, "yes" only the thumbs up. */
     private boolean matches(String rating, Rated r) {
-        if ("low".equals(rating)) {
-            return r.stars() <= 2;
+        if ("no".equals(rating) || "low".equals(rating)) {
+            return !r.solved();
         }
-        return blank(rating) || String.valueOf(r.stars()).equals(rating);
+        if ("yes".equals(rating)) {
+            return r.solved();
+        }
+        if ("contact".equals(rating)) {
+            return r.toContact();
+        }
+        return true;
     }
 
-    private OptionalDouble average(List<Rated> list) {
-        return list.stream().mapToInt(Rated::stars).average();
+    /** The share of thumbs up, 0 to 100. */
+    private OptionalDouble solvedRate(List<Rated> list) {
+        return list.stream().mapToDouble(r -> r.solved() ? 100.0 : 0.0).average();
     }
 
     private String share(int part, int whole, String of) {
@@ -423,21 +442,16 @@ public class RatingsService {
         return whole == 0 ? 0 : (int) Math.round(part * 100.0 / whole);
     }
 
-    private String outOf5(OptionalDouble value) {
-        return value.isEmpty() ? "—" : one(value.getAsDouble()) + " / 5";
+    private static String pct(double value) {
+        return Math.round(value) + "%";
     }
 
-    private static String one(double value) {
-        return String.format(Locale.ROOT, "%.1f", value);
+    private static String pct(OptionalDouble value) {
+        return value.isEmpty() ? "—" : pct(value.getAsDouble());
     }
 
-    private static double round1(double value) {
-        return Math.round(value * 10) / 10.0;
-    }
-
-    private static String signed(double value) {
-        double v = Math.round(value * 10) / 10.0;
-        return v > 0 ? "+" + one(v) : (v < 0 ? "−" + one(-v) : "0.0");
+    private static String signedPp(int value) {
+        return value > 0 ? "+" + value + " pp" : (value < 0 ? "−" + (-value) + " pp" : "0 pp");
     }
 
     private static boolean blank(String text) {

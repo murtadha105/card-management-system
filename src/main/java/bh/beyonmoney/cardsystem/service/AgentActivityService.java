@@ -90,14 +90,14 @@ public class AgentActivityService {
                 .toList();
         Set<UUID> chatIds = finished.stream().map(ChatSession::getId).collect(Collectors.toSet());
 
-        Map<UUID, Integer> starsByChat = starsByChat(chatIds);
+        Map<UUID, Boolean> solvedByChat = solvedByChat(chatIds);
         Map<UUID, List<CardRequest>> requestsByChat = requestsByChat(chatIds);
 
         List<AgentRow> agents = new ArrayList<>();
         for (StaffAccount agent : supportAgents()) {
             List<ChatSession> mine = finished.stream().filter(c -> agent.getId().equals(c.getAgentId())).toList();
             int requestCount = mine.stream().mapToInt(c -> requestsByChat.getOrDefault(c.getId(), List.of()).size()).sum();
-            agents.add(new AgentRow(agent.getId(), agent.getFullName(), mine.size(), requestCount, averageText(mine, starsByChat)));
+            agents.add(new AgentRow(agent.getId(), agent.getFullName(), mine.size(), requestCount, rateText(mine, solvedByChat)));
         }
         agents.sort(Comparator.comparingInt(AgentRow::chats).reversed()
                 .thenComparing(AgentRow::name, String.CASE_INSENSITIVE_ORDER));
@@ -118,7 +118,7 @@ public class AgentActivityService {
                     c.getTypedName(),
                     topics.get(c.getId()),
                     requestNumbers(requestsByChat.get(c.getId())),
-                    starsText(starsByChat.get(c.getId())),
+                    resultText(solvedByChat.get(c.getId())),
                     commentsByChat.getOrDefault(c.getId(), ""),
                     c.getEndedAt().format(WHEN))).toList();
         }
@@ -153,7 +153,7 @@ public class AgentActivityService {
                 agent,
                 ratingsService.serviceByChat(ids).get(chat.getId()),
                 requestNumbers(requestsByChat(ids).get(chat.getId())),
-                starsText(starsByChat(ids).get(chat.getId())),
+                resultText(solvedByChat(ids).get(chat.getId())),
                 commentsByChat(ids).getOrDefault(chat.getId(), ""),
                 chat.getStartedAt() == null ? "" : chat.getStartedAt().format(WHEN),
                 chat.getEndedAt() == null ? "" : chat.getEndedAt().format(WHEN),
@@ -177,12 +177,13 @@ public class AgentActivityService {
         return staff.findAll().stream().filter(s -> s.getRole() == Role.SUPPORT_AGENT).toList();
     }
 
-    private Map<UUID, Integer> starsByChat(Set<UUID> chatIds) {
+    /** For each rated chat: true for a thumbs up (solved), false for a thumbs down. */
+    private Map<UUID, Boolean> solvedByChat(Set<UUID> chatIds) {
         if (chatIds.isEmpty()) {
             return Map.of();
         }
         return ratings.findByChatIdIn(chatIds).stream()
-                .collect(Collectors.toMap(ChatRating::getChatId, ChatRating::getStars, (a, b) -> a));
+                .collect(Collectors.toMap(ChatRating::getChatId, ChatRating::isSolved, (a, b) -> a));
     }
 
     /** The customer's comment of each rated chat, card numbers masked. Chats without a comment are left out. */
@@ -213,16 +214,17 @@ public class AgentActivityService {
         return list.stream().map(CardRequest::getRequestNo).collect(Collectors.joining(", "));
     }
 
-    private static String starsText(Integer stars) {
-        return stars == null ? "no rating" : "rating " + stars + " / 5";
+    private static String resultText(Boolean solved) {
+        return solved == null ? "no answer" : (solved ? "solved" : "not solved");
     }
 
-    private static String averageText(List<ChatSession> mine, Map<UUID, Integer> starsByChat) {
-        List<Integer> given = mine.stream().map(c -> starsByChat.get(c.getId())).filter(s -> s != null).toList();
+    /** The share of rated chats of an agent where the customer said the problem was solved. */
+    private static String rateText(List<ChatSession> mine, Map<UUID, Boolean> solvedByChat) {
+        List<Boolean> given = mine.stream().map(c -> solvedByChat.get(c.getId())).filter(s -> s != null).toList();
         if (given.isEmpty()) {
             return "no ratings";
         }
-        double average = given.stream().mapToInt(Integer::intValue).average().orElse(0);
-        return "rating " + String.format(Locale.ROOT, "%.1f", average);
+        long solved = given.stream().filter(Boolean::booleanValue).count();
+        return "solved " + Math.round(solved * 100.0 / given.size()) + "%";
     }
 }

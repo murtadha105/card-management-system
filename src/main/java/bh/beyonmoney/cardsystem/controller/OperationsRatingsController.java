@@ -2,6 +2,7 @@ package bh.beyonmoney.cardsystem.controller;
 
 import java.util.UUID;
 
+import bh.beyonmoney.cardsystem.service.RatingFollowUpService;
 import bh.beyonmoney.cardsystem.service.RatingsExcelExport;
 import bh.beyonmoney.cardsystem.service.RatingsService;
 import org.springframework.http.HttpHeaders;
@@ -10,6 +11,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.LocalDate;
@@ -21,8 +25,32 @@ public class OperationsRatingsController {
 
     private final RatingsService ratingsService;
 
-    public OperationsRatingsController(RatingsService ratingsService) {
+    private final RatingFollowUpService followUp;
+
+    public OperationsRatingsController(RatingsService ratingsService, RatingFollowUpService followUp) {
         this.ratingsService = ratingsService;
+        this.followUp = followUp;
+    }
+
+    /** The Operations manager marks that the customer of a not-solved chat has been contacted. */
+    @PostMapping("/operations/ratings/{chatNumber}/contacted")
+    public String markContacted(@PathVariable String chatNumber,
+                                @RequestParam(defaultValue = "services") String page,
+                                @RequestParam(required = false) String from,
+                                @RequestParam(required = false) String to,
+                                @RequestParam(required = false) String rating,
+                                RedirectAttributes redirect) {
+        try {
+            followUp.markContacted(chatNumber);
+            redirect.addFlashAttribute("notice", "Marked as contacted.");
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("notice", e.getMessage());
+        }
+        // back to the same list with the same dates and choice, so the manager keeps working where they were
+        LocalDate[] range = range(from, to, null);
+        String choice = "no".equals(rating) || "yes".equals(rating) || "contact".equals(rating) ? rating : "";
+        return "redirect:/operations/ratings/" + ("employees".equals(page) ? "employees" : "services")
+                + "?from=" + range[0] + "&to=" + range[1] + (choice.isEmpty() ? "" : "&rating=" + choice);
     }
 
     @GetMapping("/operations/ratings/services")
@@ -86,7 +114,8 @@ public class OperationsRatingsController {
 
     /** The filters of the page in words, for the first sheet of the report. */
     private String filters(String label, String chosen, String rating) {
-        return label + ": " + (chosen == null ? "All" : chosen) + "   ·   Rating: " + (blank(rating) ? "All" : ("low".equals(rating) ? "1–2 stars" : rating));
+        String answer = blank(rating) ? "All" : ("yes".equals(rating) ? "Solved" : ("contact".equals(rating) ? "To contact" : "Not solved"));
+        return label + ": " + (chosen == null ? "All" : chosen) + "   ·   Answer: " + answer;
     }
 
     private boolean blank(String text) {

@@ -19,6 +19,20 @@ public interface EmailTokenRepository extends JpaRepository<EmailToken, Long> {
     boolean existsByStaffIdAndTokenTypeAndUsedAtIsNullAndExpiresAtAfter(UUID staffId, TokenType type,
                                                                         LocalDateTime time);
 
+    /**
+     * Uses a link up, once. The database changes the row only if the link is still unused and not expired, so of two
+     * requests that arrive together only one gets 1 back; the other gets 0.
+     */
+    @Modifying
+    @Query("update EmailToken t set t.usedAt = :now "
+            + "where t.id = :id and t.usedAt is null and t.expiresAt > :now")
+    int claim(@Param("id") Long id, @Param("now") LocalDateTime now);
+
+    /** Closes every link of the account, of any kind, that is not used yet (after a password was set). */
+    @Modifying
+    @Query("update EmailToken t set t.usedAt = :now where t.staffId = :staffId and t.usedAt is null")
+    int closeAllOpenLinks(@Param("staffId") UUID staffId, @Param("now") LocalDateTime now);
+
     /** Closes every link of this kind that was sent earlier and not used yet. */
     @Modifying
     @Query("update EmailToken t set t.usedAt = :now "

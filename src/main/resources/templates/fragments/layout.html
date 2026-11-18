@@ -97,8 +97,7 @@
         <a th:href="@{/operations}" th:classappend="${activePage == 'dashboard'} ? 'active'" th:attr="aria-current=${activePage == 'dashboard'} ? 'page'" title="Dashboard"><span class="nav-label">Dashboard</span></a>
         <a th:href="@{/operations/agents}" th:classappend="${activePage == 'agents'} ? 'active'" th:attr="aria-current=${activePage == 'agents'} ? 'page'" title="Agent activity"><span class="nav-label">Agent activity</span></a>
         <p class="nav-group">Insights</p>
-        <a th:href="@{/operations/ratings/services}" th:classappend="${activePage == 'service-ratings'} ? 'active'" th:attr="aria-current=${activePage == 'service-ratings'} ? 'page'" title="Ratings by topic"><span class="nav-label">Ratings by topic</span></a>
-        <a th:href="@{/operations/ratings/employees}" th:classappend="${activePage == 'employee-ratings'} ? 'active'" th:attr="aria-current=${activePage == 'employee-ratings'} ? 'page'" title="Employee ratings"><span class="nav-label">Employee ratings</span></a>
+        <a th:href="@{/operations/ratings/services}" th:classappend="${activePage == 'service-ratings' or activePage == 'employee-ratings'} ? 'active'" th:attr="aria-current=${activePage == 'service-ratings' or activePage == 'employee-ratings'} ? 'page'" title="Customer ratings"><span class="nav-label">Customer ratings</span></a>
         <p class="nav-group">Compliance</p>
         <a th:href="@{/operations/audit}" th:classappend="${activePage == 'audit'} ? 'active'" th:attr="aria-current=${activePage == 'audit'} ? 'page'" title="Audit log"><span class="nav-label">Audit log</span></a>
     </nav>

@@ -21,10 +21,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import bh.beyonmoney.cardsystem.service.MailService;
 import bh.beyonmoney.cardsystem.service.PasswordResetService;
+import bh.beyonmoney.cardsystem.service.RequestCooldown;
 import bh.beyonmoney.cardsystem.service.TokenService;
 import org.springframework.beans.factory.annotation.Value;
 @Controller
 public class PageController {
+
+    private final RequestCooldown requestCooldown;
     private final TokenService tokenService;
     private final MailService mailService;
     private final String baseUrl;
@@ -44,7 +47,9 @@ public class PageController {
                           @Value("${app.base-url}") String baseUrl,
                           AccessRequestService accessRequestService,
                           AuditService auditService,
-                          PasswordResetService passwordResetService) {
+                          PasswordResetService passwordResetService,
+                          RequestCooldown requestCooldown) {
+        this.requestCooldown = requestCooldown;
         this.auditService = auditService;
         this.passwordResetService = passwordResetService;
         this.staffRepository = staffRepository;
@@ -251,6 +256,12 @@ public class PageController {
 
     @PostMapping("/forgot-password")
     public String forgotSubmit(@RequestParam String email, RedirectAttributes redirect) {
+        // The same wait for every email, known or not, so this answer never shows which emails have an account.
+        if (!requestCooldown.tryAcquire("reset", email)) {
+            redirect.addFlashAttribute("error",
+                    "The reset email was just sent. Please wait 2 minutes if it has not arrived.");
+            return "redirect:/forgot-password";
+        }
         passwordResetService.request(email);
         redirect.addFlashAttribute("success",
                 "If this email belongs to an active account, a reset link has been sent to it. "
@@ -266,6 +277,11 @@ public class PageController {
     public String lockedSubmit(@RequestParam String email,
                                @RequestParam(required = false) String note,
                                RedirectAttributes redirect) {
+        if (!requestCooldown.tryAcquire("unlock", email)) {
+            redirect.addFlashAttribute("error",
+                    "Your unlock request was just sent. Please wait 2 minutes before sending another one.");
+            return "redirect:/account-locked";
+        }
         accessRequestService.submit(email, AccessRequestType.ACCOUNT_LOCKED, note);
         redirect.addFlashAttribute("success",
                 "If the account exists, your unlock request has been sent to the System Admin.");

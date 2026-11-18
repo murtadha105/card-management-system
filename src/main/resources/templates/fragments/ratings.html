@@ -2,6 +2,12 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 
+<!-- One page, two views: the same feedback, compared by topic or by employee -->
+<nav th:fragment="viewTabs(active)" class="rt-views" aria-label="View">
+    <a th:href="@{/operations/ratings/services(from=${fromDate}, to=${toDate})}" th:classappend="${active == 'topic'} ? 'rt-view-on'">By topic</a>
+    <a th:href="@{/operations/ratings/employees(from=${fromDate}, to=${toDate})}" th:classappend="${active == 'employee'} ? 'rt-view-on'">By employee</a>
+</nav>
+
 <!-- The four numbers at the top of a ratings page -->
 <div th:fragment="kpis(r)" class="ops-stats">
     <div class="ops-stat" th:each="k : ${r.kpis}">
@@ -12,40 +18,14 @@
     </div>
 </div>
 
-<!-- The trend line and the star distribution -->
-<div th:fragment="charts(r)" class="rt-grid">
+<!-- The solved / not solved split (the daily trend line was removed: with a few answers a day it only showed noise) -->
+<div th:fragment="charts(r)" class="rt-grid rt-grid-one">
     <div class="card-box">
-        <h2>Average rating trend</h2>
-        <p class="card-sub" th:text="${'Daily average · compared with the previous ' + r.days + (r.days == 1 ? ' day' : ' days')}">Daily average</p>
-        <div class="ops-legend">
-            <span><i class="dot rt-dot-now"></i> This period</span>
-            <span><i class="dot rt-dot-before"></i> Previous period</span>
-            <span th:if="${r.trend.showTarget}">Target ≥ 4.5 / 5</span>
-        </div>
-        <p class="msg msg-empty" th:if="${r.responses == 0}">No ratings in this period.</p>
-        <svg class="rt-trend" th:unless="${r.responses == 0}" viewBox="0 0 640 190" preserveAspectRatio="xMidYMid meet"
-             role="img" aria-label="Average rating per day">
-            <g>
-                <th:block th:each="t : ${r.trend.yTicks}">
-                    <line x1="36" x2="626" class="rt-grid-line" th:attr="y1=${t.position}, y2=${t.position}"></line>
-                    <text x="28" text-anchor="end" class="rt-axis" th:attr="y=${t.position + 4}" th:text="${t.label}">4.0</text>
-                </th:block>
-            </g>
-            <line th:if="${r.trend.showTarget}" x1="36" x2="626" class="rt-target" th:attr="y1=${r.trend.targetY}, y2=${r.trend.targetY}"></line>
-            <polyline th:if="${r.trend.previousLine != ''}" class="rt-line-before" th:attr="points=${r.trend.previousLine}" fill="none"></polyline>
-            <polyline th:if="${r.trend.currentLine != ''}" class="rt-line-now" th:attr="points=${r.trend.currentLine}" fill="none"></polyline>
-            <circle th:each="d : ${r.trend.dots}" r="4" class="rt-point" th:attr="cx=${d.x}, cy=${d.y}"><title th:text="${d.title}">1 Oct: 4.1 / 5</title></circle>
-            <text th:each="t : ${r.trend.xTicks}" text-anchor="middle" class="rt-axis"
-                  th:attr="x=${t.position}, y=${r.trend.viewHeight - 6}" th:text="${t.label}">1 Oct</text>
-        </svg>
-    </div>
-
-    <div class="card-box">
-        <h2>Rating distribution</h2>
-        <p class="card-sub" th:text="${r.responses + ' responses · 1 = poor, 5 = excellent'}">100 responses</p>
+        <h2>Solved and not solved</h2>
+        <p class="card-sub" th:text="${r.responses + (r.responses == 1 ? ' response' : ' responses') + ' · thumbs up = solved, thumbs down = not solved'}">100 responses</p>
         <div class="rt-bar-row" th:each="b : ${r.distribution}">
-            <span class="rt-stars" th:text="${b.stars + ' ★'}">5 ★</span>
-            <div class="rt-bar-track"><div class="rt-bar-fill" th:classappend="${b.stars <= 2} ? 'rt-bar-low'" th:style="'width:' + ${b.percent} + '%'"></div></div>
+            <span class="rt-stars" th:text="${b.label}">Solved</span>
+            <div class="rt-bar-track"><div class="rt-bar-fill" th:classappend="${!b.solved} ? 'rt-bar-low'" th:style="'width:' + ${b.percent} + '%'"></div></div>
             <span class="rt-bar-count" th:text="${b.count + ' · ' + b.percent + '%'}">60 · 60%</span>
         </div>
         <p class="card-sub">Chats that were not rated are not counted.</p>
@@ -58,21 +38,75 @@
     <span th:text="${r.focusText}">Text</span>
 </div>
 
-<!-- What the customers wrote: the numbers say where, the comments say why -->
-<div th:fragment="comments(list)" class="card-box rt-comments">
-    <h2>Customer comments</h2>
-    <p class="card-sub">Newest first, with the filters above · choose "1–2 stars" to start with the problems · card numbers are masked</p>
-    <p class="msg msg-empty" th:if="${#lists.isEmpty(list)}">No comments match these filters.</p>
-    <p class="card-sub" th:if="${#lists.size(list) >= 50}">Showing the newest 50 comments. Narrow the dates or the filters to see older ones.</p>
-    <div class="rt-comment-row" th:each="c : ${list}" th:classappend="${c.stars <= 2} ? 'rt-comment-low'">
-        <div class="rt-comment-head">
-            <span class="rt-comment-stars" th:text="${c.stars + ' ★'}">5 ★</span>
-            <span class="rt-low-tag" th:if="${c.stars <= 2}">Low rating</span>
-            <span th:text="${c.service + (c.agent != '' ? ' · ' + c.agent : '') + ' · ' + c.when}">Unblock card · Ahmed · 10 Nov</span>
-            <a th:href="@{/operations/agents/chat/{n}(n=${c.chatNumber})}">Open chat</a>
-        </div>
-        <q class="rt-comment" th:text="${c.comment}">Quick and helpful.</q>
+<!-- Customer feedback as a table: sort by a column, search, filter, and call the customers who asked for it -->
+<div th:fragment="comments(list, page)" class="card-box rt-comments">
+    <h2>Customer feedback</h2>
+    <p class="card-sub">One row per answer, newest first. Click a column title to sort. The name and phone of each customer are shown; only customers who agreed to be contacted appear in the To contact list.</p>
+    <div class="rt-toolbar">
+        <nav class="rt-tabs" aria-label="Show">
+            <a th:href="@{/operations/ratings/{p}(p=${page}, from=${fromDate}, to=${toDate})}" th:classappend="${rating == ''} ? 'rt-tab-on'">All</a>
+            <a th:href="@{/operations/ratings/{p}(p=${page}, from=${fromDate}, to=${toDate}, rating='no')}" th:classappend="${rating == 'no' or rating == 'low'} ? 'rt-tab-on'">Not solved</a>
+            <a th:href="@{/operations/ratings/{p}(p=${page}, from=${fromDate}, to=${toDate}, rating='contact')}" th:classappend="${rating == 'contact'} ? 'rt-tab-on'">To contact</a>
+            <a th:href="@{/operations/ratings/{p}(p=${page}, from=${fromDate}, to=${toDate}, rating='yes')}" th:classappend="${rating == 'yes'} ? 'rt-tab-on'">Solved</a>
+        </nav>
+        <select id="rt-topic" class="rt-pick" aria-label="Filter by topic"><option value="">All topics</option></select>
+        <select id="rt-agent" class="rt-pick" aria-label="Filter by employee"><option value="">All employees</option></select>
+        <input type="search" id="rt-search" class="rt-search" placeholder="Search name, phone, topic or words" aria-label="Search the feedback table">
+        <span class="card-sub" id="rt-count" th:text="${#lists.size(list) + ' answers'}">0 answers</span>
     </div>
+    <p class="msg msg-empty" th:if="${#lists.isEmpty(list)}">No answers match this choice.</p>
+    <p class="card-sub" th:if="${#lists.size(list) >= 200}">Showing the newest 200 answers. Narrow the dates to see older ones.</p>
+    <div class="rt-table-scroll" th:unless="${#lists.isEmpty(list)}">
+        <table class="table rt-feedback" id="rt-feedback">
+            <thead>
+            <tr>
+                <th scope="col" data-sort="text"><button type="button">Answered on</button></th>
+                <th scope="col" data-sort="text"><button type="button">Answer</button></th>
+                <th scope="col" data-sort="text"><button type="button">Topic</button></th>
+                <th scope="col" data-sort="text"><button type="button">Customer</button></th>
+                <th scope="col" data-sort="text"><button type="button">What the customer wrote</button></th>
+                <th scope="col" data-sort="text"><button type="button">Employee</button></th>
+                <th scope="col" data-sort="text"><button type="button">Follow-up</button></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${list}" th:classappend="${!c.solved} ? 'rt-row-no'">
+                <td class="rt-nowrap" th:attr="data-v=${c.sortKey}">
+                    <span th:text="${c.when}">10 Nov 2026 11:58</span><br>
+                    <small class="rt-chat-time" th:if="${c.chatStarted != ''}" th:text="${'Chat started ' + c.chatStarted}">Chat started 10 Nov 2026 11:40</small><br th:if="${c.chatStarted != ''}">
+                    <a class="rt-chat-link" th:href="@{/operations/agents/chat/{n}(n=${c.chatNumber})}">Open chat</a>
+                </td>
+                <td class="rt-nowrap" th:attr="data-v=${c.solved ? 'Solved' : 'Not solved'}">
+                    <span class="rt-answer" th:classappend="${c.solved} ? 'rt-answer-yes' : 'rt-answer-no'">
+                        <svg th:if="${c.solved}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+                        <svg th:unless="${c.solved}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
+                        <span th:text="${c.solved} ? 'Solved' : 'Not solved'">Solved</span>
+                    </span>
+                </td>
+                <td th:text="${c.service}">General inquiry</td>
+                <td class="rt-nowrap">
+                    <strong th:text="${c.customerName != '' ? c.customerName : '—'}">Name</strong>
+                    <small class="rt-caller" th:if="${c.caller}">Caller, not a customer</small>
+                    <br th:if="${c.caller}">
+                    <br th:if="${c.customerPhone != ''}">
+                    <a th:if="${c.customerPhone != ''}" th:href="${'tel:' + c.customerPhone}" th:text="${c.customerPhone}">3xxxxxxx</a>
+                </td>
+                <td class="rt-wrap" th:text="${c.comment != '' ? c.comment : '—'}">Quick and helpful.</td>
+                <td th:text="${c.agent != '' ? c.agent : '—'}">Ahmed</td>
+                <td class="rt-nowrap" th:attr="data-v=${c.contacted ? 'Contacted' : (c.contactOk ? 'Waiting for a call' : '—')}">
+                    <span class="rt-contact-tag" th:if="${c.contactOk and !c.contacted}">Waiting for a call</span>
+                    <span class="rt-done-tag" th:if="${c.contacted}" th:text="${'Contacted · ' + c.contactedAt}">Contacted</span>
+                    <span th:if="${!c.contactOk}">—</span>
+                    <form class="rt-contact-form" method="post" th:if="${c.contactOk and !c.contacted}"
+                          th:action="@{/operations/ratings/{n}/contacted(n=${c.chatNumber}, page=${page}, from=${fromDate}, to=${toDate}, rating=${rating})}">
+                        <button type="submit" class="btn-outline">Mark as contacted</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <script th:src="@{/js/ratings-table.js}"></script>
 </div>
 
 </body>
