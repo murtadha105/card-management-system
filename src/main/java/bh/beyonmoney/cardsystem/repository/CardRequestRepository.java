@@ -89,4 +89,5 @@ public interface CardRequestRepository extends Repository<CardRequest, UUID> {
                       @Param("reason") String reason,
                       @Param("now") LocalDateTime now);
 
+    Optional<CardRequest> findById(UUID id);
 }

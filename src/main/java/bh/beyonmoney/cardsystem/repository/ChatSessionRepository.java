@@ -78,4 +78,7 @@ public interface ChatSessionRepository extends Repository<ChatSession, UUID> {
             @Param("from") ChatStatus from,
             @Param("to") ChatStatus to,
             @Param("now") LocalDateTime now);
+
+    /** Chats of one status that started after a moment, for the bell. */
+    List<ChatSession> findByStatusAndStartedAtGreaterThanEqual(ChatStatus status, LocalDateTime since);
 }

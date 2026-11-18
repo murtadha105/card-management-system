@@ -10,4 +10,6 @@ import java.util.Optional;
 public interface StaffAccountRepository extends JpaRepository<StaffAccount,UUID> {
 Optional<StaffAccount> findByEmail(String email);
 Optional<StaffAccount>findByPhone(String phone);
+
+    java.util.List<StaffAccount> findByRoleAndStatus(bh.beyonmoney.cardsystem.staff.Role role, bh.beyonmoney.cardsystem.staff.AccountStatus status);
 }

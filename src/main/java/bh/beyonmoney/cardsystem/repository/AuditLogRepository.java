@@ -44,4 +44,6 @@ public interface AuditLogRepository extends Repository<AuditLog, Long> {
 
     /** How many times an action was logged since a moment (for example the emergency freezes). */
     long countByActionAndCreatedAtGreaterThanEqual(String action, java.time.LocalDateTime since);
+
+    List<AuditLog> findByActionAndCreatedAtGreaterThanEqual(String action, java.time.LocalDateTime since);
 }

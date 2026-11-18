@@ -22,4 +22,5 @@ public interface AccessRequestRepository extends JpaRepository<AccessRequest, UU
     List<AccessRequest> findByStatusOrderByDecidedAtDesc (AccessRequestStatus status);
     
 
+    List<AccessRequest> findByStatusAndRequestedAtGreaterThanEqual(AccessRequestStatus status, java.time.LocalDateTime since);
 }

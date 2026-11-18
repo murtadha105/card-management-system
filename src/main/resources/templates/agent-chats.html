@@ -87,7 +87,7 @@
                               onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Loading...';">
                             <button type="submit" class="btn-primary-btn">Accept</button>
                         </form>
-                        <form th:unless="${c.recordFound}" th:action="@{/agent/chats/{n}/reject(n=${c.chatNumber})}" method="post">
+                        <form th:action="@{/agent/chats/{n}/reject(n=${c.chatNumber})}" method="post">
                             <button type="submit" class="btn-outline">Reject</button>
                         </form>
                     </div>

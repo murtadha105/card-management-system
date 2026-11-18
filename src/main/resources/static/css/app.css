@@ -3488,3 +3488,22 @@ button.is-pending::after {
 .rt-caller{display:inline-block;padding:1px 8px;border-radius:999px;background:#fff4d6;color:#8a5a00;font-size:.72rem;font-weight:600}
 .rt-chat-time{color:#64748b;font-size:.72rem}
 .rt-grid.rt-grid-one{grid-template-columns:1fr}
+
+/* --- Notification bell (top bar, right side) --- */
+.bell { position: fixed; top: 0; right: 18px; z-index: 40; height: var(--header-h); display: flex; align-items: center; }
+.bell-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); box-shadow: none; cursor: pointer; }
+.bell-btn:hover, .bell-btn[aria-expanded="true"] { background: #f1f5f9; color: var(--ink); }
+.bell-count { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #d92d20; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.bell-panel { position: absolute; top: calc(var(--header-h) - 4px); right: 0; width: 360px; max-width: calc(100vw - 24px); max-height: 70vh; overflow: auto; background: #fff; border: 1px solid var(--shell-line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 27, 51, .16); }
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--shell-line); font-size: 14px; }
+.bell-all { padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--primary); font: inherit; font-size: 12.5px; font-weight: 600; box-shadow: none; cursor: pointer; }
+.bell-all:hover { background: #eef3ff; }
+.bell-list { margin: 0; padding: 0; list-style: none; }
+.bell-item { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid #eef1f6; border-radius: 0; background: #fff; color: var(--ink); font: inherit; font-size: 13.5px; text-align: left; box-shadow: none; cursor: pointer; }
+.bell-item:hover { background: #f6f8fc; }
+.bell-unread { background: #f3f7ff; font-weight: 600; }
+.bell-when { color: var(--muted); font-size: 12px; font-weight: 400; }
+.bell-empty { margin: 0; padding: 18px 14px; color: var(--muted); font-size: 13.5px; }
+.bell-actions { display: inline-flex; gap: 4px; }
+.bell-clear { padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: #b42318; font: inherit; font-size: 12.5px; font-weight: 600; box-shadow: none; cursor: pointer; }
+.bell-clear:hover { background: #fef3f2; }

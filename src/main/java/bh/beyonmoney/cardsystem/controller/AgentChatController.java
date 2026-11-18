@@ -91,9 +91,9 @@ public class AgentChatController {
     public String reject(@PathVariable String chatNumber,
                          Authentication authentication,
                          RedirectAttributes redirect) {
+        boolean known = chatService.hasRecord(chatNumber);
         if (chatService.reject(chatNumber, authentication.getName())) {
-            announce(chatNumber, "We could not find a customer record for these details. "
-                    + "Please contact the bank or visit a branch.", "ENDED");
+            announce(chatNumber, ChatService.rejectionMessage(known), "ENDED");
         } else {
             redirect.addFlashAttribute("error", "This chat could not be rejected");
         }

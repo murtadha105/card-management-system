@@ -149,7 +149,8 @@ public class ChatService {
     public boolean reject(String chatNumber, String agentEmail) {
         StaffAccount agent = staffRepository.findByEmail(agentEmail).orElseThrow();
         ChatSession chat = chatRepository.findByChatNumber(chatNumber).orElse(null);
-        if (chat == null || chat.isRecordFound()) {
+        // Every waiting chat is treated the same: a record found or not does not change who may be rejected.
+        if (chat == null) {
             return false;
         }
         int updated = chatRepository.reject(chat.getId(), agent.getId(),
@@ -157,10 +158,23 @@ public class ChatService {
         if (updated == 0) {
             return false;
         }
-        auditService.logAs(agent, AuditAction.CHAT_REJECTED, "Rejected chat " + chatNumber + " (no record)",
+        auditService.logAs(agent, AuditAction.CHAT_REJECTED, "Rejected chat " + chatNumber + (chat.isRecordFound() ? " (record found)" : " (no record)"),
                 AuditContext.of(chat.getCustomerId(), null, null, chat.getId()));
         return true;
 
+    }
+
+    /** Whether a customer record was found for the chat (it decides which message the customer reads). */
+    @Transactional(readOnly = true)
+    public boolean hasRecord(String chatNumber) {
+        return chatRepository.findByChatNumber(chatNumber).map(ChatSession::isRecordFound).orElse(false);
+    }
+
+    /** What the customer reads when the agent rejects the chat. */
+    public static String rejectionMessage(boolean recordFound) {
+        return recordFound
+                ? "We are not able to continue this chat now. Please try again later or contact Beyon Money customer service."
+                : "We could not find a customer record for these details. Please contact the bank or visit a branch.";
     }
 
     @Transactional(readOnly = true)
