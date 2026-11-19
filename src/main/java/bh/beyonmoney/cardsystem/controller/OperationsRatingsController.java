@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-/** The ratings pages of the Operations Manager. They only read. They show no customer names or card numbers; the customers' comments appear with card numbers masked. */
+/** The ratings pages of the Operations Manager: the feedback table with the customers' names and phone numbers (card numbers are masked in comments) and the follow-up mark "Mark as contacted". */
 @Controller
 public class OperationsRatingsController {
 
@@ -39,6 +39,8 @@ public class OperationsRatingsController {
                                 @RequestParam(required = false) String from,
                                 @RequestParam(required = false) String to,
                                 @RequestParam(required = false) String rating,
+                                @RequestParam(required = false) String service,
+                                @RequestParam(required = false) java.util.UUID employee,
                                 RedirectAttributes redirect) {
         try {
             followUp.markContacted(chatNumber);
@@ -50,7 +52,9 @@ public class OperationsRatingsController {
         LocalDate[] range = range(from, to, null);
         String choice = "no".equals(rating) || "yes".equals(rating) || "contact".equals(rating) ? rating : "";
         return "redirect:/operations/ratings/" + ("employees".equals(page) ? "employees" : "services")
-                + "?from=" + range[0] + "&to=" + range[1] + (choice.isEmpty() ? "" : "&rating=" + choice);
+                + "?from=" + range[0] + "&to=" + range[1] + (choice.isEmpty() ? "" : "&rating=" + choice)
+                + (service == null || service.isBlank() ? "" : "&service=" + java.net.URLEncoder.encode(service, java.nio.charset.StandardCharsets.UTF_8))
+                + (employee == null ? "" : "&employee=" + employee);
     }
 
     @GetMapping("/operations/ratings/services")

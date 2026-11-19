@@ -98,7 +98,7 @@
                     <span class="rt-done-tag" th:if="${c.contacted}" th:text="${'Contacted · ' + c.contactedAt}">Contacted</span>
                     <span th:if="${!c.contactOk}">—</span>
                     <form class="rt-contact-form" method="post" th:if="${c.contactOk and !c.contacted}"
-                          th:action="@{/operations/ratings/{n}/contacted(n=${c.chatNumber}, page=${page}, from=${fromDate}, to=${toDate}, rating=${rating})}">
+                          th:action="@{/operations/ratings/{n}/contacted(n=${c.chatNumber}, page=${page}, from=${fromDate}, to=${toDate}, rating=${rating}, service=${service}, employee=${employee})}">
                         <button type="submit" class="btn-outline">Mark as contacted</button>
                     </form>
                 </td>

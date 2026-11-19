@@ -34,6 +34,7 @@
     <div class="form-side">
 
         <!--for send the request here-->
+        <div class="signin-column">
         <form class="form" th:action="@{/login}" method="post">
             <h2>Sign in</h2>
             <p class="subtitle">Use your Beyon Money staff account.</p>
@@ -63,6 +64,14 @@
             <p class="hint">Access is role-based: Support Agent, Cards Team, Fraud Team Manager or System Admin.</p>
             <p class="hint" th:if="${simulatorEnabled}">Demo: <a th:href="@{/atm}">ATM simulator</a> · <a th:href="@{/shop}">Payment simulator</a> (test data only)</p>
         </form>
+        <div class="demo-login" th:if="${demoUsers != null and !#lists.isEmpty(demoUsers)}">
+                <p class="hint"><strong>Demo mode.</strong> Press a name to sign in. This works only on this computer.</p>
+                <form th:each="u : ${demoUsers}" th:action="@{/demo/login}" method="post" class="demo-user">
+                    <input type="hidden" name="id" th:value="${u.id}">
+                    <button type="submit" class="btn-outline"><span th:text="${u.name}">Ahmed</span> <small th:text="${u.role}">Support Agent</small></button>
+                </form>
+            </div>
+        </div>
     </div>
 
 </div>

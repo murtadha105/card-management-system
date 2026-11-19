@@ -39,13 +39,13 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public long unreadCount(String email) {
-        return notifications.countByRecipientIdAndSeenFalse(me(email).getId());
+        return notifications.countByRecipientIdAndSeenFalseAndClearedFalse(me(email).getId());
     }
 
     @Transactional(readOnly = true)
     public List<Item> latest(String email) {
         LocalDateTime now = LocalDateTime.now();
-        return notifications.findTop15ByRecipientIdOrderByCreatedAtDescIdDesc(me(email).getId()).stream()
+        return notifications.findTop15ByRecipientIdAndClearedFalseOrderByCreatedAtDescIdDesc(me(email).getId()).stream()
                 .map(n -> new Item(n.getId().toString(), n.getType().name(), n.getMessage(), n.isRead(), ago(n.getCreatedAt(), now)))
                 .toList();
     }
@@ -68,10 +68,10 @@ public class NotificationService {
         notifications.markAllRead(me(email).getId(), LocalDateTime.now());
     }
 
-    /** Removes all the lines of the signed-in staff member from the bell. */
+    /** Hides all the lines of the signed-in staff member in the bell. */
     @Transactional
     public void clear(String email) {
-        notifications.clearAll(me(email).getId());
+        notifications.clearAll(me(email).getId(), LocalDateTime.now());
     }
 
     /** The page a line leads to, for the role of the person who clicks. */

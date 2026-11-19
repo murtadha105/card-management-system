@@ -47,7 +47,7 @@ public class NotificationFeeder {
     private static final int LOOK_BACK_MINUTES = 2;
     /** A pending request older than this is overdue (same rule as the dashboard). */
     private static final int OVERDUE_HOURS = 12;
-    private static final DateTimeFormatter HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter HOUR_MINUTE = DateTimeFormatter.ofPattern("d MMM HH:mm", java.util.Locale.ENGLISH);
 
     private final CardRequestRepository requests;
     private final RequestStatusHistoryRepository history;
@@ -128,9 +128,10 @@ public class NotificationFeeder {
     }
 
     private void tell(List<UUID> recipients, NotificationType type, String message, UUID requestId, UUID chatId) {
+        String text = Notification.clip(message);   // the same cut as in the table, so the check finds the line again
         for (UUID recipient : recipients) {
-            if (!notifications.existsByRecipientIdAndTypeAndMessage(recipient, type, message)) {
-                notifications.save(new Notification(recipient, type, message, requestId, chatId));
+            if (!notifications.existsByRecipientIdAndTypeAndMessage(recipient, type, text)) {
+                notifications.save(new Notification(recipient, type, text, requestId, chatId));
             }
         }
     }

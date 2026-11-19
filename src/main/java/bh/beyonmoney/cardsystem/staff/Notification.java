@@ -39,6 +39,9 @@ public class Notification {
     @Column(name = "is_read", nullable = false)
     private boolean seen;
 
+    @Column(name = "cleared", nullable = false)
+    private boolean cleared;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -50,9 +53,20 @@ public class Notification {
     public Notification(UUID recipientId, NotificationType type, String message, UUID requestId, UUID chatId) {
         this.recipientId = recipientId;
         this.type = type;
-        this.message = message.length() > 255 ? message.substring(0, 255) : message;
+        this.message = clip(message);
         this.requestId = requestId;
         this.chatId = chatId;
+    }
+
+    /** The longest message the table keeps. The same cut is used before the duplicate check. */
+    public static String clip(String message) {
+        return message.length() > 255 ? message.substring(0, 255) : message;
+    }
+
+    /** Hides the line from the bell. The row stays, so the same event is not written again. */
+    public void clear() {
+        this.cleared = true;
+        this.seen = true;
     }
 
     public void markRead(LocalDateTime when) {
@@ -69,6 +83,7 @@ public class Notification {
     public UUID getRequestId() { return requestId; }
     public UUID getChatId() { return chatId; }
     public boolean isRead() { return seen; }
+    public boolean isCleared() { return cleared; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getReadAt() { return readAt; }
 }

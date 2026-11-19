@@ -150,6 +150,29 @@ class NotificationTest {
                 a.to(a.admin).stream().anyMatch(n -> n.getType() == NotificationType.ACCESS_REQUEST)
                         && a.to(a.admin).stream().anyMatch(n -> n.getType() == NotificationType.ACCOUNT_LOCKED));
 
+        // a cleared line is not written again, and a long message is not written again either
+        Fixture k = new Fixture();
+        CardRequest again = request("RQ-9", RequestTeam.CARDS_TEAM, RequestStatus.PENDING, NOW.minusSeconds(5));
+        when(k.requests.findByCreatedAtGreaterThanEqual(any())).thenReturn(List.of(again));
+        k.feeder.feed(NOW);
+        k.rows.get(0).clear();
+        k.feeder.feed(NOW.plusSeconds(5));
+        check("a line the user cleared does not come back in the next round", k.rows.size() == 1 && k.rows.get(0).isCleared());
+        Fixture lg = new Fixture();
+        AuditLog longLock = mock(AuditLog.class);
+        when(longLock.getDetails()).thenReturn("Locked " + "x".repeat(400) + "@x.com after 3 failed sign-ins");
+        when(longLock.getCreatedAt()).thenReturn(NOW);
+        when(lg.audit.findByActionAndCreatedAtGreaterThanEqual(eq("ACCOUNT_LOCKED"), any())).thenReturn(List.of(longLock));
+        lg.feeder.feed(NOW); lg.feeder.feed(NOW.plusSeconds(5)); lg.feeder.feed(NOW.plusSeconds(10));
+        check("a message longer than 255 characters is written only once", lg.to(lg.admin).size() == 1 && lg.to(lg.admin).get(0).getMessage().length() <= 255);
+        Fixture dt = new Fixture();
+        AccessRequest sameMinute = mock(AccessRequest.class);
+        when(sameMinute.getStaffId()).thenReturn(uid(1));
+        when(sameMinute.getRequestedAt()).thenReturn(NOW);
+        when(dt.access.findByStatusAndRequestedAtGreaterThanEqual(eq(AccessRequestStatus.PENDING), any())).thenReturn(List.of(sameMinute));
+        dt.feeder.feed(NOW);
+        check("an access request message carries the date, so the same minute on another day is a new line", dt.to(dt.admin).get(0).getMessage().contains("Nov"));
+
         // an overdue request (more than 12 hours) is flagged once to the owning team
         Fixture o = new Fixture();
         CardRequest built4 = request("RQ-OLD", RequestTeam.FRAUD_MANAGER, RequestStatus.PENDING, NOW.minusHours(12).minusMinutes(1));
@@ -180,7 +203,7 @@ class NotificationTest {
         when(notes.findById(uid(70))).thenReturn(Optional.of(mine));
         CardRequest built6 = request("RQ-7", RequestTeam.CARDS_TEAM, RequestStatus.PENDING, NOW);
         when(requests.findById(uid(50))).thenReturn(Optional.of(built6));
-        when(notes.countByRecipientIdAndSeenFalse(uid(2))).thenReturn(3L);
+        when(notes.countByRecipientIdAndSeenFalseAndClearedFalse(uid(2))).thenReturn(3L);
 
         check("the count is the unread notifications of the signed-in staff member", service.unreadCount("cara@x.com") == 3);
         check("a Cards team click on a request opens its Cards page", service.open(uid(70), "cara@x.com").equals("/cards/requests/RQ-7"));
@@ -217,8 +240,8 @@ class NotificationTest {
         when(notes.findById(uid(75))).thenReturn(Optional.of(ac));
         check("an access request opens the admin requests page", service.open(uid(75), "mariam@x.com").equals("/admin/requests"));
         service.clear("cara@x.com");
-        org.mockito.Mockito.verify(notes, org.mockito.Mockito.times(1)).clearAll(uid(2));
-        org.mockito.Mockito.verify(notes, org.mockito.Mockito.never()).clearAll(uid(3));
+        org.mockito.Mockito.verify(notes, org.mockito.Mockito.times(1)).clearAll(eq(uid(2)), any());
+        org.mockito.Mockito.verify(notes, org.mockito.Mockito.never()).clearAll(eq(uid(3)), any());
         check("clearing removes the lines of the signed-in staff member only", true);
         org.junit.jupiter.api.Assertions.assertAll(RESULTS);
     }
