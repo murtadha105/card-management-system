@@ -25,6 +25,11 @@
 
         <p class="msg msg-empty" th:if="${#lists.isEmpty(rows)}">No requests in this list.</p>
 
+        <div class="table-search" th:unless="${#lists.isEmpty(rows)}">
+            <input type="search" data-table-search placeholder="Search by request number, customer, card or team" aria-label="Search this list">
+            <p class="card-sub" data-table-search-none hidden>No matching requests.</p>
+        </div>
+
         <table class="table" th:unless="${#lists.isEmpty(rows)}">
             <thead>
             <tr>
@@ -59,5 +64,6 @@
         </p>
     </main>
 </div>
+<script th:src="@{/js/audit-search.js}"></script>
 </body>
 </html>

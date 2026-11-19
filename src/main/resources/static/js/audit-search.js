@@ -56,10 +56,15 @@
         filter.addEventListener('change', apply);
     });
 
+    // A list that refreshes itself (the Cards and Fraud requests) replaces its rows, so the rows are read again each time.
+    function currentRows() {
+        return Array.prototype.slice.call(document.querySelectorAll('.content table tbody tr'));
+    }
+
     function apply() {
         var words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
         var shown = 0;
-        rows.forEach(function (row) {
+        currentRows().forEach(function (row) {
             var text = row.textContent.toLowerCase();
             var match = words.every(function (word) { return text.indexOf(word) !== -1; })
                 && filters.every(function (filter) { return !filter.value || filterValue(filter, row) === filter.value; })
@@ -70,7 +75,7 @@
         sections.forEach(function (section) {
             section.hidden = !section.querySelector('tbody tr:not([hidden])');
         });
-        none.hidden = shown > 0;
+        if (none) { none.hidden = shown > 0 || currentRows().length === 0; }
     }
 
     input.addEventListener('input', apply);
