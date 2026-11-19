@@ -47,4 +47,38 @@ class AtmControllerTest {
         check("a declined withdrawal shows an error", "Declined: not enough balance.".equals(r2.getFlashAttributes().get("error")));
         org.junit.jupiter.api.Assertions.assertAll(RESULTS);
     }
+
+    /** The PIN step: a card that was blocked is ejected, and once the PIN is accepted it cannot be entered again. */
+    @Test
+    void pinStep() {
+        List<org.junit.jupiter.api.function.Executable> results = new ArrayList<>();
+        AtmService atm = mock(AtmService.class);
+        BlockRuleService rules = mock(BlockRuleService.class);
+        AtmController ctl = new AtmController(atm, rules);
+
+        // a wrong PIN that does not block: the card stays inserted so the customer can try again
+        when(rules.recordPinAttempt("C-1", false)).thenReturn(new bh.beyonmoney.cardsystem.service.PinCheckResult(true, 2, 3, false, "Incorrect PIN."));
+        MockHttpSession s1 = new MockHttpSession();
+        RedirectAttributesModelMap r1 = new RedirectAttributesModelMap();
+        ctl.pin("C-1", false, s1, r1);
+        results.add(() -> org.junit.jupiter.api.Assertions.assertEquals("C-1", r1.getFlashAttributes().get("selectedCard"), "a wrong PIN keeps the card selected"));
+
+        // the wrong PIN that blocks the card: the card is ejected and the page starts from "Select card"
+        when(rules.recordPinAttempt("C-2", false)).thenReturn(new bh.beyonmoney.cardsystem.service.PinCheckResult(true, 3, 3, true, "Card blocked."));
+        MockHttpSession s2 = new MockHttpSession();
+        RedirectAttributesModelMap r2 = new RedirectAttributesModelMap();
+        ctl.pin("C-2", false, s2, r2);
+        results.add(() -> org.junit.jupiter.api.Assertions.assertFalse(r2.getFlashAttributes().containsKey("selectedCard"), "a blocked card is ejected"));
+        results.add(() -> org.junit.jupiter.api.Assertions.assertEquals("Card blocked.", r2.getFlashAttributes().get("blockedMessage"), "the blocked message is still shown"));
+
+        // a PIN that was already accepted cannot be entered again, right or wrong, until the card is ejected
+        MockHttpSession s3 = new MockHttpSession(); s3.setAttribute("atm.unlockedCard", "C-3");
+        RedirectAttributesModelMap r3 = new RedirectAttributesModelMap();
+        ctl.pin("C-3", false, s3, r3);
+        results.add(() -> org.junit.jupiter.api.Assertions.assertEquals("C-3", s3.getAttribute("atm.unlockedCard"), "the card stays unlocked"));
+        results.add(() -> org.junit.jupiter.api.Assertions.assertNotNull(r3.getFlashAttributes().get("error"), "the customer is told the PIN was accepted"));
+        results.add(() -> org.mockito.Mockito.verify(rules, org.mockito.Mockito.never()).recordPinAttempt(eq("C-3"), org.mockito.ArgumentMatchers.anyBoolean()));
+
+        org.junit.jupiter.api.Assertions.assertAll(results);
+    }
 }

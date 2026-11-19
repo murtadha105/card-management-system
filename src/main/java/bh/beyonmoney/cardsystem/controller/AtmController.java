@@ -73,6 +73,13 @@ public class AtmController {
                       @RequestParam boolean correct,
                       HttpSession session,
                       RedirectAttributes redirect) {
+        // Once the PIN is accepted it is not asked again: the customer withdraws or ejects the card.
+        if (cardRef.equals(session.getAttribute(UNLOCKED_CARD))) {
+            redirect.addFlashAttribute("error", "The PIN was already accepted. Withdraw, or eject the card to start again.");
+            redirect.addFlashAttribute(SELECTED_CARD, cardRef);
+            return "redirect:/atm";
+        }
+        boolean blocked = false;
         try {
             PinCheckResult result = blockRuleService.recordPinAttempt(cardRef, correct);
             if (correct && result.counted()) {
@@ -82,11 +89,16 @@ public class AtmController {
             }
             // Green for an accepted PIN, red for everything that failed.
             boolean accepted = correct && result.counted();
-            redirect.addFlashAttribute(result.blocked() ? "blockedMessage" : accepted ? "result" : "error", result.message());
+            blocked = result.blocked();
+            redirect.addFlashAttribute(blocked ? "blockedMessage" : accepted ? "result" : "error", result.message());
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
-        redirect.addFlashAttribute(SELECTED_CARD, cardRef);
+        // A wrong PIN keeps the card inserted for another try; a card that was just blocked is ejected, so the page
+        // starts again from "Select card".
+        if (!blocked) {
+            redirect.addFlashAttribute(SELECTED_CARD, cardRef);
+        }
         return "redirect:/atm";
     }
 
@@ -106,8 +118,8 @@ public class AtmController {
             BigDecimal value = amount.trim().matches("\\d+") ? new BigDecimal(amount.trim()) : null;
             AtmResult result = atmService.withdraw(cardRef, value);
             if (result.blocked()) {
+                // A blocked card is ejected: the page starts again from "Select card".
                 session.removeAttribute(UNLOCKED_CARD);
-                redirect.addFlashAttribute(SELECTED_CARD, cardRef);
                 redirect.addFlashAttribute("blockedMessage", result.message());
             } else if (result.approved()) {
                 // The transaction is finished: show the new balance, eject the card and start from "Select card" again.
