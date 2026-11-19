@@ -36,6 +36,11 @@
                 All <span class="tab-count" th:text="${counts['all']}">0</span></a>
         </div>
 
+        <div class="table-search">
+            <input type="search" data-table-search placeholder="Search by request number, customer, card or agent" aria-label="Search this list">
+            <p class="card-sub" data-table-search-none hidden>No matching requests.</p>
+        </div>
+
         <div id="team-list">
         <p class="msg msg-empty" th:if="${#lists.isEmpty(rows)}">No requests in this list.</p>
 
@@ -96,6 +101,7 @@
     </main>
 </div>
 
+<script th:src="@{/js/audit-search.js}"></script>
 <script>
     // The list refreshes by itself every few seconds, so a request sent by a support agent shows up
     // without the employee pressing refresh. It asks for this same page and swaps the tabs and the list.
@@ -117,22 +123,46 @@
             return list.querySelector('button:disabled') !== null;
         }
 
+        // A request that is slow is never overtaken by the next one, and after 3 failed rounds in a row (signed out,
+        // server down) a warning shows: a quiet list would look the same as "no new requests".
+        var inFlight = false;
+        var failures = 0;
+        var warning = null;
+
+        function failed() {
+            failures++;
+            if (failures >= 3 && !warning) {
+                warning = document.createElement('p');
+                warning.className = 'msg msg-error';
+                warning.setAttribute('role', 'alert');
+                warning.textContent = 'This list is not updating. Reload the page or sign in again; new requests may be waiting.';
+                tabs.parentNode.insertBefore(warning, tabs);
+            }
+        }
+
         function refresh() {
-            if (document.hidden || busy()) { return; }
+            if (document.hidden || busy() || inFlight) { return; }
+            inFlight = true;
             fetch(location.href, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
                 .then(function (response) { return response.ok ? response.text() : null; })
                 .then(function (html) {
-                    if (!html || busy()) { return; }
+                    if (!html) { failed(); return; }
+                    if (busy()) { return; }
                     var page = new DOMParser().parseFromString(html, 'text/html');
                     var newTabs = page.getElementById('team-tabs');
                     var newList = page.getElementById('team-list');
                     // No tabs in the answer means it is not this page (for example the sign-in page): leave it.
-                    if (!newTabs || !newList) { return; }
+                    if (!newTabs || !newList) { failed(); return; }
+                    failures = 0;
+                    if (warning) { warning.remove(); warning = null; }
 
                     var fresh = numbers(newList).filter(function (no) { return seen.indexOf(no) === -1; });
                     tabs.innerHTML = newTabs.innerHTML;
                     list.innerHTML = newList.innerHTML;
                     seen = numbers(list);
+                    // A search the employee typed keeps working on the new rows.
+                    var searchBox = document.querySelector('[data-table-search]');
+                    if (searchBox && searchBox.value) { searchBox.dispatchEvent(new Event('input')); }
 
                     if (fresh.length > 0) {
                         note.textContent = fresh.length === 1
@@ -143,7 +173,8 @@
                         hideTimer = setTimeout(function () { note.hidden = true; }, 8000);
                     }
                 })
-                .catch(function () { /* the next round tries again */ });
+                .catch(failed)   // the next round tries again
+                .then(function () { inFlight = false; });
         }
 
         setInterval(refresh, 5000);

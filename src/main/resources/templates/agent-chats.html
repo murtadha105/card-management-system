@@ -208,22 +208,58 @@
                         + (late ? ' · waiting too long' : '')));
                 var actions = el('div', 'chat-row-actions');
                 actions.appendChild(actionForm(c.chatNumber, 'accept', 'Accept', 'btn-primary-btn', 'Loading...'));
-                if (!c.recordFound) {
-                    actions.appendChild(actionForm(c.chatNumber, 'reject', 'Reject', 'btn-outline', null));
-                }
+                // Reject is for every waiting chat, the same as in the page the server draws.
+                actions.appendChild(actionForm(c.chatNumber, 'reject', 'Reject', 'btn-outline', null));
                 row.appendChild(info);
                 row.appendChild(actions);
                 list.appendChild(row);
             });
         }
 
-        function refresh() {
-            fetch(feed, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-                .then(function (response) { return response.ok ? response.json() : null; })
-                .then(function (rows) { if (rows) { render(rows); } })
-                .catch(function () { /* try again at the next tick */ });
+        // Risk controls of the self-refreshing queue:
+        // - the list is drawn again only when it changed, so a click on Accept is never lost to a redraw;
+        // - nothing is asked while the tab is hidden, and a slow answer is never overtaken by the next request;
+        // - after 3 failed rounds in a row (signed out, server down) the agent sees a warning, because a quiet
+        //   page would look the same as "nobody is waiting".
+        var lastKey = null;
+        var inFlight = false;
+        var failures = 0;
+        var warning = null;
+
+        function showWarning(show) {
+            if (show && !warning) {
+                warning = el('p', 'msg msg-error',
+                    'This list is not updating. Reload the page or sign in again; customers may be waiting.');
+                warning.setAttribute('role', 'alert');
+                list.parentNode.insertBefore(warning, list);
+            } else if (!show && warning) {
+                warning.remove();
+                warning = null;
+            }
         }
 
+        function failed() {
+            failures++;
+            if (failures >= 3) { showWarning(true); }
+        }
+
+        function refresh() {
+            if (document.hidden || inFlight) { return; }
+            inFlight = true;
+            fetch(feed, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (response) { return response.ok ? response.json() : null; })
+                .then(function (rows) {
+                    if (!rows) { failed(); return; }
+                    failures = 0;
+                    showWarning(false);
+                    var key = JSON.stringify(rows);
+                    if (key !== lastKey) { lastKey = key; render(rows); }
+                })
+                .catch(failed)   // an answer that is not the list (for example the sign-in page) lands here too
+                .then(function () { inFlight = false; });
+        }
+
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); } });
         setInterval(refresh, 3000);
     })();
 </script>

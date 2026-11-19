@@ -111,6 +111,8 @@
         var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
         socket = new WebSocket(scheme + location.host + wsPath + encodeURIComponent(chatNumber));
 
+        // The server sends the whole chat and its state as soon as the connection opens, which also puts the
+        // state label back after a "Connection lost" notice.
         socket.onopen = function () { retries = 0; };
 
         socket.onmessage = function (event) {
@@ -125,9 +127,15 @@
         };
 
         socket.onclose = function () {
-            if (!ended && retries < 10) {
+            if (ended) { return; }
+            // Never quiet: a dropped connection looks like "nobody is writing", so the label says what is happening.
+            // The wait grows (2, 4, 6 ... up to 10 seconds) and the tries last about five minutes.
+            if (retries < 40) {
                 retries++;
-                setTimeout(connect, 2000);
+                if (stateLabel) { stateLabel.textContent = 'Connection lost. Reconnecting...'; }
+                setTimeout(connect, Math.min(2000 * retries, 10000));
+            } else if (stateLabel) {
+                stateLabel.textContent = 'Connection lost. Reload the page.';
             }
         };
     }
@@ -136,7 +144,12 @@
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             var text = input.value.trim();
-            if (!text || !socket || socket.readyState !== WebSocket.OPEN) { return; }
+            if (!text) { return; }
+            if (!socket || socket.readyState !== WebSocket.OPEN) {
+                // The text stays in the box, and the label tells the sender that nothing was sent.
+                if (stateLabel) { stateLabel.textContent = 'Not connected. Your message was not sent yet.'; }
+                return;
+            }
             socket.send(JSON.stringify({ text: text }));
             input.value = '';
         });
