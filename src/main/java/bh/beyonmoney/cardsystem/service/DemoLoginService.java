@@ -39,11 +39,28 @@ public class DemoLoginService {
         this.audit = audit;
     }
 
-    /** The active staff accounts, one button each. */
+    /**
+     * The accounts shown for a demonstration, in the order of the work (agent, Cards team, Operations, then admin and
+     * Fraud). Only these test accounts are listed, so the page stays short and tidy.
+     */
+    private static final List<String> DEMO_ORDER = List.of(
+            "ahmed.agent@example.com", "khalid.cards@example.com", "yusuf.ops@example.com",
+            "mariam.admin@example.com", "fatima.fraud@example.com");
+
+    /** The demo accounts that are active, one button each. If none of them exists, every active account is listed. */
     public List<Entry> entries() {
-        return staff.findAll().stream()
+        List<StaffAccount> active = staff.findAll().stream()
                 .filter(s -> s.getStatus() == AccountStatus.ACTIVE)
-                .sorted(Comparator.comparing((StaffAccount s) -> s.getRole().name()).thenComparing(StaffAccount::getFullName))
+                .toList();
+        List<StaffAccount> chosen = DEMO_ORDER.stream()
+                .flatMap(email -> active.stream().filter(s -> email.equalsIgnoreCase(s.getEmail())).limit(1))
+                .toList();
+        if (chosen.isEmpty()) {
+            chosen = active.stream()
+                    .sorted(Comparator.comparing((StaffAccount s) -> s.getRole().name()).thenComparing(StaffAccount::getFullName))
+                    .toList();
+        }
+        return chosen.stream()
                 .map(s -> new Entry(s.getId().toString(), s.getFullName(), s.getRole().getLabel()))
                 .toList();
     }

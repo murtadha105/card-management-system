@@ -124,6 +124,7 @@ public class AccessRequestService {
     @Transactional
     public boolean approve(UUID requestId, String adminEmail, String adminNote, boolean sendLink) {
         AccessRequest request = findPending(requestId);
+        requireOtherPerson(request, adminEmail);
         StaffAccount account = staff.findById(request.getStaffId()).orElseThrow();
 
         if (account.getStatus() == AccountStatus.PENDING) {
@@ -160,6 +161,7 @@ public class AccessRequestService {
     @Transactional
     public boolean enableAndApprove(UUID requestId, String adminEmail, String adminNote) {
         AccessRequest request = findPending(requestId);
+        requireOtherPerson(request, adminEmail);
         StaffAccount account = staff.findById(request.getStaffId()).orElseThrow();
 
         if (account.getStatus() != AccountStatus.DISABLED) {
@@ -214,6 +216,7 @@ public class AccessRequestService {
     @Transactional
         public void reject(UUID requestId, String adminEmail, String adminNote) {
         AccessRequest request = findPending(requestId);
+        requireOtherPerson(request, adminEmail);
         String note = cleanNote(adminNote);
         if (note == null) {
             throw new IllegalArgumentException("Enter a reason for rejecting the request");
@@ -233,6 +236,18 @@ public class AccessRequestService {
             throw new IllegalArgumentException("This request was already decided");
         }
         return request;
+    }
+
+    /**
+     * Maker-checker: nobody decides their own request. The database also refuses it (ck_access_not_self), but this check
+     * comes first, before any email is sent or any account is changed, and gives the admin a clear message.
+     */
+    private void requireOtherPerson(AccessRequest request, String adminEmail) {
+        UUID adminId = staff.findByEmail(adminEmail).orElseThrow().getId();
+        if (adminId.equals(request.getStaffId())) {
+            throw new IllegalArgumentException(
+                    "You cannot decide your own request. Another System Admin must decide it.");
+        }
     }
 
     private String cleanNote(String note) {

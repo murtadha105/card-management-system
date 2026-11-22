@@ -35,3 +35,6 @@ build/
 ### Local secrets (never commit)
 application-local.properties
 .env
+
+### Local settings (not for GitHub) ###
+/config/

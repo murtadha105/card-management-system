@@ -1,5 +1,6 @@
 package bh.beyonmoney.cardsystem.controller;
 
+import bh.beyonmoney.cardsystem.service.AccessRequestService;
 import bh.beyonmoney.cardsystem.service.NotificationService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,17 +21,26 @@ import java.util.UUID;
 public class NotificationController {
 
     private final NotificationService service;
+    private final AccessRequestService accessRequests;
 
-    public NotificationController(NotificationService service) {
+    public NotificationController(NotificationService service, AccessRequestService accessRequests) {
         this.service = service;
+        this.accessRequests = accessRequests;
     }
 
     @GetMapping("/notifications")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> list(Authentication auth) {
         List<NotificationService.Item> items = service.latest(auth.getName());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(Map.of("unread", service.unreadCount(auth.getName()), "items", items));
+        Map<String, Object> body = new HashMap<>();
+        body.put("unread", service.unreadCount(auth.getName()));
+        body.put("items", items);
+        // Only for the System Admin: the number on "Access requests" in the menu follows the bell, without a page reload.
+        boolean admin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_SYSTEM_ADMIN"));
+        if (admin) {
+            body.put("pendingAccess", accessRequests.countPending());
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
     }
 
     /** Marks the line as read and answers with the page to go to. */

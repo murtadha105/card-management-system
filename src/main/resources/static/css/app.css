@@ -3548,3 +3548,73 @@ button.is-pending::after {
 }
 .admin-decision .admin-note::placeholder { color: var(--subtle); }
 .admin-decision .admin-note:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+
+/* ---- Back link at the top of pages that are not a menu page (back-button.js) ---- */
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 6px 12px 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.back-link:hover { color: var(--primary); border-color: var(--primary-ring); background: var(--primary-50); }
+.back-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ==== SMOOTH NAVIGATION (21 Nov). To undo: delete everything from this line to the end of the file. ==== */
+/* The font is served from this site (it used to come from Google Fonts, an outside request that delayed the first paint). */
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url("../images/fonts/plus-jakarta-sans-latin-ext.woff2") format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url("../images/fonts/plus-jakarta-sans-latin.woff2") format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Going from one page to another of the same site keeps the old page on screen and fades into the new one;
+   the side menu and the top bar stay in place. Browsers without this feature simply load the page as before. */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    .sidebar { view-transition-name: app-sidebar; }
+    ::view-transition-group(root) { animation-duration: 260ms; }
+    ::view-transition-old(root),
+    ::view-transition-new(root) { animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1); }
+}
+
+/* Tabs (Pending / Approved / Rejected ...): the active tab slides to the next one instead of jumping. Part of the same block. */
+@media (prefers-reduced-motion: no-preference) {
+    .tabs > a.tab-active,
+    .ws-tabs > a.ws-tab-active { view-transition-name: active-tab; }
+    ::view-transition-group(active-tab) {
+        animation-duration: 420ms;
+        animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+    }
+}
+
+/* Small screens: the top-bar title ("Administration") is fixed to the window, so it showed on top of the logo while the
+   menu drawer was open. It is hidden while the drawer is open. */
+@media (max-width: 900px) {
+    html.drawer-open .shell-crumb { visibility: hidden; }
+}
+
+/* A request that has just arrived in the list (notifications.js): a soft highlight that fades away. */
+@keyframes row-new-fade { from { background: var(--primary-50); } to { background: transparent; } }
+.row-new { animation: row-new-fade 4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .row-new { animation: none; } }
+
+.row-gone { opacity: 0.6; }
