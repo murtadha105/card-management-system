@@ -12,7 +12,6 @@ public record BlockedCardView(
         String statusLabel,
         boolean fraudBlock,
         String reason,
-        String limit,
         String whatHappened,
         String total,
         String blockedAt,

@@ -87,7 +87,6 @@ public class BlockedCardService {
                 card.getStatus() == CardStatus.BLOCKED_FRAUD ? "Blocked · Fraud" : "Blocked · PIN",
                 card.getStatus() == CardStatus.BLOCKED_FRAUD,
                 pin ? "Wrong PIN attempts" : "Unusual withdrawal pattern",
-                "Not shown to Customer Support",
                 whatHappened(card, event, pin),
                 pin || event.getTotalAmount() == null ? "" : event.getTotalAmount().toPlainString() + " BHD",
                 event.getBlockedAt() == null ? "" : event.getBlockedAt().format(when),

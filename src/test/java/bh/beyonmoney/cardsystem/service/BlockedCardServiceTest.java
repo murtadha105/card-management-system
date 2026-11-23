@@ -132,12 +132,12 @@ class BlockedCardServiceTest {
     }
 
     @Test
-    @DisplayName("Fraud block: the agent sees the category only, the limit stays hidden")
+    @DisplayName("Fraud block: the agent sees the category only, no limit is shown")
     void fraudBlockShowsCategoryOnly() {
         BlockedCardView v = viewOfFraudBlock();
 
         assertEquals("Unusual withdrawal pattern", v.reason());
-        assertEquals("Not shown to Customer Support", v.limit());
+        assertFalse(v.toString().toLowerCase().contains("limit"));
     }
 
     @Test
