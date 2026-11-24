@@ -124,8 +124,9 @@ public class BlockRuleService {
     }
 
     /**
-     * R2: asked before the money moves, for a withdrawal that passed every other check. When the allowed number
-     * of withdrawals was already made in the window, this attempt is refused and the card is blocked.
+     * R2: asked before the money moves, for a withdrawal that passed every other check. The limit counts this attempt
+     * too: with a limit of 3, two withdrawals in the window are allowed and the 3rd attempt is refused and the card is
+     * blocked.
      * Returns the message for the customer, or null when the withdrawal can go ahead.
      */
     @Transactional
@@ -137,15 +138,15 @@ public class BlockRuleService {
         LocalDateTime now = LocalDateTime.now();
         List<CardTransaction> recent = withdrawalsSince(card,
                 notBeforeReset(card, now.minusMinutes(r2.getWindowMinutes())));
-        if (recent.size() < r2.getAttemptLimit()) {
+        if (recent.size() + 1 < r2.getAttemptLimit()) {
             return null;
         }
         CardTransaction attempt = transactionRepository.save(CardTransaction.declinedWithdrawal(
                 card.getId(), amount, "ATM withdrawal", terminal, now));
         boolean blocked = block(card, RuleCode.R2, BlockReason.UNUSUAL_WITHDRAWAL_PATTERN,
                 CardStatus.BLOCKED_FRAUD, RequestTeam.FRAUD_MANAGER, attempt.getId(),
-                recent.size(), total(recent), r2.getWindowMinutes(),
-                recent.size() + " ATM withdrawals");
+                recent.size() + 1, total(recent).add(amount), r2.getWindowMinutes(),
+                (recent.size() + 1) + " ATM withdrawals");
         return blocked ? CARD_BLOCKED : CARD_NOT_USABLE;
     }
 

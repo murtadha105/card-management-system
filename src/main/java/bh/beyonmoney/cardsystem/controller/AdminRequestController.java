@@ -22,7 +22,8 @@ public class AdminRequestController {
     }
 
     @GetMapping("/admin/requests")
-    public String list(@RequestParam(defaultValue = "pending") String status, Model model) {
+    public String list(@RequestParam(defaultValue = "pending") String status, Authentication authentication,
+                       Model model) {
         String tab = status.toLowerCase();
         switch (tab) {
             case "approved" -> model.addAttribute("requests",
@@ -35,6 +36,7 @@ public class AdminRequestController {
             }
         }
         model.addAttribute("tab", tab);
+        model.addAttribute("me", authentication.getName());
         model.addAttribute("activePage", "requests");
         return "admin-requests";
     }

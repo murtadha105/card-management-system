@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 /**
  * The two automatic block rules at their edges.
  * R1: the 3rd wrong PIN in the window blocks the card and sends it to the Cards team.
- * R2: when 3 withdrawals were already made in the window, the 4th is refused, the card is blocked and the case goes
+ * R2: when 2 withdrawals were already made in the window, the 3rd is refused, the card is blocked and the case goes
  * to the Fraud manager.
  */
 class BlockRulesR1R2Test {
@@ -187,18 +187,18 @@ class BlockRulesR1R2Test {
     // ------------------------------------------------------------------ R2: too many withdrawals
 
     @Test
-    @DisplayName("R2: with 2 withdrawals already made, the 3rd is allowed")
-    void thirdWithdrawalIsAllowed() {
-        withdrawalsInWindow(2);
+    @DisplayName("R2: with 1 withdrawal already made, the 2nd is allowed")
+    void secondWithdrawalIsAllowed() {
+        withdrawalsInWindow(1);
 
         assertNull(service.blockIfWithdrawingTooOften(card, new BigDecimal("100"), "ATM-1"));
         verify(cards, never()).changeStatus(any(), anyString(), anyString());
     }
 
     @Test
-    @DisplayName("R2: with 3 withdrawals already made, the 4th is refused and the card goes to BLOCKED_FRAUD for the Fraud manager")
-    void fourthWithdrawalBlocks() {
-        withdrawalsInWindow(3);
+    @DisplayName("R2: with 2 withdrawals already made, the 3rd is refused and the card goes to BLOCKED_FRAUD for the Fraud manager")
+    void thirdWithdrawalBlocks() {
+        withdrawalsInWindow(2);
 
         String message = service.blockIfWithdrawingTooOften(card, new BigDecimal("100"), "ATM-1");
 

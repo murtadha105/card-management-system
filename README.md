@@ -266,7 +266,7 @@ Use two different browsers or a private window for the second person, because tw
 ## Key Modules
 
 ### Automatic Blocking
-After every PIN attempt and every ATM withdrawal, `BlockRuleService` checks the rules. **R1:** three wrong PINs within 60 minutes block the card and route the case to the Cards team. **R2:** more than three ATM withdrawals within 5 minutes block the card as suspected fraud and route the case to the Fraud Team Manager. Daily limits (500 BHD at the ATM, 1,500 BHD in total) refuse a withdrawal without blocking the card. The numbers are starting values that the System Admin changes under Rules & limits.
+After every PIN attempt and every ATM withdrawal, `BlockRuleService` checks the rules. **R1:** three wrong PINs within 60 minutes block the card and route the case to the Cards team. **R2:** the third ATM withdrawal attempt within 5 minutes is refused and blocks the card as suspected fraud and route the case to the Fraud Team Manager. Daily limits (500 BHD at the ATM, 1,500 BHD in total) refuse a withdrawal without blocking the card. The numbers are starting values that the System Admin changes under Rules & limits.
 
 ### Requests and Maker-Checker
 An agent creates a request (unblock, close and replace, or refund). It is routed automatically, one open request is allowed per card and type, and the request moves from pending to in review to executed or rejected. A request cannot be decided by the person who created it: the code refuses it, and so does the database (`ck_not_self_approve`). Every step is written to `request_status_history` and to the audit log.

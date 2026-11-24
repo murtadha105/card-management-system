@@ -74,6 +74,8 @@ class ConcurrentClaimTest {
 
     @AfterEach
     void deleteOwnRequest() {
+        // The bell writes notifications that point to the request, so they go first.
+        jdbc.update("delete from notification where request_id = ?", bytes(requestId));
         jdbc.update("delete from request where id = ?", bytes(requestId));
     }
 

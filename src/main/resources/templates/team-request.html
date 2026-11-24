@@ -123,27 +123,27 @@
                                 <p class="msg msg-error" th:if="${r.cardExpired}">
                                     This card expired (<span th:text="${r.cardExpiry}">10/26</span>), so it cannot be unblocked. Replace it to give the customer a working card.
                                 </p>
+                                <!-- Only what the request asks for is offered. An unblock request for an expired card can only continue as a replacement. -->
                                 <label class="decision-option"
-                                       th:if="${!r.cardExpired and (r.cardStatus == 'BLOCKED_PIN' or r.cardStatus == 'BLOCKED_FRAUD' or r.cardStatus == 'FROZEN')}">
-                                    <input type="radio" name="action" value="UNBLOCK" th:checked="${r.type == 'UNBLOCK'}">
+                                       th:if="${r.type == 'UNBLOCK' and !r.cardExpired and (r.cardStatus == 'BLOCKED_PIN' or r.cardStatus == 'BLOCKED_FRAUD' or r.cardStatus == 'FROZEN')}">
+                                    <input type="radio" name="action" value="UNBLOCK" checked>
                                     <span><strong>Unblock</strong> the card. It becomes active again.</span>
                                 </label>
-                                <label class="decision-option" th:if="${r.cardStatus != 'CLOSED' and r.cardStatus != 'REPLACED'}">
-                                    <input type="radio" name="action" value="CLOSE_ONLY">
-                                    <span><strong>Close only.</strong> The card is closed for good, no new card.</span>
-                                </label>
                                 <label class="decision-option" th:if="${r.cardStatus != 'REPLACED'}">
-                                    <input type="radio" name="action" value="CLOSE_REPLACE" th:checked="${r.type == 'CLOSE_REPLACE' or r.cardExpired}">
+                                    <input type="radio" name="action" value="CLOSE_REPLACE" th:checked="${r.type != 'UNBLOCK' or r.cardExpired}">
                                     <span th:if="${r.cardStatus != 'CLOSED'}"><strong>Close and replace.</strong> The card is closed and a new one is issued once.</span>
                                     <span th:if="${r.cardStatus == 'CLOSED'}"><strong>Replace.</strong> The card is already closed. A new one is issued once.</span>
                                 </label>
                                 <label class="decision-category" id="category-box">
                                     Why is the card replaced (decides the fee)
-                                    <select name="category" th:attr="data-original=${r.reasonCategory}">
+                                    <strong class="decision-fixed" style="display:block;margin-top:6px;font-weight:600;color:#0f1b33" th:if="${r.type == 'UNBLOCK'}"
+                                            th:text="${r.cardStatus == 'BLOCKED_FRAUD' ? 'Fraud (free)' : (r.cardStatus == 'BLOCKED_PIN' ? 'Card blocked after wrong PINs (fee applies)' : 'Card frozen (fee applies)')}">Card blocked after wrong PINs (fee applies)</strong>
+                                    <select name="category" th:unless="${r.type == 'UNBLOCK'}" th:attr="data-original=${r.reasonCategory}">
                                         <option value="LOST" th:selected="${r.reasonCategory == 'Lost'}">Lost or stolen (fee applies)</option>
                                         <option value="STOLEN" selected th:if="${r.reasonCategory == 'Stolen'}">Stolen (fee applies)</option>
                                         <option value="DAMAGED" th:selected="${r.reasonCategory == 'Damaged'}">Damaged (fee applies)</option>
-                                        <option value="FRAUD" th:selected="${r.reasonCategory == 'Fraud'}">Fraud (free)</option>
+                                        <option value="FRAUD" th:selected="${r.reasonCategory == 'Fraud'}"
+                                                th:if="${r.cardStatus == 'BLOCKED_FRAUD' or r.reasonCategory == 'Fraud'}">Fraud (free)</option>
                                     </select>
                                 </label>
                                 <label class="decision-category" id="note-box" hidden>
@@ -164,10 +164,11 @@
                                 var radios = document.querySelectorAll('#decision-dialog input[name=action]');
                                 function sync() {
                                     var chosen = document.querySelector('#decision-dialog input[name=action]:checked');
-                                    box.style.display = chosen && chosen.value === 'CLOSE_REPLACE' ? 'block' : 'none';
+                                    var replacing = !!chosen && chosen.value === 'CLOSE_REPLACE';
+                                    if (box) { box.style.display = replacing ? 'block' : 'none'; }
                                     var select = document.querySelector('#decision-dialog select[name=category]');
-                                    var original = (select.getAttribute('data-original') || '').toUpperCase();
-                                    var changed = !!chosen && chosen.value === 'CLOSE_REPLACE' && original !== '' && select.value !== original;
+                                    var original = select ? (select.getAttribute('data-original') || '').toUpperCase() : '';
+                                    var changed = !!select && replacing && original !== '' && select.value !== original;
                                     document.getElementById('note-box').hidden = !changed;
                                     document.getElementById('category-note').required = changed;
                                 }
@@ -181,7 +182,8 @@
                                 document.getElementById('cancel-decision').addEventListener('click', function () { dialog.close(); });
                                 dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
                                 radios.forEach(function (r) { r.addEventListener('change', sync); });
-                                document.querySelector('#decision-dialog select[name=category]').addEventListener('change', sync);
+                                var categorySelect = document.querySelector('#decision-dialog select[name=category]');
+                                if (categorySelect) { categorySelect.addEventListener('change', sync); }
                             })();
                         </script>
                         </th:block>
@@ -273,7 +275,7 @@
                 </div>
 
                 <div class="card-box">
-                    <h2>Recent transactions on this card</h2>
+                    <h2>Recent transactions on this wallet</h2>
                     <p class="card-sub" th:if="${#lists.isEmpty(r.transactions)}">No transactions yet.</p>
                     <div data-tx-scope th:unless="${#lists.isEmpty(r.transactions)}">
                         <div class="table-search tx-filters" data-tx-filters>

@@ -71,7 +71,8 @@
                 <td th:text="${r.requestedAt}">Date</td>
 
                 <td th:if="${tab == 'pending'}">
-                    <form class="admin-decision" th:action="@{/admin/requests/{id}/approve(id=${r.id})}" method="post">
+                    <p class="card-sub" th:if="${#strings.equalsIgnoreCase(r.email, me)}">This is your own request. Another System Admin must decide it.</p>
+                    <form class="admin-decision" th:unless="${#strings.equalsIgnoreCase(r.email, me)}" th:action="@{/admin/requests/{id}/approve(id=${r.id})}" method="post">
                         <input class="admin-note" type="text" name="note" maxlength="255" placeholder="Note (required to reject)" aria-label="Note (required to reject)">
 
                         <th:block th:if="${r.accessStatus == 'DISABLED'}">

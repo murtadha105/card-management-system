@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -369,7 +370,7 @@ public class RequestService {
                 newCardExpiry,
                 feeCharged,
                 heldPaymentText(request),
-                transactionRepository.findTop100ByCardIdOrderByOccurredAtDesc(card.getId()).stream()
+                transactionRepository.findByWalletNewestFirst(wallet.getId()).stream().limit(100)
                         .map(t -> new CustomerView.TxLine(
                                 t.getTxReference(),
                                 t.getTxType().name(),
@@ -566,7 +567,7 @@ public class RequestService {
         if (request.getRequestType() == RequestType.REFUND) {
             return executeRefund(request, staff);
         }
-        return switch (decisionFor(request, action)) {
+        return switch (decisionFor(request, card, action)) {
             case UNBLOCK -> executeUnblock(request, card, staff);
             case CLOSE_ONLY -> executeCloseOnly(request, card, staff);
             case CLOSE_REPLACE -> executeReplace(request, card, staff, parseCategory(category), categoryNote);
@@ -594,7 +595,7 @@ public class RequestService {
                 + " BHD was returned to the customer's wallet.";
     }
 
-    private RequestDecision decisionFor(CardRequest request, String action) {
+    private RequestDecision decisionFor(CardRequest request, Card card, String action) {
         if (request.getRequestType() == RequestType.REFUND) {
             throw new IllegalArgumentException("This request type is handled with held payments");
         }
@@ -602,15 +603,29 @@ public class RequestService {
         if (request.getStatus() == RequestStatus.WAITING_FOR_BALANCE) {
             return RequestDecision.CLOSE_REPLACE;
         }
+        // A close-and-replace request is only closed and replaced. An unblock request can be unblocked, or the employee
+        // can replace the card instead (the card expired, or it should not be used any more). Close only does not exist.
+        Set<RequestDecision> allowed;
+        if (request.getRequestType() == RequestType.UNBLOCK) {
+            allowed = EnumSet.of(RequestDecision.UNBLOCK, RequestDecision.CLOSE_REPLACE);
+        } else {
+            allowed = EnumSet.of(RequestDecision.CLOSE_REPLACE);
+        }
         if (action == null || action.isBlank()) {
             return request.getRequestType() == RequestType.UNBLOCK
                     ? RequestDecision.UNBLOCK : RequestDecision.CLOSE_REPLACE;
         }
+        RequestDecision chosen;
         try {
-            return RequestDecision.valueOf(action);
+            chosen = RequestDecision.valueOf(action);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Choose a decision");
         }
+        if (!allowed.contains(chosen)) {
+            throw new IllegalArgumentException("This choice does not match the request: the agent asked for "
+                    + request.getRequestType().name().toLowerCase().replace('_', ' '));
+        }
+        return chosen;
     }
 
     private ReplaceReason parseCategory(String category) {
@@ -683,9 +698,15 @@ public class RequestService {
         if (from == RequestStatus.WAITING_FOR_BALANCE) {
             chosen = null;
         }
+        // An unblock request has no reason to choose: replacing the card instead is the employee's decision, and the
+        // fee follows the card. A fraud-blocked card is replaced free, any other card pays the normal fee.
+        boolean fromUnblock = request.getRequestType() == RequestType.UNBLOCK;
+        if (fromUnblock) {
+            chosen = null;
+        }
         // The reason of the replacement decides the fee. The employee may choose it, otherwise the agent's is used.
         ReplaceReason reason = chosen != null ? chosen : request.getReasonCategory();
-        if (reason == null) {
+        if (reason == null && !fromUnblock) {
             throw new IllegalArgumentException("Choose why the card is replaced");
         }
         // Changing the reason the agent gave can change the fee, so it needs a written note and it is recorded.
@@ -711,7 +732,9 @@ public class RequestService {
         }
 
         Wallet wallet = walletRepository.findById(card.getWalletId()).orElseThrow();
-        BigDecimal fee = feeFor(reason);
+        BigDecimal fee = fromUnblock
+                ? feeFor(card.getStatus() == CardStatus.BLOCKED_FRAUD ? ReplaceReason.FRAUD : null)
+                : feeFor(reason);
         if (reasonChanged) {
             String change = "Reason changed from " + original.getLabel() + " to " + reason.getLabel()
                     + " (fee " + feeFor(original).toPlainString() + " to " + fee.toPlainString() + " BHD)";
