@@ -29,6 +29,7 @@ class RequestDecisionChoicesTest {
 
     private CardRepository cards;
     private RequestService service;
+    private CardRequest request;
     private WalletRepository wallets;
 
     private void build(RequestType type, CardStatus cardStatus, LocalDate expiry) {
@@ -72,7 +73,7 @@ class RequestDecisionChoicesTest {
         when(wallets.findById(uid(11))).thenReturn(Optional.of(wallet));
         when(wallets.charge(any(), any())).thenReturn(1);
 
-        CardRequest request = mock(CardRequest.class);
+        request = mock(CardRequest.class);
         when(request.getId()).thenReturn(uid(7));
         when(request.getRequestNo()).thenReturn("REQ-1");
         when(request.getOwnerTeam()).thenReturn(RequestTeam.CARDS_TEAM);
@@ -169,6 +170,18 @@ class RequestDecisionChoicesTest {
 
         verify(wallets, never()).charge(any(), any());
         verify(cards).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("A replace request with no reason cannot become a free fraud replacement without a note")
+    void fraudReasonWithoutNoteIsRefusedWhenThereWasNoReason() {
+        build(RequestType.CLOSE_REPLACE, CardStatus.BLOCKED_PIN, LocalDate.now().plusYears(1));
+        when(request.getReasonCategory()).thenReturn(null);
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "FRAUD", null));
+        assertTrue(e.getMessage().contains("note"), e.getMessage());
+        verify(cards, never()).saveAndFlush(any());
     }
 
     @Test

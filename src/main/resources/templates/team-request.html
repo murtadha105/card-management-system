@@ -137,7 +137,7 @@
                                 <label class="decision-category" id="category-box">
                                     Why is the card replaced (decides the fee)
                                     <strong class="decision-fixed" style="display:block;margin-top:6px;font-weight:600;color:#0f1b33" th:if="${r.type == 'UNBLOCK'}"
-                                            th:text="${r.cardStatus == 'BLOCKED_FRAUD' ? 'Fraud (free)' : (r.cardStatus == 'BLOCKED_PIN' ? 'Card blocked after wrong PINs (fee applies)' : 'Card frozen (fee applies)')}">Card blocked after wrong PINs (fee applies)</strong>
+                                            th:text="${r.cardStatus == 'BLOCKED_FRAUD' ? 'Fraud (free)' : (r.cardStatus == 'BLOCKED_PIN' ? 'Card blocked after wrong PINs (fee applies)' : (r.cardStatus == 'FROZEN' ? 'Card frozen (fee applies)' : 'Replacement fee applies'))}">Card blocked after wrong PINs (fee applies)</strong>
                                     <select name="category" th:unless="${r.type == 'UNBLOCK'}" th:attr="data-original=${r.reasonCategory}">
                                         <option value="LOST" th:selected="${r.reasonCategory == 'Lost'}">Lost or stolen (fee applies)</option>
                                         <option value="STOLEN" selected th:if="${r.reasonCategory == 'Stolen'}">Stolen (fee applies)</option>

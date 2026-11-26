@@ -10,6 +10,7 @@ public record AgentRequestDetail(
         String status,
         String team,
         String customerName,
+        String customerRef,
         String cardMasked,
         String cardStatus,
         String reason,

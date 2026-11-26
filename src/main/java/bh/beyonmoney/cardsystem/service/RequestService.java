@@ -352,10 +352,9 @@ public class RequestService {
                 customer.getFullName(),
                 customer.getCustomerRef(),
                 // The Fraud manager investigates and may need to contact the customer, so he sees the CPR and the
-                // mobile in full. The Cards team decides without them, so they stay masked. Every view is audited.
+                // mobile in full. The mobile is shown in full to the teams that handle requests; the CPR stays masked for the Cards team. Every view is audited.
                 team == RequestTeam.FRAUD_MANAGER ? customer.getCpr() : "•••••" + customer.getCpr().substring(5),
-                team == RequestTeam.FRAUD_MANAGER ? "+973 " + customer.getMobile()
-                        : "+973 •••• " + customer.getMobile().substring(Math.max(0, customer.getMobile().length() - 4)),
+                "+973 " + customer.getMobile(),
                 CardNumberMask.forTeam(team, card.getFirst6(), card.getLast4()),
                 card.getCardType() == CardType.PHYSICAL ? "Physical" : "Virtual",
                 card.getStatus().name(),
@@ -455,6 +454,7 @@ public class RequestService {
                 request.getStatus().name(),
                 team,
                 customer.getFullName(),
+                customer.getCustomerRef(),
                 "•••• " + card.getLast4(),
                 card.getStatus().name(),
                 request.getReason(),
@@ -711,10 +711,11 @@ public class RequestService {
         }
         // Changing the reason the agent gave can change the fee, so it needs a written note and it is recorded.
         ReplaceReason original = request.getReasonCategory();
-        boolean reasonChanged = chosen != null && original != null && chosen != original;
+        // A request that has no reason yet cannot be turned into a free (fraud) replacement without a note either.
+        boolean reasonChanged = chosen != null && chosen != original && (original != null || chosen.isFeeFree());
         String note = categoryNote == null ? "" : categoryNote.replace("\r\n", "\n").trim();
         if (reasonChanged && (note.length() < 5 || note.length() > 500)) {
-            throw new IllegalArgumentException("You changed the reason from " + original.getLabel() + " to "
+            throw new IllegalArgumentException("You changed the reason from " + (original == null ? "none" : original.getLabel()) + " to "
                     + chosen.getLabel() + ". Write a short note (5 to 500 characters) saying why, for example: the"
                     + " customer confirmed it by phone");
         }
@@ -736,7 +737,7 @@ public class RequestService {
                 ? feeFor(card.getStatus() == CardStatus.BLOCKED_FRAUD ? ReplaceReason.FRAUD : null)
                 : feeFor(reason);
         if (reasonChanged) {
-            String change = "Reason changed from " + original.getLabel() + " to " + reason.getLabel()
+            String change = "Reason changed from " + (original == null ? "none" : original.getLabel()) + " to " + reason.getLabel()
                     + " (fee " + feeFor(original).toPlainString() + " to " + fee.toPlainString() + " BHD)";
             history.record(request.getId(), from, from, staff.getId(), change + ". Note: " + note);
             auditService.logAs(staff, AuditAction.REQUEST_REASON_CHANGED,
