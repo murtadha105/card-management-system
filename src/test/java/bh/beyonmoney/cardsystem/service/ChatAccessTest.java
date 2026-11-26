@@ -146,9 +146,12 @@ class ChatAccessTest {
         // 20 wrong lookups from one address, then even the right key waits
         for (int i = 0; i < 20; i++) ctl.chat("CH-" + i, request("9.9.9.9"), mock(RedirectAttributes.class), new ExtendedModelMap());
         ra = mock(RedirectAttributes.class);
-        page = ctl.chat("CH-1", request("9.9.9.9", new Cookie("chat_key_CH-1", k1)), ra, new ExtendedModelMap());
-        check("after 20 wrong tries the address has to wait", "redirect:/chat/start".equals(page));
+        page = ctl.chat("CH-1", request("9.9.9.9", new Cookie("chat_key_CH-1", k2)), ra, new ExtendedModelMap());
+        check("after 20 wrong tries a wrong key from the address has to wait", "redirect:/chat/start".equals(page));
         verify(ra).addFlashAttribute("error", ChatController.TOO_MANY_TRIES);
+        ra = mock(RedirectAttributes.class);
+        page = ctl.chat("CH-1", request("9.9.9.9", new Cookie("chat_key_CH-1", k1)), ra, new ExtendedModelMap());
+        check("the owner with the right key still opens the chat from a waiting address", "chat".equals(page));
         ra = mock(RedirectAttributes.class);
         page = ctl.chat("CH-1", request("1.1.1.1", new Cookie("chat_key_CH-1", k1)), ra, new ExtendedModelMap());
         check("a different address is not affected", "chat".equals(page));
@@ -216,10 +219,14 @@ class ChatAccessTest {
         check("socket for an unknown chat is closed", true);
 
         for (int i = 0; i < 20; i++) handler.afterConnectionEstablished(socket("/chat/ws/CH-1", null, "3.3.3.3"));
-        WebSocketSession blocked = socket("/chat/ws/CH-1", "chat_key_CH-1=" + k1, "3.3.3.3");
+        WebSocketSession blocked = socket("/chat/ws/CH-1", "chat_key_CH-1=" + k2, "3.3.3.3");
         handler.afterConnectionEstablished(blocked);
         verify(blocked).close(CloseStatus.POLICY_VIOLATION);
-        check("after 20 wrong socket tries even the right key waits", true);
+        check("after 20 wrong socket tries a wrong key from the address is closed", true);
+        WebSocketSession owner = socket("/chat/ws/CH-1", "chat_key_CH-1=" + k1, "3.3.3.3");
+        handler.afterConnectionEstablished(owner);
+        verify(owner, never()).close(any(CloseStatus.class));
+        check("the owner with the right key still joins from a waiting address", true);
 
         org.junit.jupiter.api.Assertions.assertAll(RESULTS);
     }

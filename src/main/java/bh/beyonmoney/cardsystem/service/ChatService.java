@@ -121,7 +121,7 @@ public class ChatService {
                         chat.getChatNumber(),
                         chat.getTypedName(),
                         maskCpr(chat.getTypedCpr()),
-                        maskPhone(chat.getTypedPhone()),
+                        "+973 " + chat.getTypedPhone(),   // staff need it to call back; the CPR stays masked
                         chat.isRecordFound(),
                         chat.getTopic(),
                         Duration.between(chat.getStartedAt(), now).toMinutes()))
@@ -187,7 +187,9 @@ public class ChatService {
                         chat.getChatNumber(),
                         chat.getTypedName(),
                         maskCpr(chat.getTypedCpr()),
-                        maskPhone(chat.getTypedPhone()),
+                        // The agent who accepted the chat handles it and may need to call the customer, so the number
+                        // is shown in full here; in the waiting queue it stays masked.
+                        "+973 " + chat.getTypedPhone(),
                         chat.getTopic(),
                         chat.isRecordFound(),
                         chat.getStatus().name(),
@@ -261,7 +263,4 @@ public class ChatService {
         return "•••••" + cpr.substring(5);
     }
 
-    private static String maskPhone(String phone) {
-        return "+973 •••• " + phone.substring(4);
-    }
 }

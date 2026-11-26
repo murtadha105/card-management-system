@@ -47,6 +47,7 @@
 
 
             <p class="msg msg-ok" th:if="${param.logout}">You have been logged out.</p>
+            <p class="msg msg-error" th:if="${param.expired}">This page was open for too long. Please try again.</p>
             <p class="msg msg-ok" th:if="${success}" th:text="${success}">Done</p>
 
             

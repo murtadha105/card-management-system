@@ -77,7 +77,7 @@ public class AgentActivityService {
     public record Overview(List<AgentRow> agents, UUID selectedId, String selectedName, List<ChatRow> chats, String rangeLabel) { }
 
     /** A finished chat opened for reading. */
-    public record Transcript(String chatNumber, String customer, String agent, String topic, String requestNos,
+    public record Transcript(String chatNumber, String customer, String phone, String maskedCpr, String agent, String topic, String requestNos,
                              String rating, String comment, String startedAt, String endedAt, List<MessageView> messages) { }
 
     // ------------------------------------------------------------------ the list page
@@ -150,6 +150,9 @@ public class AgentActivityService {
         return Optional.of(new Transcript(
                 chat.getChatNumber(),
                 chat.getTypedName(),
+                // What the customer typed to open the chat (it may differ from the registered number); the CPR stays masked.
+                "+973 " + chat.getTypedPhone(),
+                "•••••" + chat.getTypedCpr().substring(5),
                 agent,
                 ratingsService.serviceByChat(ids).get(chat.getId()),
                 requestNumbers(requestsByChat(ids).get(chat.getId())),

@@ -28,6 +28,7 @@ A full-stack web application for Beyon Money card support, built with Java and S
 - Sign-in for five staff roles (Support Agent, Cards Team, Fraud Team Manager, Operations Manager, System Admin) with role-based pages, CSRF protection and a 30-minute session timeout
 - Account lock after 3 wrong passwords within 60 minutes (both numbers are settings), unlocked through an access request that another System Admin decides
 - Live customer chat over WebSocket, started with a name, a CPR number and a mobile number; each chat is tied to one browser by a secret key
+- Limits on the public pages: at most 5 chats started from one browser (a random device cookie) and 50 from one network address in 15 minutes, and at most 20 wrong chat keys from one address in 15 minutes
 - Identity check by the agent: the date of birth and the registered mobile number must match, plus at least one of three other checks
 - Read-only customer file with masked card numbers, shown only after the customer is verified
 - Automatic blocking: three wrong PINs (rule R1) and quick repeated ATM withdrawals (rule R2), with daily ATM and total limits
@@ -40,8 +41,9 @@ A full-stack web application for Beyon Money card support, built with Java and S
 - Notification bell for staff, and email for invitations and password reset links
 - Operations dashboard, agent activity, customer ratings (thumbs up or down), a follow-up mark "Mark as contacted" and an Excel export
 - Rules & limits page where the System Admin changes the rules and settings
+- Menu pages, tabs, filters and search forms of the staff area load in the background (`soft-nav.js`), so the menu and the bell stay in place and the Back button and a copied link still work
 - ATM and shop simulators for demonstrations
-- Database built by Flyway migrations (V1 to V38) and 168 automated tests
+- Database built by Flyway migrations (V1 to V38) and 178 automated tests
 
 ## Tech Stack
 
@@ -106,7 +108,7 @@ card-management-system/
 │   ├── db/migration/                # The database, step by step (V1 to V38)
 │   └── application.properties       # Settings (passwords come from environment variables)
 │
-├── src/test/java/                   # 43 test classes, 168 tests
+├── src/test/java/                   # 44 test classes, 178 tests
 ├── config/application.properties    # Local settings of one computer (not in git)
 ├── docs/make_chat_flow.py           # Draws the customer chat flowchart as an SVG
 ├── pom.xml, mvnw, mvnw.cmd, .mvn/   # Build files and the Maven wrapper
@@ -136,7 +138,7 @@ Database name: `card_mgmt`. Created by Flyway from an empty database (37 migrati
 | `chat_session` | Customer chats: number, key fingerprint, typed details, status |
 | `chat_message` | Chat messages |
 | `chat_document` | Metadata of the encrypted customer photos |
-| `verification_check` | The agent's answers in the identity check, per chat |
+| `verification_check` | Reserved for the agent's answers in the identity check; not used yet (the checks are written to `audit_log`) |
 | `chat_rating` | Thumbs up or down, a comment, and permission to be contacted |
 | `notification` | Bell lines for staff |
 | `audit_log` | The append-only audit log |
@@ -218,7 +220,7 @@ On Linux or macOS, use `./mvnw` and `export DB_USER=...`. In IntelliJ, open the 
 | Command | What it does |
 |---|---|
 | `.\mvnw.cmd spring-boot:run` | Starts the application on port 8082 |
-| `.\mvnw.cmd test` | Runs all 168 tests (needs the database variables) |
+| `.\mvnw.cmd test` | Runs all 178 tests (needs the database variables) |
 | `.\mvnw.cmd -q -Dtest=ClassName test` | Runs one test class |
 
 ## User Roles
@@ -278,7 +280,7 @@ The agent can freeze a card at once. The Cards team then closes the old card and
 A shop payment takes the money from the wallet and keeps it on hold. After 60 minutes (a setting) a scheduled job returns the money, or sends the payment to review when the processor did not return it, so that the Cards team can refund it once.
 
 ### Chat and Identity Check
-The customer chat uses WebSocket. A chat is tied to the browser that started it by a secret key (only its SHA-256 fingerprint is stored). A waiting chat that nobody accepts ends after 60 minutes. The agent must verify the customer before the customer file opens.
+The customer chat uses WebSocket. A chat is tied to the browser that started it by a secret key (only its SHA-256 fingerprint is stored). A waiting chat that nobody accepts ends after 60 minutes. The agent must verify the customer before the customer file opens. The key is checked first: the owner of a chat is never locked out by wrong tries from the same address, and only a wrong key has to wait 15 minutes.
 
 ### Photos
 Customers can send photos (JPG or PNG, up to 2 MB) in a chat. Each file is encrypted with AES-256-GCM and written with a random name to a private folder outside the project. A job deletes photos older than 30 days.
@@ -310,12 +312,13 @@ $env:MAIL_PASSWORD = "any_value"
 .\mvnw.cmd test
 ```
 
-A good result ends with `BUILD SUCCESS` and `Tests run: 168, Failures: 0, Errors: 0, Skipped: 0` (43 test classes). Without `DB_USER`, `contextLoads` fails and the two concurrency tests are skipped.
+A good result ends with `BUILD SUCCESS` and `Tests run: 178, Failures: 0, Errors: 0, Skipped: 0` (44 test classes). Without `DB_USER`, `contextLoads` fails and the two concurrency tests are skipped.
 
 `ConcurrentClaimTest` and `ConcurrentRefundTest` run on the development database. Each creates its own rows, uses two threads that start at the same moment for 20 rounds, and deletes its rows at the end. Run them only on a development database.
 
 ## Notes and Limits
 
+- The counters of the public-page limits are kept in memory, so a restart clears them.
 - The system runs on one computer over plain HTTP. HTTPS and a real server are future work.
 - The staff accounts and the sample customers are demonstration data. Change the seeded passwords and turn off `DEMO_QUICK_LOGIN` and `SIMULATOR_ENABLED` before any real use.
 - The audit log is append-only for the application and by database triggers. A database administrator could still change the triggers.

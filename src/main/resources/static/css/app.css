@@ -3618,3 +3618,9 @@ button.is-pending::after {
 @media (prefers-reduced-motion: reduce) { .row-new { animation: none; } }
 
 .row-gone { opacity: 0.6; }
+
+/* Moving between menu pages and filters in the background (soft-nav.js): the content is only dimmed a little, so
+   nothing moves or flashes. */
+main#main { transition: opacity 0.15s ease; }
+main#main.soft-loading { opacity: 0.55; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { main#main { transition: none; } }

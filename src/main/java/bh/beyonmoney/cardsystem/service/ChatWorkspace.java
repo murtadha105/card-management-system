@@ -4,7 +4,7 @@ public record ChatWorkspace(
         String chatNumber,
         String typedName,
         String maskedCpr,
-        String maskedPhone,
+        String phone,
         String topic,
         boolean recordFound,
         String status,

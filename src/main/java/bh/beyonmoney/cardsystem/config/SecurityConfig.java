@@ -10,6 +10,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import bh.beyonmoney.cardsystem.staff.AccountStatus;
 import bh.beyonmoney.cardsystem.service.AuditService;
@@ -55,6 +57,18 @@ public class SecurityConfig {
                  response.sendRedirect(target);
              })
              .permitAll());
+
+     // A sign-in page that was opened before a restart, or left open until the session ended, sends a token that is no
+     // longer valid. That is not a missing permission, so the person goes back to a fresh sign-in page instead of the
+     // "No access" page. Every other refusal keeps the normal 403 page.
+     http.exceptionHandling(handling -> handling.accessDeniedHandler((request, response, denied) -> {
+         String path = request.getRequestURI();
+         if (denied instanceof CsrfException && (path.endsWith("/login") || path.endsWith("/demo/login"))) {
+             response.sendRedirect(request.getContextPath() + "/login?expired");
+             return;
+         }
+         new AccessDeniedHandlerImpl().handle(request, response, denied);
+     }));
 
      // A signed-in person whose account was disabled or locked is signed out on the next request.
      http.addFilterAfter(new ActiveAccountFilter(staffRepository), UsernamePasswordAuthenticationFilter.class);

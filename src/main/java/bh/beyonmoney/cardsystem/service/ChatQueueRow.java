@@ -4,7 +4,7 @@ public record ChatQueueRow(
         String chatNumber,
         String typedName,
         String maskedCpr,
-        String maskedPhone,
+        String phone,
         boolean recordFound,
         String topic,
         long waitingMinutes) {

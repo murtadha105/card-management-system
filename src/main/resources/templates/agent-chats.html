@@ -73,7 +73,7 @@
                         <strong th:text="${c.typedName}">Customer name</strong>
                         <span class="chat-row-meta">
                             CPR <span th:text="${c.maskedCpr}">•••••0000</span>
-                            · <span th:text="${c.maskedPhone}">+973 •••• 0000</span>
+                            · <span th:text="${c.phone}">+973 00000000</span>
                             <span th:if="${c.topic}"> · <span th:text="${c.topic}">Topic</span></span>
                         </span>
                         <span class="chat-row-state"
@@ -200,7 +200,7 @@
                 var row = el('div', late ? 'chat-row chat-row-late' : 'chat-row');
                 var info = el('div', 'chat-row-info');
                 info.appendChild(el('strong', null, c.typedName));
-                var meta = 'CPR ' + c.maskedCpr + ' · ' + c.maskedPhone + (c.topic ? ' · ' + c.topic : '');
+                var meta = 'CPR ' + c.maskedCpr + ' · ' + c.phone + (c.topic ? ' · ' + c.topic : '');
                 info.appendChild(el('span', 'chat-row-meta', meta));
                 info.appendChild(el('span',
                     'chat-row-state ' + (c.recordFound ? 'record-ok' : 'record-none'),

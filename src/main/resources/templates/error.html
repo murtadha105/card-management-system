@@ -22,7 +22,15 @@
             <p class="msg msg-error" th:if="${status == 404}">This page does not exist or has moved.</p>
             <p class="msg msg-error" th:if="${status != 403 and status != 404}">The system could not finish this request. Please try again. If it keeps happening, tell the System Admin.</p>
 
-            <a th:href="@{/}">Back to the start</a>
+            <!-- A signed-in person on a page of another role: say who is signed in and offer the two ways out. -->
+            <th:block th:if="${status == 403 and #authorization.expression('isAuthenticated()')}">
+                <p>You are signed in as <strong th:text="${#authentication.name}">name</strong>. This page belongs to another role.</p>
+                <p><a th:href="@{/home}">Go to my page</a></p>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="btn-outline">Sign out and use another account</button>
+                </form>
+            </th:block>
+            <a th:href="@{/}" th:unless="${status == 403 and #authorization.expression('isAuthenticated()')}">Back to the start</a>
         </div>
     </div>
 

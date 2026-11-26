@@ -107,11 +107,12 @@ public class ChatDocumentController {
     public ResponseEntity<byte[]> customerOpen(@PathVariable String chatNumber, @PathVariable UUID id,
                                                HttpServletRequest request) {
         String lookupKey = "lookup:" + request.getRemoteAddr();
-        if (limiter.isBlocked(lookupKey, ChatController.LOOKUP_LIMIT)) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
-        }
         ChatSession chat = chatService.find(chatNumber).orElse(null);
+        // The key is checked first, so the owner of the chat is never locked out by wrong tries from the same address.
         if (chat == null || !chatAccess.allows(chat, chatAccess.keyFrom(request.getCookies(), chatNumber))) {
+            if (limiter.isBlocked(lookupKey, ChatController.LOOKUP_LIMIT)) {
+                return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+            }
             limiter.recordFailure(lookupKey);
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }

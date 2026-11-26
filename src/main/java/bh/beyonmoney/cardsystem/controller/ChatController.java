@@ -162,17 +162,19 @@ public class ChatController {
      */
     private ChatSession ownChat(String chatNumber, HttpServletRequest request, RedirectAttributes redirect) {
         String lookupKey = "lookup:" + request.getRemoteAddr();
+        ChatSession chat = chatService.find(chatNumber).orElse(null);
+        // The owner of a chat holds its key, so the key is checked first: an address that has already made many wrong
+        // tries must not lock out a customer whose own chat has just started. The wait only applies to wrong tries.
+        if (chat != null && chatAccess.allows(chat, chatAccess.keyFrom(request.getCookies(), chatNumber))) {
+            return chat;
+        }
         if (limiter.isBlocked(lookupKey, LOOKUP_LIMIT)) {
             redirect.addFlashAttribute("error", TOO_MANY_TRIES);
             return null;
         }
-        ChatSession chat = chatService.find(chatNumber).orElse(null);
-        if (chat == null || !chatAccess.allows(chat, chatAccess.keyFrom(request.getCookies(), chatNumber))) {
-            limiter.recordFailure(lookupKey);
-            redirect.addFlashAttribute("error", NOT_YOURS);
-            return null;
-        }
-        return chat;
+        limiter.recordFailure(lookupKey);
+        redirect.addFlashAttribute("error", NOT_YOURS);
+        return null;
     }
 
     /** The id of this browser: read from its cookie, or made (random, no personal data) and sent for next time. */

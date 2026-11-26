@@ -253,7 +253,7 @@
                     <h2>Customer</h2>
                     <p class="card-sub" th:text="${basePath == '/fraud'}
                             ? 'Identity and contact details are shown in full for the investigation. Every view is recorded in the audit log.'
-                            : 'Only what is needed to decide. Identity and contact details stay with the support agent and the Fraud team.'">
+                            : 'Only what is needed to decide. The CPR stays with the Fraud team; the mobile number is shown in case the team needs to contact the customer.'">
                         Only what is needed to decide.</p>
                     <div class="detail-row"><span>Name</span><span th:text="${r.customerName}">Customer</span></div>
                     <div class="detail-row"><span>Customer reference</span><span class="mono" th:text="${r.customerRef}">730184926051</span></div>

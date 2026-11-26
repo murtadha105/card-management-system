@@ -35,10 +35,10 @@
                     <p>
                         Typed by the customer: <span th:text="${chat.typedName}">Name</span>
                         · CPR <span th:text="${chat.maskedCpr}">•••••0000</span>
-                        · <span th:text="${chat.maskedPhone}">+973 •••• 0000</span>
+                        · <span th:text="${chat.phone}">+973 00000000</span>
                     </p>
                     <small th:if="${chat.recordFound}">
-                        A customer record matches the CPR. Details stay hidden until the customer is verified.
+                        A customer record matches the CPR. The record details stay hidden until the customer is verified.
                     </small>
                     <small th:unless="${chat.recordFound}">
                         No customer record matches these details. Help with general questions only.

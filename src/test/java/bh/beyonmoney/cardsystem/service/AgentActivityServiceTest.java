@@ -20,7 +20,7 @@ class AgentActivityServiceTest {
         ChatSession c = mock(ChatSession.class);
         when(c.getId()).thenReturn(id); when(c.getChatNumber()).thenReturn(number); when(c.getAgentId()).thenReturn(agentId);
         when(c.getStatus()).thenReturn(status); when(c.getAcceptedAt()).thenReturn(accepted); when(c.getEndedAt()).thenReturn(ended);
-        when(c.getTypedName()).thenReturn(name); when(c.getStartedAt()).thenReturn(LocalDateTime.of(2026, 10, 9, 10, 0));
+        when(c.getTypedName()).thenReturn(name); when(c.getTypedPhone()).thenReturn("33100002"); when(c.getTypedCpr()).thenReturn("990000002"); when(c.getStartedAt()).thenReturn(LocalDateTime.of(2026, 10, 9, 10, 0));
         when(c.getCustomerId()).thenReturn(uid(77));
         return c;
     }
@@ -104,6 +104,8 @@ class AgentActivityServiceTest {
                 new MessageView("AGENT", "Hussain Ali", "Call 33112233, CPR 900101010 is fine", "10:02")));
         Optional<AgentActivityService.Transcript> opened = service.open("CH-11");
         check("a finished chat opens", opened.isPresent() && opened.get().agent().equals("Hussain Ali") && opened.get().topic().equals("Unblock card"));
+        check("the mobile typed to open the chat is shown in full and the typed CPR is masked",
+                opened.get().phone().equals("+973 33100002") && opened.get().maskedCpr().equals("•••••0002"));
         check("a card number inside a message is masked to its last 4 digits",
                 opened.get().messages().get(0).text().equals("my card is •••• 1111 please help"));
         check("shorter numbers (phone, CPR) are not touched", opened.get().messages().get(1).text().equals("Call 33112233, CPR 900101010 is fine"));

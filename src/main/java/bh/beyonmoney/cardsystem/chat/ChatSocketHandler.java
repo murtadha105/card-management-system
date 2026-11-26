@@ -56,19 +56,18 @@ public class ChatSocketHandler extends TextWebSocketHandler {
     private boolean customerMayJoin(WebSocketSession session, String chatNumber) {
         String lookupKey = "lookup:" + (session.getRemoteAddress() == null
                 ? "unknown" : session.getRemoteAddress().getAddress().getHostAddress());
-        if (limiter.isBlocked(lookupKey, ChatController.LOOKUP_LIMIT)) {
-            return false;
-        }
         String key = chatAccess.keyFromHeader(session.getHandshakeHeaders().getOrEmpty(HttpHeaders.COOKIE), chatNumber);
         boolean allowed = chatService.find(chatNumber)
                 .map(chat -> chatAccess.allows(chat, key))
                 .orElse(false);
-        if (!allowed) {
-            limiter.recordFailure(lookupKey);
-
-//in attempt limiter file we assign the time for blocked
+        if (allowed) {
+            return true;   // the key is checked first, so the owner of the chat is never locked out by wrong tries
         }
-        return allowed;
+        if (limiter.isBlocked(lookupKey, ChatController.LOOKUP_LIMIT)) {
+            return false;
+        }
+        limiter.recordFailure(lookupKey);
+        return false;
     }
 
     @Override
