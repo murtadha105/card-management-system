@@ -40,9 +40,9 @@ class RatingsCallerTest {
         RatingsService.CommentRow agreed = rows.stream().filter(RatingsService.CommentRow::contactOk).findFirst().orElseThrow();
         RatingsService.CommentRow caller = rows.stream().filter(RatingsService.CommentRow::caller).findFirst().orElseThrow();
 
-        check("a known customer who did not agree is still named, with the phone", known.customerName().equals("Known Customer") && known.customerPhone().equals("33111111") && !known.contactOk() && !known.caller());
+        check("a known customer who did not agree is named, but the phone is not shown", known.customerName().equals("Known Customer") && known.customerPhone().isEmpty() && !known.contactOk() && !known.caller());
         check("a customer who agreed is named, with the phone, and appears in the contact list", agreed.customerName().equals("Agreed Customer") && agreed.customerPhone().equals("33222222") && !agreed.caller());
-        check("a caller who is not a customer is always named, even with a thumbs up", caller.customerName().equals("Outside Caller") && caller.customerPhone().equals("33333333") && caller.solved());
+        check("a caller who is not a customer is named, and the phone is shown only if the caller agreed", caller.customerName().equals("Outside Caller") && caller.solved() && (caller.contactOk() ? caller.customerPhone().equals("33333333") : caller.customerPhone().isEmpty()));
         check("the chat start time is shown when known and empty when not", !known.chatStarted().isEmpty() && agreed.chatStarted().isEmpty());
         check("the list has all three answers", rows.size() == 3);
         org.junit.jupiter.api.Assertions.assertAll(RESULTS);

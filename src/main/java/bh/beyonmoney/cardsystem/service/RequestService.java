@@ -525,7 +525,10 @@ public class RequestService {
         int updated = requestRepository.claim(request.getId(), staff.getId(), team,
                 RequestStatus.PENDING, RequestStatus.IN_REVIEW);
         if (updated == 0) {
-            return false;
+            // The same employee who pressed Open twice (a double click or a second tab) already has the request:
+            // the page simply opens, with no second history line and no second audit record.
+            return requestRepository.existsByIdAndStatusAndDecidedBy(
+                    request.getId(), RequestStatus.IN_REVIEW, staff.getId());
         }
         history.record(request.getId(), RequestStatus.PENDING, RequestStatus.IN_REVIEW, staff.getId(),
                 "Opened for review");

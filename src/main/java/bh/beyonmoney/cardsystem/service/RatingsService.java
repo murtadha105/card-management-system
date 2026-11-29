@@ -220,7 +220,8 @@ public class RatingsService {
                         r.chatNumber(), r.comment() == null || r.comment().isBlank() ? ""
                         : AgentActivityService.maskCardNumbers(r.comment().trim()),
                         r.customerName() != null ? r.customerName() : "",
-                        r.customerPhone() != null ? r.customerPhone() : "",
+                        // The phone is shown only for a customer who agreed to be contacted.
+                        r.contactOk() && r.customerPhone() != null ? r.customerPhone() : "",
                         r.ratedAt().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss")),
                         !r.knownCustomer(), r.chatStarted() == null ? "" : r.chatStarted().format(COMMENT_TIME)))
                 .toList();

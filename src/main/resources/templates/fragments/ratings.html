@@ -41,7 +41,7 @@
 <!-- Customer feedback as a table: sort by a column, search, filter, and call the customers who asked for it -->
 <div th:fragment="comments(list, page)" class="card-box rt-comments">
     <h2>Customer feedback</h2>
-    <p class="card-sub">One row per answer, newest first. Click a column title to sort. The name and phone of each customer are shown; only customers who agreed to be contacted appear in the To contact list.</p>
+    <p class="card-sub">One row per answer, newest first. Click a column title to sort. The name of each customer is shown; the phone is shown only for a customer who agreed to be contacted, and only those customers appear in the To contact list.</p>
     <div class="rt-toolbar">
         <nav class="rt-tabs" aria-label="Show">
             <a th:href="@{/operations/ratings/{p}(p=${page}, from=${fromDate}, to=${toDate})}" th:classappend="${rating == ''} ? 'rt-tab-on'">All</a>

@@ -90,4 +90,7 @@ public interface CardRequestRepository extends Repository<CardRequest, UUID> {
                       @Param("now") LocalDateTime now);
 
     Optional<CardRequest> findById(UUID id);
+
+    /** True when the request is in review and was opened by this employee (read from the database, not from memory). */
+    boolean existsByIdAndStatusAndDecidedBy(UUID id, RequestStatus status, UUID decidedBy);
 }
