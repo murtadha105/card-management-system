@@ -58,9 +58,11 @@ public class ActiveAccountFilter extends OncePerRequestFilter {
             // The password hash seen at the first request of a session is kept in it and compared on each request.
             var session = request.getSession(false);
             if (session != null) {
+                // The value starts with the e-mail, so a different person signing in on the same session
+                // (without signing out first) starts fresh instead of being compared with someone else's password.
                 Object seen = session.getAttribute(PASSWORD_SEEN);
-                String current = staff.getPasswordHash();
-                if (seen == null) {
+                String current = staff.getEmail() + "|" + staff.getPasswordHash();
+                if (seen == null || !seen.toString().startsWith(staff.getEmail() + "|")) {
                     session.setAttribute(PASSWORD_SEEN, current);
                 } else if (!seen.equals(current)) {
                     logoutHandler.logout(request, response, authentication);

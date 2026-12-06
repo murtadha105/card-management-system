@@ -79,6 +79,25 @@ class ActiveAccountFilterTest {
     }
 
     @Test
+    void anotherPersonSigningInOnTheSameSessionIsNotSignedOut() throws Exception {
+        signedIn("agent@example.com", AccountStatus.ACTIVE);
+        MockHttpSession session = new MockHttpSession();
+        filter.doFilter(requestWithSession("/agent/chats", session), new MockHttpServletResponse(), new MockFilterChain());
+
+        StaffAccount other = new StaffAccount("Cards One", "cards@example.com", "other-hash", Role.CARDS_TEAM);
+        when(repository.findByEmail("cards@example.com")).thenReturn(Optional.of(other));
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                "cards@example.com", "n/a", AuthorityUtils.createAuthorityList("ROLE_CARDS_TEAM")));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(requestWithSession("/cards", session), response, chain);
+
+        assertNotNull(chain.getRequest(), "a different person on the same session must reach the page");
+        assertNull(response.getRedirectedUrl());
+    }
+
+    @Test
     void theSameSessionKeepsWorkingWhileThePasswordIsTheSame() throws Exception {
         signedIn("agent@example.com", AccountStatus.ACTIVE);
         MockHttpSession session = new MockHttpSession();
