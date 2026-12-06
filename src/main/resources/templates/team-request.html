@@ -138,18 +138,9 @@
                                     Why is the card replaced (decides the fee)
                                     <strong class="decision-fixed" style="display:block;margin-top:6px;font-weight:600;color:#0f1b33" th:if="${r.type == 'UNBLOCK'}"
                                             th:text="${r.cardStatus == 'BLOCKED_FRAUD' ? 'Fraud (free)' : (r.cardStatus == 'BLOCKED_PIN' ? 'Card blocked after wrong PINs (fee applies)' : (r.cardStatus == 'FROZEN' ? 'Card frozen (fee applies)' : 'Replacement fee applies'))}">Card blocked after wrong PINs (fee applies)</strong>
-                                    <select name="category" th:unless="${r.type == 'UNBLOCK'}" th:attr="data-original=${r.reasonCategory}">
-                                        <option value="LOST" th:selected="${r.reasonCategory == 'Lost'}">Lost or stolen (fee applies)</option>
-                                        <option value="STOLEN" selected th:if="${r.reasonCategory == 'Stolen'}">Stolen (fee applies)</option>
-                                        <option value="DAMAGED" th:selected="${r.reasonCategory == 'Damaged'}">Damaged (fee applies)</option>
-                                        <option value="FRAUD" th:selected="${r.reasonCategory == 'Fraud'}"
-                                                th:if="${r.cardStatus == 'BLOCKED_FRAUD' or r.reasonCategory == 'Fraud'}">Fraud (free)</option>
-                                    </select>
-                                </label>
-                                <label class="decision-category" id="note-box" hidden>
-                                    You changed the reason the agent gave. Why? (required)
-                                    <input type="text" name="categoryNote" id="category-note" maxlength="500"
-                                           placeholder="For example: the customer confirmed by phone that it was stolen">
+                                    <strong class="decision-fixed" style="display:block;margin-top:6px;font-weight:600;color:#0f1b33" th:unless="${r.type == 'UNBLOCK'}"
+                                            th:text="${r.reasonCategory == 'Fraud' ? 'Fraud (free)' : (r.reasonCategory + ' (fee applies)')}">Lost (fee applies)</strong>
+                                    <span class="card-sub" th:unless="${r.type == 'UNBLOCK'}">The reason comes from the agent's request and cannot be changed here. If it is wrong, reject the request.</span>
                                 </label>
                                 <div class="dialog-actions">
                                     <button type="button" class="btn-outline" id="cancel-decision">Cancel</button>
@@ -166,11 +157,6 @@
                                     var chosen = document.querySelector('#decision-dialog input[name=action]:checked');
                                     var replacing = !!chosen && chosen.value === 'CLOSE_REPLACE';
                                     if (box) { box.style.display = replacing ? 'block' : 'none'; }
-                                    var select = document.querySelector('#decision-dialog select[name=category]');
-                                    var original = select ? (select.getAttribute('data-original') || '').toUpperCase() : '';
-                                    var changed = !!select && replacing && original !== '' && select.value !== original;
-                                    document.getElementById('note-box').hidden = !changed;
-                                    document.getElementById('category-note').required = changed;
                                 }
                                 document.getElementById('open-decision').addEventListener('click', function () {
                                     if (!document.querySelector('#decision-dialog input[name=action]:checked') && radios.length) {
@@ -182,8 +168,6 @@
                                 document.getElementById('cancel-decision').addEventListener('click', function () { dialog.close(); });
                                 dialog.addEventListener('click', function (e) { if (e.target === dialog) { dialog.close(); } });
                                 radios.forEach(function (r) { r.addEventListener('change', sync); });
-                                var categorySelect = document.querySelector('#decision-dialog select[name=category]');
-                                if (categorySelect) { categorySelect.addEventListener('change', sync); }
                             })();
                         </script>
                         </th:block>

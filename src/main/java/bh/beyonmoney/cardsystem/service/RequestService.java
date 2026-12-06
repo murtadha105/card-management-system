@@ -99,13 +99,16 @@ public class RequestService {
             throw new IllegalArgumentException("This chat is not available for requests");
         }
 
-        Card card = cardRepository.findByCardRef(cardRef).orElse(null);
+        // The card row is locked until the end of this transaction, so two employees cannot open conflicting
+        // requests for the same card at the same moment.
+        Card card = cardRepository.findByCardRefForUpdate(cardRef).orElse(null);
         if (card == null || !card.getCustomerId().equals(chat.getCustomerId())) {
             throw new IllegalArgumentException("Card not found for this customer");
         }
 
         checkCardState(type, card.getStatus());
-        RequestTeam team = routeTo(type, card.getStatus());
+        RequestTeam team = routeTo(card.getStatus(), replaceReason);
+        supersedeConflictingRequests(card, type, agent);
 
         CardRequest saved;
         try {
@@ -444,7 +447,9 @@ public class RequestService {
                     && request.getRequestType() == RequestType.UNBLOCK)
                     ? "Done. Tell the customer the card is active again."
                     : "Done. The card is closed and no new card was issued. Tell the customer.");
-            case REJECTED -> "Rejected by the " + team + ". Explain the reason to the customer.";
+            case REJECTED -> CustomerRequestTexts.DECIDED_SUPERSEDED.equals(request.getDecisionReason())
+                    ? "Closed by the system: a newer request for the same card replaced it. Nothing more to do on this one."
+                    : "Rejected by the " + team + ". Explain the reason to the customer.";
         };
 
         return new AgentRequestDetail(
@@ -556,8 +561,8 @@ public class RequestService {
     }
 
     /**
-     * The same, with a note. When the employee changes the reason the agent gave (for example Lost to Stolen, which
-     * removes the fee), the note says why (for example: the customer confirmed it by phone). It is required then.
+     * The same, with the older form fields. The reason of a replacement is never taken from the employee: it comes
+     * from the request, so {@code category} and {@code categoryNote} are ignored.
      */
     @Transactional
     public String execute(String requestNo, RequestTeam team, String staffEmail, String action, String category,
@@ -573,7 +578,7 @@ public class RequestService {
         return switch (decisionFor(request, card, action)) {
             case UNBLOCK -> executeUnblock(request, card, staff);
             case CLOSE_ONLY -> executeCloseOnly(request, card, staff);
-            case CLOSE_REPLACE -> executeReplace(request, card, staff, parseCategory(category), categoryNote);
+            case CLOSE_REPLACE -> executeReplace(request, card, staff);
         };
     }
 
@@ -631,17 +636,6 @@ public class RequestService {
         return chosen;
     }
 
-    private ReplaceReason parseCategory(String category) {
-        if (category == null || category.isBlank()) {
-            return null;
-        }
-        try {
-            return ReplaceReason.valueOf(category);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Choose why the card is replaced");
-        }
-    }
-
     /** Close only: the card is closed for good and no new card is issued. */
     private String executeCloseOnly(CardRequest request, Card card, StaffAccount staff) {
         if (card.getStatus() == CardStatus.CLOSED || card.getStatus() == CardStatus.REPLACED) {
@@ -693,43 +687,29 @@ public class RequestService {
      * from the wallet once. If the wallet cannot pay the fee, the card stays closed and the request waits.
      * Everything is one transaction, and each step is guarded in the database, so a second click does nothing.
      */
-    private String executeReplace(CardRequest request, Card card, StaffAccount staff, ReplaceReason chosen,
-                                  String categoryNote) {
+    private String executeReplace(CardRequest request, Card card, StaffAccount staff) {
         RequestStatus from = request.getStatus();
-        // Once the request waits for the balance, the reason (and so the fee the customer was told) is fixed:
-        // a colleague who finishes it later cannot change the reason and issue the card without the fee.
-        if (from == RequestStatus.WAITING_FOR_BALANCE) {
-            chosen = null;
-        }
-        // An unblock request has no reason to choose: replacing the card instead is the employee's decision, and the
+        // An unblock request has no reason: replacing the card instead is the employee's decision, and the
         // fee follows the card. A fraud-blocked card is replaced free, any other card pays the normal fee.
         boolean fromUnblock = request.getRequestType() == RequestType.UNBLOCK;
-        if (fromUnblock) {
-            chosen = null;
-        }
-        // The reason of the replacement decides the fee. The employee may choose it, otherwise the agent's is used.
-        ReplaceReason reason = chosen != null ? chosen : request.getReasonCategory();
+        // The reason of the replacement decides the fee, and it comes from the request (the mentor's suggestion):
+        // the Cards employee cannot change it, so nobody can lower the fee by hand. A wrong reason is a reason to
+        // reject the request, and the agent sends it again with the right one.
+        ReplaceReason reason = request.getReasonCategory();
         if (reason == null && !fromUnblock) {
-            throw new IllegalArgumentException("Choose why the card is replaced");
-        }
-        // Changing the reason the agent gave can change the fee, so it needs a written note and it is recorded.
-        ReplaceReason original = request.getReasonCategory();
-        // A request that has no reason yet cannot be turned into a free (fraud) replacement without a note either.
-        boolean reasonChanged = chosen != null && chosen != original && (original != null || chosen.isFeeFree());
-        String note = categoryNote == null ? "" : categoryNote.replace("\r\n", "\n").trim();
-        if (reasonChanged && (note.length() < 5 || note.length() > 500)) {
-            throw new IllegalArgumentException("You changed the reason from " + (original == null ? "none" : original.getLabel()) + " to "
-                    + chosen.getLabel() + ". Write a short note (5 to 500 characters) saying why, for example: the"
-                    + " customer confirmed it by phone");
-        }
-        if (chosen != null && chosen != request.getReasonCategory()) {
-            requestRepository.setCategory(request.getId(), chosen);
+            throw new IllegalArgumentException("This request has no reason for the replacement. Reject it, and the agent can send it again with the reason");
         }
         if (from != RequestStatus.IN_REVIEW && from != RequestStatus.WAITING_FOR_BALANCE) {
             throw new IllegalArgumentException("You must open this request first");
         }
         if (from == RequestStatus.IN_REVIEW && card.getStatus() == CardStatus.REPLACED) {
             throw new IllegalArgumentException("This card was already replaced");
+        }
+        // The "freeze first" rule is checked when the request is made, but the card can change while it waits (an
+        // unblock request on the same card may have been executed first). An active card is never closed here.
+        if (from == RequestStatus.IN_REVIEW && card.getStatus() == CardStatus.ACTIVE) {
+            throw new IllegalArgumentException("This card is active again, so it cannot be replaced now. "
+                    + "Reject this request: the agent freezes the card and sends the request again");
         }
         if (from == RequestStatus.WAITING_FOR_BALANCE && card.getStatus() != CardStatus.CLOSED) {
             throw new IllegalArgumentException("This card is no longer waiting for a replacement");
@@ -739,13 +719,6 @@ public class RequestService {
         BigDecimal fee = fromUnblock
                 ? feeFor(card.getStatus() == CardStatus.BLOCKED_FRAUD ? ReplaceReason.FRAUD : null)
                 : feeFor(reason);
-        if (reasonChanged) {
-            String change = "Reason changed from " + (original == null ? "none" : original.getLabel()) + " to " + reason.getLabel()
-                    + " (fee " + feeFor(original).toPlainString() + " to " + fee.toPlainString() + " BHD)";
-            history.record(request.getId(), from, from, staff.getId(), change + ". Note: " + note);
-            auditService.logAs(staff, AuditAction.REQUEST_REASON_CHANGED,
-                    request.getRequestNo() + ": " + change + ". Note: " + note, about(request));
-        }
         boolean enough = wallet.getBalance().compareTo(fee) >= 0;
 
         if (!enough && from == RequestStatus.WAITING_FOR_BALANCE) {
@@ -775,7 +748,7 @@ public class RequestService {
         String last4 = cardNumberGenerator.nextLast4(card.getFirst6());
         LocalDate expiry = YearMonth.now().plusYears(3).atEndOfMonth();
         Card replacement = cardRepository.saveAndFlush(new Card(card.getCustomerId(), card.getWalletId(),
-                card.getFirst6(), last4, card.getCardType(), card.getDailyAtmLimit(), expiry));
+                card.getFirst6(), last4, card.getCardType(), card.getDailyAtmLimit(), card.getDailyTotalLimit(), expiry));
         if (cardRepository.markReplaced(card.getId(), replacement.getId()) == 0) {
             throw new IllegalArgumentException("The card status changed meanwhile. Refresh and try again");
         }
@@ -947,6 +920,39 @@ public class RequestService {
     }
 
 
+    /**
+     * One open request per card, whatever its type. A new replacement makes an open unblock request pointless (the
+     * customer now wants a new card), so that request is closed by the system and the history says why. An unblock
+     * is refused while a replacement is open. Refunds belong to a held payment, not to the card, so they stay.
+     * A request waiting for the balance is not touched: its card is already closed.
+     */
+    private void supersedeConflictingRequests(Card card, RequestType type, StaffAccount agent) {
+        if (type == RequestType.REFUND) {
+            return;
+        }
+        List<RequestStatus> open = List.of(RequestStatus.PENDING, RequestStatus.IN_REVIEW);
+        for (CardRequest other : requestRepository.findByCardIdAndStatusIn(card.getId(), open)) {
+            if (other.getRequestType() == RequestType.REFUND || other.getRequestType() == type) {
+                continue;
+            }
+            if (type == RequestType.UNBLOCK) {
+                throw new IllegalArgumentException("A replacement request is already open for this card, "
+                        + "so an unblock request is not needed");
+            }
+            RequestStatus was = other.getStatus();
+            int done = requestRepository.supersede(other.getId(), open, RequestStatus.REJECTED,
+                    CustomerRequestTexts.DECIDED_SUPERSEDED, LocalDateTime.now());
+            if (done == 1) {
+                history.record(other.getId(), was, RequestStatus.REJECTED, agent.getId(),
+                        "Closed by the system: the agent sent a replacement request for the same card");
+                auditService.logAs(agent, AuditAction.REQUEST_REJECTED,
+                        "Request " + other.getRequestNo() + " (" + other.getRequestType()
+                                + ") was replaced by a newer request for card " + card.getCardRef(),
+                        AuditContext.of(other.getCustomerId(), card.getId(), other.getId(), other.getChatId()));
+            }
+        }
+    }
+
     private void checkCardState(RequestType type, CardStatus status) {
         switch (type) {
             //case UNBLOCK -> {
@@ -974,9 +980,10 @@ public class RequestService {
         }
     }
 
-    private RequestTeam routeTo(RequestType type, CardStatus status) {
+    private RequestTeam routeTo(CardStatus status, ReplaceReason replaceReason) {
         // A card blocked for fraud is handled by the Fraud team, whether it is unblocked or replaced.
-        if (status == CardStatus.BLOCKED_FRAUD) {
+        // A replacement for fraud is free of charge, so the Fraud team confirms it whatever the card status is.
+        if (status == CardStatus.BLOCKED_FRAUD || replaceReason == ReplaceReason.FRAUD) {
             return RequestTeam.FRAUD_MANAGER;
         }
         return RequestTeam.CARDS_TEAM;

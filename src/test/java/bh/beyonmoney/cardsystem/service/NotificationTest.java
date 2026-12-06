@@ -232,7 +232,7 @@ class NotificationTest {
         Notification waiting = new Notification(uid(1), NotificationType.CHAT_WAITING, "w", null, uid(60));
         ReflectionTestUtils.setField(waiting, "id", uid(74));
         when(notes.findById(uid(74))).thenReturn(Optional.of(waiting));
-        check("a waiting chat opens the waiting list", service.open(uid(74), "hussain@x.com").equals("/agent/chats/waiting"));
+        check("a waiting chat opens the waiting list", service.open(uid(74), "hussain@x.com").equals("/agent/chats"));
         StaffAccount admin = staff(4, "Mariam Admin", "mariam@x.com", Role.SYSTEM_ADMIN);
         when(staffRepo.findByEmail("mariam@x.com")).thenReturn(Optional.of(admin));
         Notification ac = new Notification(uid(4), NotificationType.ACCESS_REQUEST, "a", null, null);

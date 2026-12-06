@@ -112,6 +112,11 @@ public class ShopService {
     public PurchaseResult topUp(String cardRef, BigDecimal amount) {
         Card card = cardRepository.findByCardRefForUpdate(cardRef)
                 .orElseThrow(() -> new IllegalArgumentException("Card not found"));
+        // A replaced card is finished: the customer now uses the new card, so nothing is done through the old one.
+        // A closed card still works here, because its replacement may be waiting for the fee.
+        if (card.getStatus() == CardStatus.REPLACED) {
+            throw new IllegalArgumentException("This card was replaced. Use the new card for the wallet");
+        }
         if (amount == null || amount.compareTo(MINIMUM_AMOUNT) < 0 || amount.compareTo(MAXIMUM_TOP_UP) > 0
                 || amount.scale() > 3) {
             throw new IllegalArgumentException(INVALID_TOP_UP);

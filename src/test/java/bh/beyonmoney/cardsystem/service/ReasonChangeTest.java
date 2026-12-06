@@ -12,11 +12,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -25,14 +22,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * When the Cards employee changes the reason the agent gave (for example Lost to Fraud, which removes the fee),
- * a written note is required and the change is written to the request history and the audit log.
+ * The reason of a replacement comes from the request (the mentor's suggestion) and decides the fee. The Cards
+ * employee cannot change it: whatever reason arrives with the decision is ignored, so nobody can lower the fee by hand.
  */
 class ReasonChangeTest {
 
     private CardRequestRepository requests;
     private WalletRepository wallets;
-    private RequestHistoryService history;
     private AuditService audit;
     private RequestService service;
     private CardRequest request;
@@ -41,7 +37,6 @@ class ReasonChangeTest {
     void build() {
         requests = mock(CardRequestRepository.class);
         wallets = mock(WalletRepository.class);
-        history = mock(RequestHistoryService.class);
         audit = mock(AuditService.class);
         CardRepository cards = mock(CardRepository.class);
         StaffAccountRepository staff = mock(StaffAccountRepository.class);
@@ -51,7 +46,7 @@ class ReasonChangeTest {
         when(numbers.nextLast4(any())).thenReturn("2002");
         service = new RequestService(requests, mock(ChatSessionRepository.class), cards, staff, audit,
                 mock(CustomerRepository.class), wallets, mock(CardTransactionRepository.class), settings, numbers,
-                history, mock(HeldPaymentRepository.class), mock(HeldPaymentService.class));
+                mock(RequestHistoryService.class), mock(HeldPaymentRepository.class), mock(HeldPaymentService.class));
 
         StaffAccount khalid = mock(StaffAccount.class);
         when(khalid.getId()).thenReturn(uid(1));
@@ -59,6 +54,8 @@ class ReasonChangeTest {
 
         Card card = new Card(uid(10), uid(11), "412345", "1001", CardType.PHYSICAL, new BigDecimal("500"),
                 LocalDate.now().plusYears(1));
+        // A card is replaced only after it was frozen or blocked (a new Card starts as ACTIVE).
+        org.springframework.test.util.ReflectionTestUtils.setField(card, "status", CardStatus.FROZEN);
         when(cards.findById(uid(10))).thenReturn(Optional.of(card));
         when(cards.changeStatus(any(), anyString(), anyString())).thenReturn(1);
         when(cards.saveAndFlush(any())).thenReturn(
@@ -85,54 +82,32 @@ class ReasonChangeTest {
     }
 
     @Test
-    @DisplayName("Changing Lost to Fraud without a note is refused and nothing is changed")
-    void changeWithoutNoteIsRefused() {
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
-                service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "FRAUD", null));
-
-        assertTrue(e.getMessage().contains("Write a short note"), e.getMessage());
-        verify(requests, never()).setCategory(any(), any());
-        verify(history, never()).record(any(), any(), any(), any(), any());
-        verify(wallets, never()).charge(any(), any());
-    }
-
-    @Test
-    @DisplayName("A note that is too short does not count")
-    void tooShortNoteIsRefused() {
-        assertThrows(IllegalArgumentException.class, () ->
-                service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "FRAUD", "ok"));
-        verify(requests, never()).setCategory(any(), any());
-    }
-
-    @Test
-    @DisplayName("With a note, the change and the fee before and after are in the history and the audit log")
-    void changeWithNoteIsRecorded() {
+    @DisplayName("A different reason sent with the decision is ignored: the fee still follows the agent's reason")
+    void anotherReasonIsIgnored() {
         service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "FRAUD",
                 "The customer reported an attempt to use the card");
 
-        verify(requests).setCategory(uid(7), ReplaceReason.FRAUD);
-        verify(history).record(eq(uid(7)), eq(RequestStatus.IN_REVIEW), eq(RequestStatus.IN_REVIEW), eq(uid(1)),
-                contains("Reason changed from Lost to Fraud (fee 5.500 to 0 BHD)"));
-        verify(audit).logAs(any(), eq(AuditAction.REQUEST_REASON_CHANGED),
-                contains("attempt to use the card"), any());
-        verify(wallets, never()).charge(any(), any());   // stolen: no fee
-    }
-
-    @Test
-    @DisplayName("Keeping the agent's reason needs no note and writes no change")
-    void sameReasonNeedsNoNote() {
-        service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "LOST", null);
-
-        verify(audit, never()).logAs(any(), eq(AuditAction.REQUEST_REASON_CHANGED), anyString(), any());
         verify(requests, never()).setCategory(any(), any());
+        verify(audit, never()).logAs(any(), eq(AuditAction.REQUEST_REASON_CHANGED), anyString(), any());
         verify(wallets, times(1)).charge(any(), eq(new BigDecimal("5.500")));   // lost: the fee is charged once
     }
 
     @Test
-    @DisplayName("Choosing nothing uses the agent's reason with no note")
-    void noChoiceUsesTheAgentsReason() {
+    @DisplayName("Sending the same reason, or none, gives the same result: the agent's reason is used")
+    void sameOrNoReasonUsesTheAgentsReason() {
+        service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "LOST", null);
+
+        verify(requests, never()).setCategory(any(), any());
+        verify(wallets, times(1)).charge(any(), eq(new BigDecimal("5.500")));
+    }
+
+    @Test
+    @DisplayName("A request with a fraud reason from the agent is replaced free")
+    void fraudReasonFromTheAgentIsFree() {
+        when(request.getReasonCategory()).thenReturn(ReplaceReason.FRAUD);
+
         service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", null, null);
 
-        verify(audit, never()).logAs(any(), eq(AuditAction.REQUEST_REASON_CHANGED), anyString(), any());
+        verify(wallets, never()).charge(any(), any());
     }
 }

@@ -173,15 +173,29 @@ class RequestDecisionChoicesTest {
     }
 
     @Test
-    @DisplayName("A replace request with no reason cannot become a free fraud replacement without a note")
-    void fraudReasonWithoutNoteIsRefusedWhenThereWasNoReason() {
+    @DisplayName("A replace request with no reason cannot be executed, and the employee cannot supply one (even Fraud)")
+    void replaceRequestWithoutReasonIsRefused() {
         build(RequestType.CLOSE_REPLACE, CardStatus.BLOCKED_PIN, LocalDate.now().plusYears(1));
         when(request.getReasonCategory()).thenReturn(null);
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> service.execute("REQ-1", RequestTeam.CARDS_TEAM, "khalid@x", "CLOSE_REPLACE", "FRAUD", null));
-        assertTrue(e.getMessage().contains("note"), e.getMessage());
+        assertTrue(e.getMessage().contains("no reason"), e.getMessage());
         verify(cards, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("A replacement is refused when the card became active while the request waited (nothing changes)")
+    void replaceOnAnActiveCardIsRefused() {
+        build(RequestType.CLOSE_REPLACE, CardStatus.ACTIVE, LocalDate.now().plusYears(1));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> execute("CLOSE_REPLACE"));
+
+        assertTrue(e.getMessage().contains("active again"), e.getMessage());
+        verify(cards, never()).changeStatus(any(), anyString(), anyString());
+        verify(cards, never()).saveAndFlush(any());
+        verify(cards, never()).markReplaced(any(), any());
+        verify(wallets, never()).charge(any(), any());
     }
 
     @Test

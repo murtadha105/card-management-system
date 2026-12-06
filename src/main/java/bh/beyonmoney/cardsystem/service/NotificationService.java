@@ -84,7 +84,7 @@ public class NotificationService {
             case REQUEST_DECIDED -> {
                 return requestNo(n).map(no -> "/agent/requests/" + no).orElse("/agent/requests");
             }
-            case CHAT_WAITING -> { return "/agent/chats/waiting"; }
+            case CHAT_WAITING -> { return "/agent/chats"; }
             case ACCESS_REQUEST -> { return "/admin/requests"; }
             default -> { return "/admin"; }
         }

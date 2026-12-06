@@ -25,6 +25,8 @@ import java.io.IOException;
  */
 public class ActiveAccountFilter extends OncePerRequestFilter {
 
+    private static final String PASSWORD_SEEN = "passwordSeenAtSignIn";
+
     private final StaffAccountRepository staffRepository;
     private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
 
@@ -44,14 +46,27 @@ public class ActiveAccountFilter extends OncePerRequestFilter {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.isAuthenticated()
                 && !(authentication instanceof AnonymousAuthenticationToken)) {
-            AccountStatus status = staffRepository.findByEmail(authentication.getName())
-                    .map(staff -> staff.getStatus())
-                    .orElse(null);
+            var staff = staffRepository.findByEmail(authentication.getName()).orElse(null);
+            AccountStatus status = staff == null ? null : staff.getStatus();
             if (status != AccountStatus.ACTIVE) {
                 logoutHandler.logout(request, response, authentication);
                 response.sendRedirect(request.getContextPath()
                         + (status == AccountStatus.LOCKED ? "/account-locked" : "/login?disabled"));
                 return;
+            }
+            // A new password ends every session that was opened with the old one (for example a stolen session).
+            // The password hash seen at the first request of a session is kept in it and compared on each request.
+            var session = request.getSession(false);
+            if (session != null) {
+                Object seen = session.getAttribute(PASSWORD_SEEN);
+                String current = staff.getPasswordHash();
+                if (seen == null) {
+                    session.setAttribute(PASSWORD_SEEN, current);
+                } else if (!seen.equals(current)) {
+                    logoutHandler.logout(request, response, authentication);
+                    response.sendRedirect(request.getContextPath() + "/login?expired");
+                    return;
+                }
             }
         }
         chain.doFilter(request, response);

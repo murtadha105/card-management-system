@@ -13,6 +13,8 @@ public final class CustomerRequestTexts {
     public static final String DECIDED_UNBLOCK = "Card unblocked";
     public static final String DECIDED_CLOSE_ONLY = "Card closed, no replacement";
     public static final String DECIDED_REPLACE = "Executed";
+    /** Set by the system, never typed by an employee: a newer request for the same card made this one pointless. */
+    public static final String DECIDED_SUPERSEDED = "Replaced by a newer request for the same card";
 
     private CustomerRequestTexts() { }
 
@@ -50,7 +52,9 @@ public final class CustomerRequestTexts {
             case WAITING_FOR_BALANCE -> "Your old card is closed. Please top up your wallet to cover the replacement fee, "
                     + "then tell us in the chat and your new card will be issued.";
             case EXECUTED -> executedMessage(type, decision);
-            case REJECTED -> "We could not complete this request. Please tell us in the chat if you need help.";
+            case REJECTED -> DECIDED_SUPERSEDED.equals(decision)
+                    ? "This request was replaced by your newer request for the same card."
+                    : "We could not complete this request. Please tell us in the chat if you need help.";
         };
     }
 

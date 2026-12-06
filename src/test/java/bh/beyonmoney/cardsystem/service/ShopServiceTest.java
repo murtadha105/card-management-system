@@ -209,6 +209,16 @@ class ShopServiceTest {
     }
 
     @Test
+    @DisplayName("A top-up through a replaced card is refused: the old card is finished and nothing is added")
+    void topUpIsRefusedForAReplacedCard() {
+        ShopService s = build(false, CardStatus.REPLACED);
+
+        assertThrows(IllegalArgumentException.class, () -> s.topUp("CARD-1", new BigDecimal("10.000")));
+        verify(wallets, never()).credit(any(), any());
+        verify(tx, never()).save(any());
+    }
+
+    @Test
     @DisplayName("A top-up below 0.100, above 1000 or with more than 3 decimals is refused and nothing is added")
     void topUpAmountIsChecked() {
         ShopService s = build(false, CardStatus.ACTIVE);

@@ -63,6 +63,23 @@ public interface CardRequestRepository extends Repository<CardRequest, UUID> {
                 @Param("from") RequestStatus from,
                 @Param("to") RequestStatus to);
 
+    /** The requests of a card that are in one of these statuses (used to keep one open request per card). */
+    List<CardRequest> findByCardIdAndStatusIn(UUID cardId, java.util.Collection<RequestStatus> statuses);
+
+    /**
+     * Closes an open request that a newer request for the same card has made pointless. It succeeds only while the
+     * request is still pending or in review, so it can never undo a decision taken a moment earlier. Nobody decides
+     * it, so the decided-by column stays empty.
+     */
+    @Modifying
+    @Query("update CardRequest r set r.status = :to, r.decisionReason = :reason, r.decidedAt = :now, r.decidedBy = null "
+            + "where r.id = :id and r.status in :open")
+    int supersede(@Param("id") UUID id,
+                  @Param("open") java.util.Collection<RequestStatus> open,
+                  @Param("to") RequestStatus to,
+                  @Param("reason") String reason,
+                  @Param("now") LocalDateTime now);
+
     /** The employee who decides may choose why the card is replaced (it decides the fee). */
     @Modifying
     @Query("update CardRequest r set r.reasonCategory = :category where r.id = :id")

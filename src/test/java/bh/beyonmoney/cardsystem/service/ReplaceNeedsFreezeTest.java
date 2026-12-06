@@ -69,7 +69,7 @@ class ReplaceNeedsFreezeTest {
         when(card.getId()).thenReturn(uid(9));
         when(card.getCustomerId()).thenReturn(uid(5));
         when(card.getCardRef()).thenReturn("CARD-1");
-        when(cards.findByCardRef("CARD-1")).thenReturn(Optional.of(card));
+        when(cards.findByCardRefForUpdate("CARD-1")).thenReturn(Optional.of(card));
 
         CardRequest saved = mock(CardRequest.class);
         when(saved.getId()).thenReturn(uid(7));

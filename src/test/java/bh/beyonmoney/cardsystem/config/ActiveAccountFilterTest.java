@@ -61,6 +61,38 @@ class ActiveAccountFilterTest {
     }
 
     @Test
+    void aSessionOpenedWithTheOldPasswordEndsWhenThePasswordChanges() throws Exception {
+        signedIn("agent@example.com", AccountStatus.ACTIVE);
+        MockHttpSession session = new MockHttpSession();
+        filter.doFilter(requestWithSession("/agent/chats", session), new MockHttpServletResponse(), new MockFilterChain());
+
+        StaffAccount changed = new StaffAccount("Agent One", "agent@example.com", "new-hash", Role.SUPPORT_AGENT);
+        when(repository.findByEmail("agent@example.com")).thenReturn(Optional.of(changed));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(requestWithSession("/agent/chats", session), response, chain);
+
+        assertNull(chain.getRequest(), "the old session must not reach the page");
+        assertEquals("/login?expired", response.getRedirectedUrl());
+        assertTrue(session.isInvalid());
+    }
+
+    @Test
+    void theSameSessionKeepsWorkingWhileThePasswordIsTheSame() throws Exception {
+        signedIn("agent@example.com", AccountStatus.ACTIVE);
+        MockHttpSession session = new MockHttpSession();
+        filter.doFilter(requestWithSession("/agent/chats", session), new MockHttpServletResponse(), new MockFilterChain());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(requestWithSession("/agent/requests", session), response, chain);
+
+        assertNotNull(chain.getRequest());
+        assertNull(response.getRedirectedUrl());
+    }
+
+    @Test
     void aDisabledStaffMemberIsSignedOutAndSentToSignIn() throws Exception {
         signedIn("agent@example.com", AccountStatus.DISABLED);
         MockHttpSession session = new MockHttpSession();
