@@ -30,6 +30,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -169,6 +170,39 @@ public class OperationsService {
                 blockedByRule(from),
                 refunds.size(), refundTotal.setScale(3).toPlainString() + " BHD",
                 teams, types);
+    }
+
+    /**
+     * The requests of the period and their progress as CSV (FR17). Only references, fixed words, times and
+     * durations: no customer name, no card number and no free text.
+     */
+    @Transactional(readOnly = true)
+    public String requestsCsv(OperationsPeriod period, LocalDateTime now) {
+        List<CardRequest> list = requests.findByCreatedAtGreaterThanEqual(period.start(now)).stream()
+                .sorted(Comparator.comparing(CardRequest::getCreatedAt)).toList();
+        Map<UUID, LocalDateTime> firstReview = firstReviewTimes(list);
+        DateTimeFormatter time = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+        StringBuilder csv = new StringBuilder(
+                "Request,Type,Team,Status,Created,Response (minutes),Resolution (minutes)\r\n");
+        for (CardRequest r : list) {
+            boolean closed = r.getStatus() == RequestStatus.EXECUTED || r.getStatus() == RequestStatus.REJECTED;
+            csv.append(String.join(",",
+                            r.getRequestNo(),
+                            r.getRequestType().name(),
+                            r.getOwnerTeam().name(),
+                            r.getStatus().name(),
+                            r.getCreatedAt().format(time),
+                            minutesBetween(r.getCreatedAt(), firstReview.get(r.getId())),
+                            minutesBetween(r.getCreatedAt(), closed ? r.getDecidedAt() : null)))
+                    .append("\r\n");
+        }
+        return csv.toString();
+    }
+
+    /** Empty when the second moment has not happened yet. */
+    private String minutesBetween(LocalDateTime from, LocalDateTime to) {
+        return to == null ? "" : String.valueOf(Duration.between(from, to).toMinutes());
     }
 
     private OperationsDashboard.Row row(String name, List<CardRequest> inPeriod, List<CardRequest> openNow,

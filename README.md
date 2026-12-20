@@ -43,7 +43,7 @@ A full-stack web application for Beyon Money card support, built with Java and S
 - Rules & limits page where the System Admin changes the rules and settings
 - Menu pages, tabs, filters and search forms of the staff area load in the background (`soft-nav.js`), so the menu and the bell stay in place and the Back button and a copied link still work
 - ATM and shop simulators for demonstrations
-- Database built by Flyway migrations (V1 to V38) and 185 automated tests
+- Database built by Flyway migrations (V1 to V39) and 209 automated tests
 
 ## Tech Stack
 
@@ -105,10 +105,10 @@ card-management-system/
 ├── src/main/resources/
 │   ├── templates/                   # Thymeleaf pages (HTML)
 │   ├── static/                      # css, js, images, fonts
-│   ├── db/migration/                # The database, step by step (V1 to V38)
+│   ├── db/migration/                # The database, step by step (V1 to V39)
 │   └── application.properties       # Settings (passwords come from environment variables)
 │
-├── src/test/java/                   # 46 test classes, 185 tests
+├── src/test/java/                   # 55 test classes, 209 tests
 ├── config/application.properties    # Local settings of one computer (not in git)
 ├── docs/make_chat_flow.py           # Draws the customer chat flowchart as an SVG
 ├── pom.xml, mvnw, mvnw.cmd, .mvn/   # Build files and the Maven wrapper
@@ -119,7 +119,7 @@ A request moves like this: a controller receives the form, a service applies the
 
 ## Database
 
-Database name: `card_mgmt`. Created by Flyway from an empty database (37 migration files, up to V38). 21 tables:
+Database name: `card_mgmt`. Created by Flyway from an empty database (38 migration files, up to V39). 21 tables:
 
 | Table | Description |
 |---|---|
@@ -220,7 +220,7 @@ On Linux or macOS, use `./mvnw` and `export DB_USER=...`. In IntelliJ, open the 
 | Command | What it does |
 |---|---|
 | `.\mvnw.cmd spring-boot:run` | Starts the application on port 8082 |
-| `.\mvnw.cmd test` | Runs all 185 tests (needs the database variables) |
+| `.\mvnw.cmd test` | Runs all 209 tests (needs the database variables) |
 | `.\mvnw.cmd -q -Dtest=ClassName test` | Runs one test class |
 
 ## User Roles
@@ -312,9 +312,11 @@ $env:MAIL_PASSWORD = "any_value"
 .\mvnw.cmd test
 ```
 
-A good result ends with `BUILD SUCCESS` and `Tests run: 185, Failures: 0, Errors: 0, Skipped: 0` (46 test classes). Without `DB_USER`, `contextLoads` fails and the two concurrency tests are skipped.
+A good result ends with `BUILD SUCCESS` and `Tests run: 209, Failures: 0, Errors: 0, Skipped: 0` (55 test classes). Without `DB_USER`, `contextLoads` fails and the concurrency tests are skipped.
 
-`ConcurrentClaimTest` and `ConcurrentRefundTest` run on the development database. Each creates its own rows, uses two threads that start at the same moment for 20 rounds, and deletes its rows at the end. Run them only on a development database.
+Six test classes start two actions at the same moment, for 20 rounds each. `ConcurrentClaimTest`, `ConcurrentRefundTest` and `ConcurrentAtmAndShopTest` run on the development database, create their own rows and delete them at the end. `ConcurrentWithdrawalTest`, `ConcurrentDecisionTest` and `ReleaseAgainstRefundTest` use a separate schema, `card_mgmt_test`, because a block writes to the audit log, which cannot be deleted. The MySQL user needs the right to create it. Run the tests only on a development machine.
+
+`RoleAccessTest` needs no database: it asks every staff address with every other role and expects HTTP 403.
 
 ## Notes and Limits
 

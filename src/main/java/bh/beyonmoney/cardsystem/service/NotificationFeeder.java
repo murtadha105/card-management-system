@@ -45,8 +45,8 @@ public class NotificationFeeder {
 
     /** How far back each round looks. */
     private static final int LOOK_BACK_MINUTES = 2;
-    /** A pending request older than this is overdue (same rule as the dashboard). */
-    private static final int OVERDUE_HOURS = 12;
+    /** Used when the overdue_after_hours setting is missing (same rule as the dashboard). */
+    private static final int DEFAULT_OVERDUE_HOURS = 12;
     private static final DateTimeFormatter HOUR_MINUTE = DateTimeFormatter.ofPattern("d MMM HH:mm", java.util.Locale.ENGLISH);
 
     private final CardRequestRepository requests;
@@ -56,10 +56,20 @@ public class NotificationFeeder {
     private final AuditLogRepository audit;
     private final StaffAccountRepository staff;
     private final NotificationRepository notifications;
+    private final SettingsService settings;
 
     public NotificationFeeder(CardRequestRepository requests, RequestStatusHistoryRepository history,
                               ChatSessionRepository chats, AccessRequestRepository access, AuditLogRepository audit,
                               StaffAccountRepository staff, NotificationRepository notifications) {
+        this(requests, history, chats, access, audit, staff, notifications, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public NotificationFeeder(CardRequestRepository requests, RequestStatusHistoryRepository history,
+                              ChatSessionRepository chats, AccessRequestRepository access, AuditLogRepository audit,
+                              StaffAccountRepository staff, NotificationRepository notifications,
+                              SettingsService settings) {
+        this.settings = settings;
         this.requests = requests;
         this.history = history;
         this.chats = chats;
@@ -117,12 +127,14 @@ public class NotificationFeeder {
 
         // A request that has just passed the overdue time. Older ones are not reported, so the first round after the
         // update does not flood the bell with the old history.
-        LocalDateTime overdueBefore = now.minusHours(OVERDUE_HOURS);
+        int overdueHours = settings == null ? DEFAULT_OVERDUE_HOURS
+                : settings.intValue("overdue_after_hours", DEFAULT_OVERDUE_HOURS);
+        LocalDateTime overdueBefore = now.minusHours(overdueHours);
         LocalDateTime overdueAfter = overdueBefore.minusMinutes(LOOK_BACK_MINUTES + 1);
         for (CardRequest r : requests.findByStatusIn(List.of(RequestStatus.PENDING, RequestStatus.IN_REVIEW))) {
             if (r.getCreatedAt() != null && !r.getCreatedAt().isAfter(overdueBefore) && r.getCreatedAt().isAfter(overdueAfter)) {
                 tell(team(r.getOwnerTeam()), NotificationType.REQUEST_OVERDUE,
-                        "Request " + r.getRequestNo() + " has waited more than " + OVERDUE_HOURS + " hours", r.getId(), null);
+                        "Request " + r.getRequestNo() + " has waited more than " + overdueHours + " hours", r.getId(), null);
             }
         }
     }

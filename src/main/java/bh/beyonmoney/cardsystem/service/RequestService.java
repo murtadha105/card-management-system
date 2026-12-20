@@ -554,7 +554,6 @@ public class RequestService {
      * employee may choose why the card is replaced, which decides the fee. Returns the message to show.
      */
 
-    // here the
     @Transactional
     public String execute(String requestNo, RequestTeam team, String staffEmail, String action, String category) {
         return execute(requestNo, team, staffEmail, action, category, null);
@@ -955,7 +954,6 @@ public class RequestService {
 
     private void checkCardState(RequestType type, CardStatus status) {
         switch (type) {
-            //case UNBLOCK -> {
             case UNBLOCK -> {
                 if (status != CardStatus.BLOCKED_PIN && status != CardStatus.BLOCKED_FRAUD
                         && status != CardStatus.FROZEN) {
@@ -972,11 +970,7 @@ public class RequestService {
                     throw new IllegalArgumentException("Freeze the card first, then request a replacement");
                 }
             }
-        //    case REFUND -> throw new IllegalArgumentException("Refund requests are added with held payments")
-
             case REFUND -> throw new IllegalArgumentException("Refund requests are added with held payments");
-
-
         }
     }
 

@@ -47,13 +47,13 @@
                         within <b th:text="${r.windowMinutes}">60</b> minutes.
                     </p>
                     <p class="rule-sentence" th:unless="${pin}">
-                        Allow up to <b th:text="${r.attemptLimit}">3</b> withdrawals
-                        within <b th:text="${r.windowMinutes}">5</b> minutes. One more blocks the card.
+                        Block the card when <b th:text="${r.attemptLimit}">3</b> ATM withdrawals are tried
+                        within <b th:text="${r.windowMinutes}">5</b> minutes; the last one is refused.
                     </p>
 
                     <div class="rule-fields">
                         <label class="set-field">
-                            <span th:text="${pin} ? 'Attempts' : 'Allowed withdrawals'">Attempts</span>
+                            <span th:text="${pin} ? 'Attempts' : 'Withdrawals'">Attempts</span>
                             <span class="input-unit">
                                 <input type="number" name="attemptLimit" min="1" max="100" required
                                        th:value="${r.attemptLimit}">
@@ -77,7 +77,7 @@
         <section class="set-section" aria-labelledby="general-title">
             <div class="set-head">
                 <h2 class="section-title" id="general-title">General settings</h2>
-                <p class="page-sub">Some settings start to take effect when their feature is released.</p>
+
             </div>
 
             <div class="set-list">

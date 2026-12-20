@@ -9,12 +9,18 @@ import bh.beyonmoney.cardsystem.staff.Role;
 import bh.beyonmoney.cardsystem.service.OperationsPeriod;
 import bh.beyonmoney.cardsystem.service.OperationsService;
 import bh.beyonmoney.cardsystem.staff.AuditAction;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -44,6 +50,21 @@ public class OperationsController {
         model.addAttribute("periods", OperationsPeriod.values());
         model.addAttribute("activePage", "dashboard");
         return "operations";
+    }
+
+    /** The requests of the chosen period as a CSV file. Taking a copy of the data is recorded. */
+    @GetMapping("/operations/requests.csv")
+    public ResponseEntity<byte[]> requestsCsv(@RequestParam(defaultValue = "week") String period) {
+        OperationsPeriod chosen = OperationsPeriod.of(period);
+        String csv = operationsService.requestsCsv(chosen, LocalDateTime.now());
+        auditService.logCurrentUser(AuditAction.REQUESTS_EXPORTED,
+                "Exported the request list (" + chosen.getLabel() + ")");
+        String file = "requests_" + chosen.getCode() + "_" + LocalDate.now() + ".csv";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file + "\"")
+                .cacheControl(CacheControl.noStore())
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(csv.getBytes(StandardCharsets.UTF_8));
     }
 
     /** One department of the audit landing page: its name and the employees in it, one line each. */
