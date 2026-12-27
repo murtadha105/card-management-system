@@ -66,6 +66,8 @@
                     <span class="mono" th:text="${r.cardMasked}">•••• 1001</span>
                     <span class="badge" th:text="${r.cardStatus}"
                           th:classappend="${r.cardStatus == 'ACTIVE'} ? 'badge-ok' : (${r.cardStatus == 'FROZEN'} ? 'badge-warn' : 'badge-locked')">BLOCKED_PIN</span>
+                    <br th:if="${r.oldCardMasked != ''}">
+                    <small th:if="${r.oldCardMasked != ''}" th:text="${'Old card: ' + r.oldCardMasked}">Old card: •••• 1001</small>
                 </td>
                 <td>
                     <span class="badge" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(r.status, '_', ' ')))}"

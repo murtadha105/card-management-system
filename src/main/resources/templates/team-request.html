@@ -16,7 +16,8 @@
                 <p class="page-sub">
                     <span th:text="${r.customerName}">Customer</span> ·
                     <span class="mono" th:text="${r.customerRef}">730184926051</span> ·
-                    card <span class="mono" th:text="${r.cardMasked}">•••• 1001</span> ·
+                    card <span class="mono" th:text="${r.newCardMasked != '' ? r.newCardMasked : r.cardMasked}">•••• 1001</span>
+                    <span th:if="${r.newCardMasked != ''}" th:text="${'(old card: ' + r.cardMasked + ')'}">(old card: •••• 1001)</span> ·
                     created by <span th:text="${r.createdBy}">Agent</span> at <span th:text="${r.createdAt}">29 Oct 11:00</span>
                 </p>
             </div>
@@ -296,7 +297,7 @@
                 <div class="detail-row"><span>Product</span><span th:text="${r.cardProduct}">Physical</span></div>
                 <div class="detail-row"><span>Status</span>
                     <span class="badge" th:text="${r.cardStatus}"
-                          th:classappend="${r.cardStatus == 'ACTIVE'} ? 'badge-ok' : (${r.cardStatus == 'FROZEN'} ? 'badge-warn' : 'badge-locked')">ACTIVE</span>
+                          th:classappend="${r.cardStatus == 'ACTIVE'} ? 'badge-ok' : (${r.cardStatus == 'FROZEN'} ? 'badge-warn' : (${r.cardStatus == 'REPLACED'} ? 'badge-disabled' : 'badge-locked'))">ACTIVE</span>
                 </div>
                 <div class="detail-row"><span>Expiry</span><span><span th:text="${r.cardExpiry}">11/27</span> <span class="badge badge-locked" th:if="${r.cardExpired}">Expired</span></span></div>
                 <div class="detail-row"><span>Last used</span><span th:text="${r.lastUsed}">06 Oct 19:12 · Costa Coffee</span></div>

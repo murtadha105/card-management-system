@@ -258,13 +258,15 @@ public class RequestService {
 
         return shown.stream()
                 .map(r -> {
-                    Card card = cardRepository.findById(r.getCardId()).orElse(null);
+                    Card asked = cardRepository.findById(r.getCardId()).orElse(null);
+                    Card card = currentCard(asked);
                     return new TeamRequestRow(
                             r.getRequestNo(),
                             r.getRequestType().name(),
                             customerRepository.findById(r.getCustomerId()).map(Customer::getFullName).orElse("Unknown"),
                             card == null ? "•••• ----" : CardNumberMask.forTeam(team, card.getFirst6(), card.getLast4()),
                             card == null ? "UNKNOWN" : card.getStatus().name(),
+                            card == asked ? "" : CardNumberMask.forTeam(team, asked.getFirst6(), asked.getLast4()),
                             r.getReason(),
                             creators.getOrDefault(r.getCreatedBy(), "Agent"),
                             r.getCreatedAt() == null ? "" : r.getCreatedAt().format(format),
@@ -273,6 +275,19 @@ public class RequestService {
                             me.getId().equals(r.getDecidedBy()));
                 })
                 .toList();
+    }
+
+    /** The card in use now: follows the replacements of a card to the newest one. For display only. */
+    private Card currentCard(Card card) {
+        Card current = card;
+        while (current != null && current.getReplacedById() != null) {
+            Card next = cardRepository.findById(current.getReplacedById()).orElse(null);
+            if (next == null) {
+                break;
+            }
+            current = next;
+        }
+        return current;
     }
 
     /** How many requests each tab of the team page holds. */
