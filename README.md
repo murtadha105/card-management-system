@@ -1,6 +1,6 @@
 # Card Management System
 
-A full-stack web application for Beyon Money card support, built with Java and Spring Boot on MySQL. A customer starts a chat, a support agent verifies the customer, and the right team decides on a card case: a card blocked by a security rule, a payment that never reached the merchant, or a lost or stolen card. The platform has five staff roles, automatic blocking rules, requests that need a second person, held payments, encrypted customer photos, and an append-only audit log of every action.
+A full-stack web application for Beyon Money card support, built with Java and Spring Boot on MySQL. A customer starts a chat, a support agent verifies the customer, and the right team decides on a card case: a card blocked by a security rule, a payment that never reached the merchant, or a lost or stolen card. The platform has five staff roles, automatic blocking rules, requests that need a second person, held payments, encrypted customer photos, and an append-only audit log of important actions.
 
 **Project:** Integration Project (final project)
 **Institution:** Bahrain Polytechnic, School of Information and Communication Technology
@@ -43,7 +43,7 @@ A full-stack web application for Beyon Money card support, built with Java and S
 - Rules & limits page where the System Admin changes the rules and settings
 - Menu pages, tabs, filters and search forms of the staff area load in the background (`soft-nav.js`), so the menu and the bell stay in place and the Back button and a copied link still work
 - ATM and shop simulators for demonstrations
-- Database built by Flyway migrations (V1 to V39) and 209 automated tests
+- Database built by Flyway migrations (V1 to V39) and 211 automated tests
 
 ## Tech Stack
 
@@ -55,7 +55,7 @@ A full-stack web application for Beyon Money card support, built with Java and S
 | Frontend | Thymeleaf, HTML5, CSS3, vanilla JavaScript (no framework) |
 | Reports | Apache POI (Excel) |
 | Security | BCrypt (passwords), AES-256-GCM (photos), SHA-256 (chat key fingerprint) |
-| Testing | JUnit 5, Mockito |
+| Testing | JUnit 6, Mockito |
 | Build | Maven (wrapper included) |
 | Tools | IntelliJ IDEA, Git and GitHub, Figma (screen design), Sparx Enterprise Architect (UML and ERD), draw.io (flowcharts) |
 
@@ -94,7 +94,7 @@ card-management-system/
 │   │   ├── AuditService             # Writes the audit log
 │   │   ├── SettingsService          # Rules and settings
 │   │   ├── DocumentVault            # Encrypts customer photos
-│   │   ├── HeldPaymentScheduler, ChatExpiryScheduler, DocumentCleanupScheduler
+│   │   ├── HeldPaymentScheduler, ChatExpiryScheduler, DocumentCleanupScheduler, NotificationFeeder
 │   │   └── ...
 │   ├── repository/                  # Database access (Spring Data JPA, 20 classes)
 │   ├── staff/                       # Entities (tables) and enums (44 classes)
@@ -108,7 +108,7 @@ card-management-system/
 │   ├── db/migration/                # The database, step by step (V1 to V39)
 │   └── application.properties       # Settings (passwords come from environment variables)
 │
-├── src/test/java/                   # 55 test classes, 209 tests
+├── src/test/java/                   # 56 test classes, 211 tests
 ├── config/application.properties    # Local settings of one computer (not in git)
 ├── docs/make_chat_flow.py           # Draws the customer chat flowchart as an SVG
 ├── pom.xml, mvnw, mvnw.cmd, .mvn/   # Build files and the Maven wrapper
@@ -220,7 +220,7 @@ On Linux or macOS, use `./mvnw` and `export DB_USER=...`. In IntelliJ, open the 
 | Command | What it does |
 |---|---|
 | `.\mvnw.cmd spring-boot:run` | Starts the application on port 8082 |
-| `.\mvnw.cmd test` | Runs all 209 tests (needs the database variables) |
+| `.\mvnw.cmd test` | Runs all 211 tests (needs the database variables) |
 | `.\mvnw.cmd -q -Dtest=ClassName test` | Runs one test class |
 
 ## User Roles
@@ -280,7 +280,7 @@ The agent can freeze a card at once. The Cards team then closes the old card and
 A shop payment takes the money from the wallet and keeps it on hold. After 60 minutes (a setting) a scheduled job returns the money, or sends the payment to review when the processor did not return it, so that the Cards team can refund it once.
 
 ### Chat and Identity Check
-The customer chat uses WebSocket. A chat is tied to the browser that started it by a secret key (only its SHA-256 fingerprint is stored). A waiting chat that nobody accepts ends after 60 minutes. The agent must verify the customer before the customer file opens. The key is checked first: the owner of a chat is never locked out by wrong tries from the same address, and only a wrong key has to wait 15 minutes.
+The customer chat uses WebSocket. A chat is tied to the browser that started it by a secret key (only its SHA-256 fingerprint is stored). A waiting chat that nobody accepts ends after 60 minutes, but only if the customer has left the page. The agent must verify the customer before the customer file opens. The key is checked first: the owner of a chat is never locked out by wrong tries from the same address, and only a wrong key has to wait 15 minutes.
 
 ### Photos
 Customers can send photos (JPG or PNG, up to 2 MB) in a chat. Each file is encrypted with AES-256-GCM and written with a random name to a private folder outside the project. A job deletes photos older than 30 days.
@@ -312,9 +312,9 @@ $env:MAIL_PASSWORD = "any_value"
 .\mvnw.cmd test
 ```
 
-A good result ends with `BUILD SUCCESS` and `Tests run: 209, Failures: 0, Errors: 0, Skipped: 0` (55 test classes). Without `DB_USER`, `contextLoads` fails and the concurrency tests are skipped.
+A good result ends with `BUILD SUCCESS` and `Tests run: 211, Failures: 0, Errors: 0, Skipped: 0` (56 test classes). Without `DB_USER`, `contextLoads` fails and the concurrency tests are skipped.
 
-Six test classes start two actions at the same moment, for 20 rounds each. `ConcurrentClaimTest`, `ConcurrentRefundTest` and `ConcurrentAtmAndShopTest` run on the development database, create their own rows and delete them at the end. `ConcurrentWithdrawalTest`, `ConcurrentDecisionTest` and `ReleaseAgainstRefundTest` use a separate schema, `card_mgmt_test`, because a block writes to the audit log, which cannot be deleted. The MySQL user needs the right to create it. Run the tests only on a development machine.
+Seven test classes start two actions at the same moment, for 20 rounds each. `ConcurrentClaimTest`, `ConcurrentRefundTest`, `ConcurrentAtmAndShopTest` and `ConcurrentChatAcceptTest` run on the development database, create their own rows and delete them at the end. `ConcurrentWithdrawalTest`, `ConcurrentDecisionTest` and `ReleaseAgainstRefundTest` use a separate schema, `card_mgmt_test`, because a block writes to the audit log, which cannot be deleted. The MySQL user needs the right to create it. `ConcurrentClaimTest` and `ConcurrentChatAcceptTest` also need one more staff account, `cards.agent@example.com`, which is not in the sample data: invite it first from the System Admin page. Run the tests only on a development machine.
 
 `RoleAccessTest` needs no database: it asks every staff address with every other role and expects HTTP 403.
 
