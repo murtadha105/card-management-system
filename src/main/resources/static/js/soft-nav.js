@@ -58,6 +58,7 @@
 
         var fresh = document.importNode(next, true);
         runScripts(fresh);
+        current.className = fresh.className;   // a page can have its own style class (for example settings-page)
         current.replaceChildren.apply(current, Array.prototype.slice.call(fresh.childNodes));
 
         // Scripts that sit after the main content (for example the table search) are loaded again for the new content.

@@ -256,7 +256,7 @@ public class OperationsService {
         }
         return total >= 60 ? (total / 60) + " h " + (total % 60) + " m" : total + " m";
     }
-
+//chart
     private List<OperationsDashboard.DayBar> days(Collection<CardRequest> all, LocalDate start, int count, LocalDate today) {
         DateTimeFormatter full = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH);
         List<OperationsDashboard.DayBar> bars = new ArrayList<>();
