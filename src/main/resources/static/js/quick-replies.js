@@ -23,6 +23,7 @@
         ],
         'After a request': [
             'I have sent your request to our specialist team. I will tell you here when there is an update.',
+            'Your request was sent to our specialist team, and they will contact you regarding it.',
             'Your payment did not reach the merchant. I have asked the Cards team to refund it once.'
         ],
         'Closing': [

@@ -84,6 +84,10 @@
             </div>
             <small>Your answer is seen by the operations manager only, not by the agent.</small>
         </form>
+
+        <p class="chat-new" th:if="${chat.status.name() == 'ENDED' and chat.acceptedAt != null}">
+            <a class="btn-primary-btn" th:href="@{/chat/start}">Start a new chat</a>
+        </p>
     </section>
 </main>
 

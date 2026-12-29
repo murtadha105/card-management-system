@@ -1767,6 +1767,7 @@ a.btn-outline-link {
 .chat-skip { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 16px; cursor: pointer; font: inherit; color: var(--muted); }
 .chat-thanks { margin: 0; padding: 16px; text-align: center; color: #15803d; font-size: 14px; border-top: 1px solid var(--border); }
 .chat-rating-error { margin: 0; padding: 10px 16px; text-align: center; color: #dc2626; font-size: 13px; }
+.chat-new { margin: 0; padding: 16px; text-align: center; border-top: 1px solid var(--border); }
 
 /* Thumbs up or down: hollow hands in the app colour; the chosen one gets a light fill and a ring */
 .thumb-input { display: inline-flex; gap: 14px; margin: 4px 0; }
